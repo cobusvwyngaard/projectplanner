@@ -10,7 +10,7 @@ import { NotFoundError } from "../lib/errors";
 import { jsonBody } from "../lib/http";
 import { mutate } from "../mutate/index";
 import { defaultLabelId } from "../settings";
-import { actorOf, noteResponse, toRow } from "./request";
+import { actorOf, announceFrom, noteResponse, toRow } from "./request";
 
 const noteFields = {
   title: fields.noteTitle.optional(),
@@ -44,6 +44,7 @@ export const notesRouter = new Hono<AppBindings>()
       action: "create",
       values: toRow({ ...body, label_id: labelId, ...size, ...spot }),
     });
+    announceFrom(c, [result]);
     return c.json(await noteResponse(db, result), 201);
   })
   .patch("/:id", async (c) => {

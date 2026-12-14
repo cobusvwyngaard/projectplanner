@@ -87,48 +87,6 @@ Proposed changes (owner to decide):
 - Not proposed: treating ’ as ' or "—" as "--" when comparing, which would
   change SPEC 3.1's normalisation (fixed); phrases of plain words avoid it.
 
-### 9. Push notifications that show where new items appear
-
-Requested 2026-12-14. Every person who wants it gets a push notification
-when something new appears, saying what and where.
-
-**Owner decision (2026-12-14):** everyone who has switched notifications on
-receives them, except the person who made the change. Off by default and
-switched on per device in Settings.
-
-Details (proposed):
-- Triggers: a new task, note, project or capture (voice, text, upload or
-  email) made by another person, by Claude, or arriving by email. Not edits,
-  moves or ticking tasks off. One mutation batch gives one notification: a
-  Claude run that adds twelve items says "Claude added 12 items", not twelve
-  alerts (the notification `tag` replaces an unread one from the same source).
-- Text: "Person 2 added a task: Book plumber" (title shortened to about 80
-  characters; email captures say "New email in the Inbox", with no subject or
-  sender). Tapping it opens the planner at that item, or at the Inbox for a
-  capture ("where new items appear").
-- Settings → Notifications: a switch per device (browser permission asked
-  only when the person switches it on), a "Send a test" button, and the list
-  of this person's devices with a way to remove one. A device that the push
-  service reports gone (404 or 410) is removed automatically.
-- iPhone and iPad only deliver web push to the planner installed on the home
-  screen (iOS 16.4 or later); say so in Settings.
-- How: the standard Web Push protocol with VAPID, written with the Workers'
-  built-in WebCrypto (no new npm dependency). Two new things the owner
-  provides in Cloudflare, never in the code: `VAPID_PRIVATE_KEY` (secret) and
-  `VAPID_PUBLIC_KEY` (variable); SETUP.md gets a step that says how to make
-  the pair. The service worker (static/sw.js) gets `push` and
-  `notificationclick` handlers.
-- Delivery goes through each browser maker's own push service (Google,
-  Mozilla, Apple). That is free and unavoidable for web push, but it is an
-  outside service: **the owner must accept this once** (the rule "no new
-  external services" is otherwise firm).
-  **Owner decision (2026-12-14): accepted.** The browser makers' push
-  services may be used for web push, and nothing else outside the Worker. Payloads are encrypted for the
-  device; logs never hold endpoints, keys or titles.
-- Free plan: at most a handful of devices, sent from the same request after
-  the mutation commits (a failed push never fails the write); a cap on
-  devices per person (for example 5) keeps the subrequest count safe.
-
 ### 10. A calmer, more pleasing look (Claude Design)
 
 Requested 2026-12-14. The owner wants Claude Design to redesign the planner
@@ -138,6 +96,10 @@ first, then hand the brief and screenshots to Claude Design, then bring its
 result back as ordinary coding prompts.
 
 ## Done
+
+### 9. Push notifications that show where new items appear
+
+Done 2026-12-14 in 0beece8 (devices and sender), 6d98634 (when and what to send), f795ea1 (service worker and settings) and the docs commit that follows. Everyone who has switched notifications on gets a push when someone else, or Claude, adds a task, note or project, or when a voice note, text, file or email arrives in the Inbox; the person who made the change is not told, and edits, moves, ticking off and archiving send nothing. One batch gives one notification ("Person 2 added a task: Book plumber", "Claude added 12 items", "New voice note in the Inbox"); a tap opens the item, or the Inbox. It is off by default and switched on per device in Settings > Notifications, which also has **Send a test**, this person's devices with **Remove**, and the iPhone and iPad Home Screen note. Web Push with VAPID is written with the Workers' WebCrypto, with no new dependency; the owner makes the key pair once (SETUP.md step 11) and delivery goes through the browser makers' push services, which the owner accepted on 2026-12-14. Without the keys push is silently off and Settings says so. Details are in docs/architecture.md and DECISIONS.md.
 
 ### 8. Feedback button: text or voice, stored for Claude Code
 

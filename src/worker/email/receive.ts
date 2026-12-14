@@ -17,6 +17,7 @@ import {
   parseHeaders,
   type EmailAddress,
 } from "./headers";
+import { announcer } from "../push/notify";
 import { readEmail } from "./read";
 import { authResultWords, authservId, CLOUDFLARE_AUTHSERV_IDS, senderVerified } from "./verify";
 
@@ -27,7 +28,7 @@ const REJECT_TOO_LARGE = "Message too large.";
 const REJECT_NOT_ALLOWED = "This address does not accept mail from you.";
 
 /** The bindings the email path needs. */
-export type EmailEnv = Pick<AppEnv, "DB" | "AUDIO">;
+export type EmailEnv = Pick<AppEnv, "DB" | "AUDIO" | "VAPID_PRIVATE_KEY" | "VAPID_PUBLIC_KEY">;
 
 /**
  * Accept and queue one message, or reject it. Nothing is stored for a message
@@ -89,7 +90,7 @@ export async function receiveEmail(
     ...cc.map((a) => participant(a, "cc", registered)),
   ];
   try {
-    await mutate(env.DB, SYSTEM_ACTOR, {
+    const result = await mutate(env.DB, SYSTEM_ACTOR, {
       entity: "capture",
       action: "create",
       id,
@@ -110,6 +111,7 @@ export async function receiveEmail(
         email_sender_verified: verified ? 1 : 0,
       },
     });
+    announcer(env, (work) => ctx.waitUntil(work))(SYSTEM_ACTOR, [result]);
   } catch (err) {
     // The message is already in R2 but there is no capture pointing at it. The
     // cron will not find it; that is acceptable (see DECISIONS.md).

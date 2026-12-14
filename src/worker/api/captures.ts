@@ -8,7 +8,7 @@ import type { AppBindings } from "../env";
 import { AppError, ConflictError, NotFoundError, ValidationError } from "../lib/errors";
 import { jsonBody } from "../lib/http";
 import { mutate } from "../mutate/index";
-import { actorOf, mutationResponse, queryParams } from "./request";
+import { actorOf, announceFrom, mutationResponse, queryParams } from "./request";
 import { MAX_FILE_BYTES, MAX_TEXT, isAllowedMime, streamStoredAudio } from "./audio";
 import { captureKey } from "../captures/storage";
 import { transcribeCapture } from "../captures/transcribe";
@@ -95,6 +95,7 @@ export const capturesRouter = new Hono<AppBindings>()
           inbox_status: "new",
         },
       });
+      announceFrom(c, [result]);
       const mr = mutationResponse("capture", result);
       delete (mr.row as { transcript_json?: unknown }).transcript_json;
       return c.json(mr, 201);
@@ -132,6 +133,7 @@ export const capturesRouter = new Hono<AppBindings>()
       } else {
         void transcribeCapture(c.env, id);
       }
+      announceFrom(c, [result]);
       const mr = mutationResponse("capture", result);
       delete (mr.row as { transcript_json?: unknown }).transcript_json;
       return c.json(mr, 201);

@@ -674,3 +674,60 @@ at the bottom of each section.
 - **Shared audio code.** The size and type limits and the Range streaming moved
   from `api/captures.ts` to `api/audio.ts` so feedback uses the same code
   rather than a copy; captures behave as before.
+
+## Push notifications
+
+- **Web Push with WebCrypto, no dependency.** Web Push is two small standards:
+  the VAPID token (an ES256 JWT, RFC 8292) and the aes128gcm content encryption
+  (RFC 8291 and 8188). Both are a few dozen lines on the Workers' built-in
+  WebCrypto (ECDH, HKDF, AES-GCM and ECDSA), and the encryption is checked
+  against the RFC 8291 worked example. The push libraries on npm are written
+  for Node, pull in more than the Worker needs, and would add code that handles
+  every notification's keys to the supply chain, so none is used (the rule of
+  no new dependencies stands).
+- **The browser makers' push services are the one outside service.** A browser
+  only accepts push messages from its own maker's service (Google, Mozilla,
+  Apple, Microsoft); there is no way to deliver web push without them. The owner
+  accepted this on 2026-12-14. The Worker refuses to register any address that
+  is not on those services (`isPushServiceUrl`), over https, so a registration
+  cannot point it at another server. Messages are encrypted for the device, so
+  the service sees only that something arrived, and logs hold counts, never an
+  endpoint, key or title.
+- **The VAPID `sub` claim names the Workers address, not a person.** A push
+  service may want a way to reach the sender, but the code holds no contact
+  address and must not hold anyone's email. `VAPID_SUBJECT` is a fixed https
+  address on workers.dev instead.
+- **Keys are an env pair; without them push is off.** `VAPID_PRIVATE_KEY` is a
+  secret and `VAPID_PUBLIC_KEY` a variable, as raw base64url (the scalar and the
+  65-byte point), so the one-line Node command in SETUP.md can make them. When
+  either is missing nothing is sent, registering a device is refused with a
+  409, and Settings says notifications are not set up.
+- **One notification per batch.** A batch is what one `mutateMany` commits, so a
+  task with its links, or twelve items in one batch, is one notification
+  ("Claude added 12 items"), not twelve alerts. The tag says who and what
+  (`human-<id>-task`, `claude-<id>-items`, `…-capture`), so an unread
+  notification from the same source is replaced instead of stacking up. Claude
+  makes each tool call in its own batch, so a run that creates twelve tasks one
+  by one shows only the latest of them, not twelve.
+- **Sent after the commit, never inside it.** The announcement runs from
+  `waitUntil` once the write has answered, so a failed or slow push service can
+  never fail or delay a write. Only creations (task, note, project, capture)
+  count; edits, moves, ticking off and archiving send nothing, because they
+  would be a notification for every drag on the board.
+- **The actor is left out, Claude's person is not.** Someone who makes a change
+  knows about it, so a human actor's own devices are skipped. Claude acts for a
+  person but that person did not make the change, so Claude's batch goes to
+  everyone, the person it acts for included. An email capture has no human
+  actor and goes to everyone. Nothing assumes two people: the recipients are
+  every device but the actor's.
+- **Devices are not entity mutations and have no events.** Like sessions, only
+  `push/devices.ts` writes `push_devices`. A device is a person's setting for one
+  browser, not board data, and an Activity row for each switch would tell the
+  other person which devices someone uses, so unlike feedback it writes no
+  event. A person keeps at most five devices (registering another removes the
+  oldest), the user agent is reduced to one word, and no API returns the
+  endpoint or keys.
+- **A cap and one retry keep it inside the free plan.** At most 20 devices are
+  sent to per batch, a 404 or 410 deletes the device, and any other failure is
+  tried once more and then only counted, so a batch makes at most 40 outside
+  requests, below the free plan's limit of 50.

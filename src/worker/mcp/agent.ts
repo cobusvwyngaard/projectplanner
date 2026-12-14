@@ -16,6 +16,7 @@ import { isLocalDate } from "../../shared/dates";
 import { AppError, NotFoundError } from "../lib/errors";
 import { getRow } from "../board/queries";
 import type { GrantProps } from "../env";
+import { announcer } from "../push/notify";
 import * as runsTools from "./runs";
 import type { ToolContext } from "./runs";
 import * as readTools from "./tools/read";
@@ -52,7 +53,8 @@ export class PlannerMcp extends McpAgent<Cloudflare.Env, Record<string, never>, 
       if (id === undefined) throw new NotFoundError("No such user.");
       return id;
     };
-    const context = (): ToolContext => ({ db: db(), userId: userId(), now: new Date() });
+    const announce = announcer(this.env, (work) => this.ctx.waitUntil(work));
+    const context = (): ToolContext => ({ db: db(), userId: userId(), now: new Date(), announce });
 
     // Runs before every tool: the connected user must still exist, and an
     // AppError becomes a tool error with its safe message.

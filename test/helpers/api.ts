@@ -15,7 +15,7 @@ export interface ApiResult<T> {
   body: T;
 }
 
-type Method = "GET" | "POST" | "PATCH" | "PUT";
+type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 export class TestApi {
   readonly app = new Hono<AppBindings>();

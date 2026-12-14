@@ -322,3 +322,40 @@ takes it away again.
 ## 10. Feedback file
 
 The Feedback button in the top bar (the menu on a phone) lets either person leave feedback as text or a voice note. It does not go to the Inbox or to Claude. When you want to pass it on, open Settings > Feedback, choose **Download feedback.md**, save the file in the repository as `docs/feedback/inbox-<date>.md` (for example `docs/feedback/inbox-2026-12-14.md`), and then choose **I have saved it in the repo** so those items are marked and left out of the next download.
+
+## 11. Push notifications
+
+Settings > Notifications lets each person switch on a notification on a device
+when someone else (or Claude) adds a task, note or project, or when a capture
+arrives. It stays off everywhere until the planner has a key pair, which you
+make once.
+
+**Delivery goes through the browser makers' push services** (Google for Chrome
+and Android, Mozilla for Firefox, Apple for Safari, iPhone and iPad, Microsoft
+for Edge). That is how web push works and nothing else outside the Worker is
+contacted. Each message is encrypted so that only the receiving device can
+read it, and the planner's logs never hold an address, key or title.
+
+1. Make the key pair on your own computer. This one line uses only Node's
+   built-in crypto and prints both values:
+
+   ```
+   node -e "const c=require('node:crypto'),k=c.generateKeyPairSync('ec',{namedCurve:'P-256'}).privateKey.export({format:'jwk'}),b=s=>Buffer.from(s,'base64url');console.log('VAPID_PRIVATE_KEY='+k.d);console.log('VAPID_PUBLIC_KEY='+Buffer.concat([Buffer.from([4]),b(k.x),b(k.y)]).toString('base64url'))"
+   ```
+
+2. Set the private key as a **secret**: `npx wrangler secret put VAPID_PRIVATE_KEY`
+   and paste the first value when asked. Never commit it or paste it into a chat.
+3. Set the public key as a plain **variable** called `VAPID_PUBLIC_KEY` in the
+   dashboard (the Worker > Settings > Variables and Secrets > Add, type Text
+   **(unverified: menu names)**). It is not secret: the app hands it to the
+   browser. A deploy replaces variables that exist only in the dashboard (see
+   the sign-in findings), so if notifications say they are not set up after a
+   deploy, set it again or deploy with `npx wrangler deploy --keep-vars`.
+4. Open Settings > Notifications on each device and switch it on. On iPhone and
+   iPad this only works in the planner added to the Home Screen (step 6; iOS
+   16.4 or later).
+
+Without both keys push is simply off: nothing is sent, and Settings says that
+notifications are not set up. Keep the same pair: a new pair makes every
+device's registration useless, and each device must switch notifications on
+again.

@@ -20,6 +20,10 @@ import type {
   FeedbackResponse,
   HistoryResponse,
   MutationResponse,
+  PushDeviceResponse,
+  PushRegisterRequest,
+  PushStateResponse,
+  PushTestResponse,
   ReorderLabelsRequest,
   RevertConflictView,
   RevertResponse,
@@ -112,7 +116,7 @@ interface RequestOptions {
   query?: Readonly<Record<string, QueryValue>>;
 }
 
-type Method = "GET" | "POST" | "PATCH" | "PUT";
+type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
 async function request<T>(method: Method, path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -279,6 +283,11 @@ export const api = {
   revokeSession: (id: Id) => request<Ok>("POST", `/api/sessions/${seg(id)}/revoke`),
   revokeMySessions: () => request<Ok>("POST", "/api/sessions/revoke-mine"),
   revokeCurrentSession: () => request<Ok>("POST", "/api/sessions/revoke-current"),
+
+  push: () => request<PushStateResponse>("GET", "/api/push"),
+  registerPushDevice: (body: PushRegisterRequest) => request<PushDeviceResponse>("POST", "/api/push/devices", { body }),
+  removePushDevice: (id: Id) => request<Ok>("DELETE", `/api/push/devices/${seg(id)}`),
+  testPush: (deviceId: Id) => request<PushTestResponse>("POST", "/api/push/test", { body: { device_id: deviceId } }),
 
   claudeConnections: () => request<ClaudeConnectionsResponse>("GET", "/api/claude-connections"),
   disconnectClaude: (userId: Id, grantId: Id) =>

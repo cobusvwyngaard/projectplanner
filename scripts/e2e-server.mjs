@@ -32,7 +32,9 @@ apply.on('exit', (code) => {
   if (code !== 0) {
     process.exit(code);
   }
-  const dev = spawn(cmd, ['wrangler', 'dev', '--local', '--port', '8788', '--persist-to', '.wrangler/e2e', '--show-interactive-dev-session=false'], {
+  // Obvious placeholders: they only switch the notification settings on. The tests never send a push.
+  const pushVars = ['--var', 'VAPID_PRIVATE_KEY:e2e-placeholder', '--var', 'VAPID_PUBLIC_KEY:e2e-placeholder'];
+  const dev = spawn(cmd, ['wrangler', 'dev', '--local', '--port', '8788', '--persist-to', '.wrangler/e2e', ...pushVars, '--show-interactive-dev-session=false'], {
     cwd: root,
     shell: true,
     stdio: 'inherit',

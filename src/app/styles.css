@@ -2507,3 +2507,90 @@ fieldset:disabled .chip-option {
   background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
+/* Header menu on a phone, and the feedback list in Settings */
+.header-menu {
+  position: relative;
+  margin-left: auto;
+}
+
+.header-menu + .me {
+  margin-left: 0;
+}
+
+.header-menu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  border: 0;
+  background: transparent;
+}
+
+.header-menu-list {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 31;
+  min-width: 180px;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.header-menu-item {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.header-menu-item:hover {
+  background: var(--surface-hover);
+}
+
+.feedback-list {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.feedback-row {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.feedback-row p {
+  margin: 0 0 6px;
+}
+
+.feedback-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.feedback-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.feedback-row audio {
+  width: 100%;
+  margin: 4px 0 8px;
+}

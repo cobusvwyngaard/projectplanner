@@ -3,8 +3,9 @@
 
 import { Suspense, lazy, useEffect, useState, type JSX } from "react";
 import { ActivityView } from "./activity/ActivityView";
-import { ActivityIcon, BoardIcon, InboxIcon, ListIcon, ProjectsIcon, SettingsIcon } from "./components/icons";
+import { ActivityIcon, BoardIcon, InboxIcon, ListIcon, MenuIcon, ProjectsIcon, SettingsIcon } from "./components/icons";
 import { CaptureSheet } from "./capture/CaptureSheet";
+import { FeedbackSheet } from "./capture/FeedbackSheet";
 import { InboxView } from "./inbox/InboxView";
 import { useIsPhone } from "./hooks";
 import { ListView } from "./list/ListView";
@@ -75,6 +76,9 @@ function Shell() {
   const item = search.get("item");
   const [captureOpen, setCaptureOpen] = useState(false);
   const [captureAutoStart, setCaptureAutoStart] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  // The route only, never the open item: feedback says where, not what.
+  const feedbackPage = ROUTES.find((r) => r.route === route)?.path ?? "/";
   const openCapture = (autoStart: boolean) => {
     setCaptureAutoStart(autoStart);
     setCaptureOpen(true);
@@ -116,6 +120,12 @@ function Shell() {
             Record
           </button>
         )}
+        {!phone && (
+          <button type="button" className="button button--small" onClick={() => setFeedbackOpen(true)}>
+            Feedback
+          </button>
+        )}
+        {phone && <PhoneMenu onFeedback={() => setFeedbackOpen(true)} />}
         <Me />
       </header>
       {trouble && (
@@ -142,7 +152,55 @@ function Shell() {
       )}
       {item !== null && <ItemPanel key={item} itemKey={item} />}
       {captureOpen && <CaptureSheet autoStart={captureAutoStart} onClose={() => setCaptureOpen(false)} />}
+      {feedbackOpen && <FeedbackSheet page={feedbackPage} onClose={() => setFeedbackOpen(false)} />}
       <Toasts />
+    </div>
+  );
+}
+
+/** The header menu on a phone, where there is no room for a Feedback button. */
+function PhoneMenu({ onFeedback }: { onFeedback: () => void }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
+  return (
+    <div className="header-menu">
+      <button
+        type="button"
+        className="icon-button"
+        aria-label="Menu"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <MenuIcon />
+      </button>
+      {open && (
+        <>
+          <button type="button" className="header-menu-scrim" aria-label="Close the menu" onClick={() => setOpen(false)} />
+          <ul className="header-menu-list" role="menu">
+            <li role="none">
+              <button
+                type="button"
+                role="menuitem"
+                className="header-menu-item"
+                onClick={() => {
+                  setOpen(false);
+                  onFeedback();
+                }}
+              >
+                Feedback
+              </button>
+            </li>
+          </ul>
+        </>
+      )}
     </div>
   );
 }

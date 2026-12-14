@@ -433,3 +433,13 @@ export interface UpdateCaptureRequest {
 
 // POST /api/captures/:id/retry -> 202 { capture: Capture }   (voice, file and email captures that are pending or failed)
 // GET|HEAD /api/captures/:id/audio -> the audio, with Range support (206/416)
+
+/** GET and PUT /api/whats-new: the newest "What's new" entry this person has seen (null if none). */
+export interface WhatsNewSeenResponse {
+  seen_id: string | null;
+}
+
+/** PUT /api/whats-new body. */
+export interface WhatsNewSeenRequest {
+  seen_id: string;
+}

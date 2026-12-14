@@ -15,6 +15,7 @@ import { runsRouter } from "./runs";
 import { settingsRouter } from "./settings";
 import { tasksRouter } from "./tasks";
 import { userEmailsRouter, usersRouter } from "./users";
+import { whatsNewRouter } from "./whats-new";
 
 /**
  * Board API, mounted at /api behind the session check (src/worker/app.ts).
@@ -34,6 +35,7 @@ apiRouter.route("/links", linksRouter);
 apiRouter.route("/labels", labelsRouter);
 apiRouter.route("/projects", projectsRouter);
 apiRouter.route("/push", pushRouter);
+apiRouter.route("/whats-new", whatsNewRouter);
 apiRouter.route("/users", usersRouter);
 apiRouter.route("/user-emails", userEmailsRouter);
 apiRouter.route("/settings", settingsRouter);

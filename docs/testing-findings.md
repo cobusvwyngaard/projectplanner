@@ -186,7 +186,9 @@ Details (proposed):
 - Delivery goes through each browser maker's own push service (Google,
   Mozilla, Apple). That is free and unavoidable for web push, but it is an
   outside service: **the owner must accept this once** (the rule "no new
-  external services" is otherwise firm). Payloads are encrypted for the
+  external services" is otherwise firm).
+  **Owner decision (2026-12-14): accepted.** The browser makers' push
+  services may be used for web push, and nothing else outside the Worker. Payloads are encrypted for the
   device; logs never hold endpoints, keys or titles.
 - Free plan: at most a handful of devices, sent from the same request after
   the mutation commits (a failed push never fails the write); a cap on

@@ -204,8 +204,8 @@ Run in this order; each OpenCode prompt starts from the latest `main`.
 5. **Prompt E: projects** (findings item 7), then **Prompt F: feedback
    button** (item 8), then **Prompt G: push notifications** (item 9). Run in
    this order: each adds a migration, so the numbers follow one another, and
-   push (G) notifies about projects (E). Before G the owner must accept that
-   web push goes through the browser makers' push services, and after it set
+   push (G) notifies about projects (E). The owner accepted on 2026-12-14 that
+   web push goes through the browser makers' push services; after G they set
    the two VAPID values in Cloudflare (SETUP.md says how).
 6. **The design pass (findings item 10):** once E to G are merged and live,
    the owner gives docs/design-brief.md and screenshots to Claude Design; its

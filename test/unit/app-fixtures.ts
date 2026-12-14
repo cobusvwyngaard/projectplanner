@@ -30,6 +30,7 @@ export function task(over: Partial<TaskView> & { id: string }): TaskView {
     title: `Task ${over.id}`,
     detail: "",
     label_id: null,
+    project_id: null,
     assignee_id: null,
     due_date: null,
     status: "open",

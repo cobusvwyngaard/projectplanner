@@ -61,10 +61,11 @@ export async function titlesFor(db: D1Database, refs: Iterable<EntityRef>): Prom
     want(link.a_type, link.a_id);
     want(link.b_type, link.b_id);
   }
-  const [notes, tasks, labels, users, captures, userEmails, attachments] = await Promise.all([
+  const [notes, tasks, labels, projects, users, captures, userEmails, attachments] = await Promise.all([
     rowsByIds(db, "note", ids.get("note") ?? []),
     rowsByIds(db, "task", ids.get("task") ?? []),
     rowsByIds(db, "label", ids.get("label") ?? []),
+    rowsByIds(db, "project", ids.get("project") ?? []),
     rowsByIds(db, "user", ids.get("user") ?? []),
     rowsByIds(db, "capture", ids.get("capture") ?? []),
     rowsByIds(db, "user_email", ids.get("user_email") ?? []),
@@ -75,6 +76,7 @@ export async function titlesFor(db: D1Database, refs: Iterable<EntityRef>): Prom
   for (const n of notes) titles[titleKey("note", n.id)] = noteTitle(n);
   for (const t of tasks) titles[titleKey("task", t.id)] = t.title;
   for (const l of labels) titles[titleKey("label", l.id)] = l.name;
+  for (const p of projects) titles[titleKey("project", p.id)] = p.name;
   for (const u of users) titles[titleKey("user", u.id)] = u.display_name;
   for (const c of captures) titles[titleKey("capture", c.id)] = captureTitle(c);
   for (const e of userEmails) titles[titleKey("user_email", e.id)] = e.address;

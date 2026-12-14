@@ -11,6 +11,7 @@ import type {
   Link,
   Note,
   PlannerEvent,
+  Project,
   Run,
   Task,
   User,
@@ -28,6 +29,7 @@ export interface RowTypes {
   task: Task;
   link: Link;
   label: Label;
+  project: Project;
   user: User;
   capture: Capture;
   user_email: UserEmail;
@@ -46,6 +48,7 @@ const TABLES: Readonly<Record<RowKind, { table: string; columns: string; order: 
   task: { table: "tasks", columns: visibleColumns("task"), order: "id" },
   link: { table: "links", columns: visibleColumns("link"), order: "id" },
   label: { table: "labels", columns: visibleColumns("label"), order: "sort_order, created_at, id" },
+  project: { table: "projects", columns: visibleColumns("project"), order: "sort_order, created_at, id" },
   user: { table: "users", columns: visibleColumns("user"), order: "id" },
   capture: { table: "captures", columns: visibleColumns("capture"), order: "id" },
   user_email: { table: "user_emails", columns: visibleColumns("user_email"), order: "created_at, id" },
@@ -127,6 +130,16 @@ export function listLabels(db: D1Database): Promise<Label[]> {
 /** Labels that are not archived, in order. */
 export function activeLabels(db: D1Database): Promise<Label[]> {
   return list(db, "label", "WHERE archived_at IS NULL");
+}
+
+/** Every project, archived ones included, in the order people arranged them. */
+export function listProjects(db: D1Database): Promise<Project[]> {
+  return list(db, "project", "");
+}
+
+/** Projects that are not archived, in order. */
+export function activeProjects(db: D1Database): Promise<Project[]> {
+  return list(db, "project", "WHERE archived_at IS NULL");
 }
 
 /** Notes that are not archived. */

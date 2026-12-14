@@ -17,6 +17,7 @@ const BOARD_TABLES = [
   ["task", "tasks"],
   ["link", "links"],
   ["label", "labels"],
+  ["project", "projects"],
 ] as const;
 
 type Stored = Record<string, unknown>;

@@ -44,6 +44,7 @@ const NOUNS: Record<EntityType, string> = {
   task: "the task",
   link: "",
   label: "the label",
+  project: "the project",
   capture: "the capture",
   user: "the person",
   setting: "the setting",

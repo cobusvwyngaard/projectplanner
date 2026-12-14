@@ -25,6 +25,19 @@ export interface Label {
   created_at: Timestamp;
 }
 
+/** A grouping of tasks, like a label with a due date; a task is in at most one. */
+export interface Project {
+  id: Id;
+  name: string;
+  /** Lower-case #rrggbb */
+  colour_hex: string;
+  description: string | null;
+  due_date: LocalDate | null;
+  sort_order: number;
+  archived_at: Timestamp | null;
+  created_at: Timestamp;
+}
+
 export interface Note {
   id: Id;
   title: string;
@@ -46,6 +59,8 @@ export interface Task {
   title: string;
   detail: string;
   label_id: Id | null;
+  /** The project the task belongs to, or null; an archived project stays on its tasks */
+  project_id: Id | null;
   assignee_id: Id | null;
   due_date: LocalDate | null;
   status: TaskStatus;
@@ -172,6 +187,7 @@ export type EntityType =
   | "task"
   | "link"
   | "label"
+  | "project"
   | "capture"
   | "user"
   | "setting"

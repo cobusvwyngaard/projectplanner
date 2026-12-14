@@ -113,6 +113,10 @@ describe("GET /api/events", () => {
     expect(ids(await events(`?entity_id=${captureId}&actor=human`))).toEqual([e.captured.id]);
   });
 
+  it.each(["claude_connection", "user_email", "attachment"])("accepts %s as a kind of item", async (kind) => {
+    expect(ids(await events(`?entity_type=${kind}`))).toEqual([]);
+  });
+
   it("pages with before and limit", async () => {
     const first = await events("?limit=2");
     expect(ids(first)).toEqual([e.transcribed.id, e.captured.id]);

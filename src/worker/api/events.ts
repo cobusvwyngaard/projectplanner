@@ -13,6 +13,7 @@ import { actorOf, optionalJsonBody, queryParams, revertBody, revertResponse } fr
 
 const ENTITY_TYPES = [
   "note", "task", "link", "label", "capture", "user", "setting", "session",
+  "claude_connection", "user_email", "attachment",
 ] as const satisfies readonly EntityType[];
 
 const eventsQuery = z

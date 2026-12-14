@@ -61,6 +61,8 @@ src/worker/
   api/captures.ts       captures API routes (create/upload/transcribe/edit/ignore/retry/audio)
   feedback/            feedback store (the only writer of `feedback`), R2 keys, transcription, feedback.md text
   api/feedback.ts       feedback API routes (create/list/audio/status/export)
+  push/                push devices, Web Push sender (VAPID, aes128gcm) and when to notify (see "Push notifications")
+  api/push.ts           push API routes (state, register, remove, test)
   email/               the email() handler and reading: headers and sender
                        verification, body-to-text, readEmail, attachments
   mcp/                 PlannerMcp (one Durable Object per MCP session), runs
@@ -116,7 +118,8 @@ Rules for all code:
   (login_attempts), `oauth/kv.ts` (oauth_kv), run bookkeeping in `mcp/` and
   the transcription lease/attempt counters in `captures/` (columns
   `transcribe_attempts`, `transcribe_next_at` only) and `feedback/store.ts`
-  (the `feedback` table, see "Feedback" below).
+  (the `feedback` table, see "Feedback" below) and `push/devices.ts` (the
+  `push_devices` table, see "Push notifications" below).
 - Reverts: `src/worker/mutate/revert.ts` (`revertEvent`, `revertRun`).
 
 ## Links
@@ -380,6 +383,62 @@ data (docs/testing-findings.md item 8).
   twice: first without confirm to download `feedback.md`, then, when the person
   says "I have saved it in the repo", it checks that nothing new has arrived
   since and calls it with confirm.
+
+## Push notifications
+
+A device that has switched notifications on gets a Web Push message when
+something new appears (docs/testing-findings.md item 9). Everything is in
+`src/worker/push/`, `api/push.ts` and `static/sw.js`.
+
+- **Table.** `migrations/0006_push_devices.sql`: `push_devices` (`id`, `user_id`,
+  `endpoint` UNIQUE, `p256dh`, `auth`, `user_agent_class` `ios|android|desktop|other`,
+  `created_at`, `last_ok_at`). Only `push/devices.ts` writes it, outside
+  `mutate()` like sessions, and without events. At most 5 devices per person
+  (`MAX_DEVICES_PER_USER`): the registering batch deletes the oldest beyond that.
+  The user agent is reduced to one word (`deviceClassOf`); the endpoint, `p256dh`
+  and `auth` are read only to send and never returned by any API or logged. An
+  endpoint must be an https address on a browser maker's push service
+  (`isPushServiceUrl`).
+- **Sender.** `vapid.ts` makes the ES256 token (claims `aud`, `exp` 12 hours on,
+  `sub`), `encrypt.ts` the RFC 8291 aes128gcm body (one record), `send.ts` POSTs
+  it with `Authorization: vapid t=…, k=…`, `TTL` and `Content-Encoding:
+  aes128gcm`. Only the Workers' WebCrypto is used. `VAPID_PRIVATE_KEY` (secret)
+  and `VAPID_PUBLIC_KEY` (variable) are base64url (scalar and 65-byte point);
+  `vapidKeys()` is null when either is missing, and then nothing is sent.
+  `sendToDevices` deletes a device on a 404 or 410, retries any other failure
+  once, logs only a count (`push: 2 sent, 1 gone, 0 failed`) and never throws.
+- **When.** `notify.ts` exports `announcer(env, waitUntil)`. A write path calls
+  the function it returns with the actor and the `MutationResult`s of a batch
+  after it has committed: `api/request.ts` (`announceFrom`) for the task, note,
+  project and capture routes, `email/receive.ts` for email captures and
+  `mcp/tools/writes.ts` for `create_note` and `create_task` (through
+  `ToolContext.announce`). The work runs in `waitUntil`, so a failed push never
+  fails or delays the write. Only `create` events of a task, note, project or
+  capture count; everything else sends nothing.
+- **Who.** Every device except the human actor's own, at most
+  `MAX_DEVICES_PER_BATCH` (20). Claude's batch and an email go to everyone, the
+  person Claude acts for included.
+- **What.** One message per batch with exactly `title` ("Shared Planner"),
+  `body`, `tag` and `url`: "Person 2 added a task: Book plumber" (titles cut at
+  80 characters), "Claude added 12 items", "New voice note in the Inbox" (also
+  email, text note and file); `url` is `/board?item=task:<id>` (or `note:`),
+  `/projects`, `/board` or `/inbox`. The tag is per actor and kind, so an unread
+  one is replaced. A capture's text, subject and sender are never in it.
+- **API** (`api/push.ts`, `/api/push`): `GET /` (`enabled`, `public_key`, this
+  person's devices), `POST /devices` (the browser's subscription; 409 while the
+  server has no keys), `DELETE /devices/:id` (own devices only) and `POST /test`
+  (`{device_id}`: one test notification to that device). A browser tells which
+  device it is by keeping the id `POST /devices` returned in `localStorage`
+  (`planner.push.device`).
+- **App.** Settings › Notifications (`settings/NotificationsSection.tsx`): a
+  switch per device that asks the browser for permission only when switched on
+  and then subscribes with the server's public key, **Send a test**, the list of
+  this person's devices with **Remove**, the iPhone and iPad Home Screen note
+  and a note when the server has no keys. `static/sw.js` (`planner-v3`) handles
+  `push` (shows the payload, or "Something new in the planner" when it is
+  malformed) and `notificationclick` (focuses an open planner tab and navigates
+  it, else opens one; only same-origin paths). `test/unit/sw-push.test.ts` runs
+  these handlers against a fake worker scope.
 
 ## MCP layer
 

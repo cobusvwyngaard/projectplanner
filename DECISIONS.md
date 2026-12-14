@@ -731,3 +731,34 @@ at the bottom of each section.
   sent to per batch, a 404 or 410 deletes the device, and any other failure is
   tried once more and then only counted, so a batch makes at most 40 outside
   requests, below the free plan's limit of 50.
+
+## What's new
+
+- **A hand-written file, not generated.** The release notes are one list in
+  `src/shared/whats-new.ts`. They are for the people who use the planner, so each
+  point is a plain sentence about what they will notice, which a commit log or a
+  generated changelog cannot give. A file in the repository is reviewed with the
+  change it describes, needs no admin screen and no database content, and the
+  Worker and the browser read the same list. Adding an entry for every
+  user-visible change is a standing rule (docs/project-manager.md).
+- **Remembered per person, on the server.** The owner decided this on
+  2026-12-14. A person who has read it on the laptop is not shown it again on the
+  phone, and signing in on a new browser does not repeat it, which a marker kept
+  in the browser (`localStorage`) could not do. The cost is one small table
+  (`whats_new_seen`, a row per person) and one request when the planner opens.
+- **Outside mutate, without events.** The marker is not a change to the planner:
+  it is a note of what one person has read. An Activity row for every "Got it"
+  would only be noise, and would show the other person when someone opened the
+  app. So, like `push_devices`, only `whats-new/seen.ts` writes it, directly and
+  without an event, and it is not one of the tables the write-path test guards.
+  It never moves backwards, so an old tab or a late request cannot make someone
+  see an old entry again.
+- **At most three entries at once.** After a long absence a person is shown the
+  newest three, not a wall of text; Settings has the whole history. A person who
+  has seen nothing is shown only the latest entry, because the older ones are
+  history for them, not news. The ids are compared by position in the list, so
+  an id that is no longer in the list counts as never seen rather than as a
+  reason to show everything.
+- **A failed save is not an error.** If the request that stores "Got it" fails
+  the window still closes and simply shows again next time: nagging with an error
+  about a release note would be worse than showing it twice.

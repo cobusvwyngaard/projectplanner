@@ -1,5 +1,5 @@
 // Settings (SPEC 8): labels, people, transcription, notifications, signed-in
-// browsers, Claude connections and feedback.
+// browsers, Claude connections, feedback and what's new.
 
 import { ClaudeSection } from "./ClaudeSection";
 import { FeedbackSection } from "./FeedbackSection";
@@ -8,6 +8,7 @@ import { NotificationsSection } from "./NotificationsSection";
 import { PeopleSection } from "./PeopleSection";
 import { SessionsSection } from "./SessionsSection";
 import { TranscriptionSection } from "./TranscriptionSection";
+import { WhatsNewSection } from "./WhatsNewSection";
 
 export function SettingsView() {
   return (
@@ -22,6 +23,7 @@ export function SettingsView() {
       <SessionsSection />
       <ClaudeSection />
       <FeedbackSection />
+      <WhatsNewSection />
     </div>
   );
 }

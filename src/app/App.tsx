@@ -16,6 +16,7 @@ import { SettingsView } from "./settings/SettingsView";
 import { api } from "./api";
 import { store, useLoadStatus, usePlanner, useSyncTrouble } from "./store";
 import { Toasts } from "./toast";
+import { WhatsNewHost } from "./whatsnew/WhatsNewHost";
 import { formatDate } from "../shared/format";
 
 // React Flow is the largest part of the app; phones open the list first.
@@ -152,6 +153,7 @@ function Shell() {
       {item !== null && <ItemPanel key={item} itemKey={item} />}
       {captureOpen && <CaptureSheet autoStart={captureAutoStart} onClose={() => setCaptureOpen(false)} />}
       {feedbackOpen && <FeedbackSheet page={feedbackPage} onClose={() => setFeedbackOpen(false)} />}
+      {route !== null && <WhatsNewHost blocked={captureOpen || feedbackOpen || item !== null} />}
       <Toasts />
     </div>
   );

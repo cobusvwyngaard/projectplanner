@@ -95,49 +95,11 @@ redesign is a separate step from the features above: build the features
 first, then hand the brief and screenshots to Claude Design, then bring its
 result back as ordinary coding prompts.
 
+## Done
+
 ### 11. A "What's new" window about developments in the app
 
-Requested 2026-12-14. When a person opens the planner after the app has
-gained new things, a "What's new" window tells them about the developments
-in plain words, so they get a sense of how the app is growing. (The first
-reading of this request, about changes to the planner's contents, was wrong:
-that is what Activity already does.)
-
-Details (proposed):
-- **Where the text lives:** one file in the repository, `src/shared/whats-new.ts`,
-  a list of entries, newest first. Each entry has an id (its date, e.g.
-  `2026-12-14`, with `-2` for a second one that day), a date, a short title
-  and two to six one-line points written for the people who use the planner,
-  not for developers (no file names, no jargon). The project manager and the
-  coding agents add an entry for every user-visible change they merge; this
-  becomes a standing rule (docs/project-manager.md sections 1 and 3).
-- **When it opens:** when the planner is opened and the newest entry is one
-  signed-in person has not seen. It shows every unseen entry, newest first
-  (at most the latest 3, with the full history in Settings). For a person who
-  has never seen it, it shows the latest entry once, so people who already
-  use the planner see what this release brought. Never while the sign-in
-  page, the capture sheet, the feedback sheet or an item panel is open (it
-  waits until they are closed).
-- **Remembering (owner decision, 2026-12-14: per person):** the id of the
-  newest entry each person has seen is kept on the server, in a small table
-  (`whats_new_seen`: user id, entry id, when), not on the device. A person
-  who has read it on the laptop is not shown it again on the phone, and
-  signing in on a new device does not repeat it. "Got it" stores it. It is
-  written outside mutate like push devices and feedback (it is a marker, not a
-  change to the planner), and never moves backwards.
-- **Looking again:** Settings gets a "What's new" section with a button that
-  opens the same window on the full history, newest first.
-- **Starting content:** entries for 22 Oct 2026 (the pink colour scheme and
-  showing the phrase while typing) and 14 Dec 2026 (arrows that show which
-  task waits for which; projects; the Feedback button; notifications when
-  new items appear; the "Updated" date beside the title), each point one
-  plain sentence.
-- **Looks:** a bottom sheet on a phone and a centred dialog on a laptop, the
-  newest entry first with its date, calm and quick to dismiss. A real dialog:
-  focus trap, Escape closes it, focus returns afterwards; South African
-  English.
-
-## Done
+Done 2026-12-14 in f7ff2a0 (the seen marker on the server), 00bab01 (the entries and the logic), 74ef6e7 (the window, the opening rule and Settings) and the docs commit that follows. When a person opens the planner and has not seen the newest developments, a "What's new" window tells them in plain words, newest first, at most the latest three; a person who has seen nothing is shown only the latest entry. It waits while the capture sheet, the feedback sheet or an item panel is open, and "Got it" or Escape closes it. What each person has seen is kept per person on the server (the owner's decision), so it is not repeated on another device. Settings > What's new has a button that shows the whole history. The text is one hand-written file, src/shared/whats-new.ts, and adding an entry for every user-visible change is now a standing rule (docs/project-manager.md). Details are in docs/architecture.md and DECISIONS.md.
 
 ### 9. Push notifications that show where new items appear
 

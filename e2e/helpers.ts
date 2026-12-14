@@ -32,12 +32,22 @@ export function phrase(person: 1 | 2): string {
   return value;
 }
 
-/** Sign in on the phrase page and wait for the app. */
-export async function signIn(page: Page, person: 1 | 2): Promise<void> {
+/** Sign in on the phrase page and wait for the app. The What's new window is left as it is. */
+export async function signInKeepingWhatsNew(page: Page, person: 1 | 2): Promise<void> {
   await page.goto("/login");
   await page.getByLabel("Enter your phrase").fill(phrase(person));
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator(".app-header")).toBeVisible();
+}
+
+/**
+ * Sign in and wait for the app. If the What's new window opens it would block
+ * the page, so it is closed with "Got it" whenever it gets in the way of an action.
+ */
+export async function signIn(page: Page, person: 1 | 2): Promise<void> {
+  const whatsNew = page.getByRole("dialog", { name: "What's new" });
+  await page.addLocatorHandler(whatsNew, () => whatsNew.getByRole("button", { name: "Got it" }).click());
+  await signInKeepingWhatsNew(page, person);
 }
 
 /** A new browser context (another browser, in effect) signed in as the person. */

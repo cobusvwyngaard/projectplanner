@@ -37,6 +37,7 @@ import type {
   UpdateTaskRequest,
   UpdateCaptureRequest,
   UpdateUserRequest,
+  WhatsNewSeenResponse,
 } from "../shared/api";
 import type {
   ActorKind,
@@ -288,6 +289,10 @@ export const api = {
   registerPushDevice: (body: PushRegisterRequest) => request<PushDeviceResponse>("POST", "/api/push/devices", { body }),
   removePushDevice: (id: Id) => request<Ok>("DELETE", `/api/push/devices/${seg(id)}`),
   testPush: (deviceId: Id) => request<PushTestResponse>("POST", "/api/push/test", { body: { device_id: deviceId } }),
+
+  whatsNewSeen: () => request<WhatsNewSeenResponse>("GET", "/api/whats-new"),
+  markWhatsNewSeen: (seenId: string) =>
+    request<WhatsNewSeenResponse>("PUT", "/api/whats-new", { body: { seen_id: seenId } }),
 
   claudeConnections: () => request<ClaudeConnectionsResponse>("GET", "/api/claude-connections"),
   disconnectClaude: (userId: Id, grantId: Id) =>

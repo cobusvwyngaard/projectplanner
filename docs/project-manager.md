@@ -202,10 +202,11 @@ Run in this order; each OpenCode prompt starts from the latest `main`.
 3. Done: task dependencies, app. The 23 Oct branch `opencode/dependencies-app` was reviewed and merged instead of running Prompt C; the review fixed a lost optimistic update on ticking tasks and unlinking (it broke an e2e test) and merged two identical actions. Prompt C below is kept only as a record.
 4. **Prompt D: final clean-up.** Below.
 5. Done 2026-12-14: Prompts E (projects, merged in 54c0440), F (feedback, f2c2bb1) and G (push, 70525a0). The agents were run from this Claude Code session through `claude -p` in separate worktrees, and each branch was reviewed and its four checks rerun before merging. Still to do by the owner after G is live: set `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY` (SETUP.md), then switch notifications on per device.
-6. **The design pass (findings item 10):** once E to G are merged and live,
+6. **Prompt H: "What's new" window** (findings item 11), requested 2026-12-14; run after Prompt D, because both use the e2e server's port.
+7. **The design pass (findings item 10):** once E to G are merged and live,
    the owner gives docs/design-brief.md and screenshots to Claude Design; its
    result comes back as coding prompts, one screen at a time.
-7. **The project manager writes HANDOFF.md and FEATURES.md** (not
+8. **The project manager writes HANDOFF.md and FEATURES.md** (not
    OpenCode): HANDOFF.md says what was built, what is verified live and what
    is not (claude.ai menu names, iPhone home-screen sign-in, CPU limits on
    the free plan, the email authserv-id), known limits (Claude sees the first
@@ -214,9 +215,9 @@ Run in this order; each OpenCode prompt starts from the latest `main`.
    assignment guardrail is not a complete barrier), how to operate it, and
    what Phase 6 involves. FEATURES.md says honestly that no optional extras
    beyond the SPEC were built and lists candidates.
-8. Later, and only after the owner has used it in practice: Phase 6 (several
+9. Later, and only after the owner has used it in practice: Phase 6 (several
    planners, admin-managed people; SPEC section 12).
-9. Later (future development, owner request 2026-10-23): usage records
+10. Later (future development, owner request 2026-10-23): usage records
    Claude Code can analyse for development suggestions (findings item 5).
    Settle the owner decisions listed there before writing a prompt; once
    built, use the summary to suggest the candidates in FEATURES.md.
@@ -499,6 +500,42 @@ PART C: app
 PART D: docs
 10. SETUP.md: a step for the owner to make the key pair and set `VAPID_PRIVATE_KEY` (secret) and `VAPID_PUBLIC_KEY` (variable) in Cloudflare, with a one-line command that uses only Node's built-in crypto and prints the pair (so the owner runs it, not you); say plainly that delivery goes through the browser makers' push services. DECISIONS.md: why Web Push with WebCrypto and no dependency, why one notification per batch, why the actor is excluded. docs/architecture.md: the push module and tables. docs/testing-findings.md: move item 9 to Done with the SHAs.
    Commit "Docs: push notifications".
+
+CHECKS after the last PART: npx tsc -b, npx vitest run (no fewer tests than on main), npm run build, npx playwright test (no fewer than on main). All must pass.
+
+REPORT: branch, SHA, git log --oneline origin/main..HEAD, git diff --stat origin/main, and the LAST 5 LINES of each check's actual output, pasted as they appeared. Do not summarise the check results in your own words.
+````
+
+### Prompt H: "What's new" window (findings item 11)
+
+````
+You are working on the Shared Planner (repo cobusvwyngaard/projectplanner): a Cloudflare Worker (Hono, D1, R2) with a React app. SPEC.md is the source of truth; docs/architecture.md and DECISIONS.md explain the code; docs/testing-findings.md item 11 describes this task and the owner's decisions. Task: a "What's new" window that opens when a person comes back and other people or Claude have changed things.
+
+RULES
+- Shell: Windows PowerShell. At the start of every shell call run: $env:PATH = "$env:LOCALAPPDATA\Programs\Git\cmd;$env:LOCALAPPDATA\Programs\nodejs;$env:PATH". Use ; not &&.
+- First: git fetch origin; git checkout -b opencode/whats-new origin/main. Work only on that branch. Never commit or push to main. Never use git reset --hard, push --force or rebase. If git refuses something, or a command fails twice, stop and report.
+- Never deploy, never set secrets, never print or commit secrets (do not print .dev.vars).
+- Every write goes through mutate()/mutateMany() (or, for feedback and push devices, the pattern docs/architecture.md describes for captures). Do not weaken SPEC sections 1, 3, 4.1 or 5. The MCP tool list stays exactly the same 13 tools.
+- TypeScript strict: no `any`, no inline import("...") types, no casts to silence errors, no dead code, no TODOs, no new npm dependencies. No external resources (CDNs, fonts); no inline scripts.
+- Edit files with your editor tools; do not write or commit helper scripts. Change ONLY what this task asks for.
+- Never assume exactly two users. Tests use made-up example.com/example.org addresses only. UI text, comments and docs in South African English. Logs never contain phrases, tokens, email addresses, subjects, bodies, titles, feedback text, file names or push endpoints.
+- Commit and push after each PART (git push -u origin opencode/whats-new).
+
+PART A: server and logic
+1. src/worker/api/events.ts: add an optional `after` (positive integer event id) to the query: events with a greater id, oldest first, capped by `limit` as now; it cannot be combined with `before` (ValidationError). Worker tests.
+   Commit "Events: after parameter".
+2. src/app/lib/ (pure, unit-tested): a function that takes the events since the last seen id, the current user's id and the lookup helpers the Activity view already uses (src/app/lib/events.ts: describeEvent, eventTitle and friends) and returns a summary: lines grouped by actor (people by display name, Claude as "Claude") with counts for new tasks, notes, projects, captures, tasks ticked off, dependencies added, reverts; a separate list of tasks assigned to the current user or given a new due date by someone else; the newest event id; and the timestamp of the oldest event shown. Own changes, moves, resizes and other small edits are excluded. Cap the visible lines at 8 and report how many more there are. No `any`; tests for each rule, for own changes being excluded and for the cap.
+   Commit "What's new: summary logic".
+
+PART B: the window
+3. A "What's new" dialog (src/app/whatsnew/): the content from docs/testing-findings.md item 11, as a real dialog with a focus trap, Escape to close, returning focus afterwards; a bottom sheet on a phone (reuse how the capture and feedback sheets are built). A line naming one item opens that item (the usual ?item= panel); items assigned to you come first and are marked "For you". Buttons: "Got it" and "Open Activity".
+4. When it opens (see item 11): after the first load of the store, and when the document becomes visible again after at least 30 minutes hidden. The last seen event id lives in localStorage through useStoredState under its own key; on a device with no stored id, store the newest event id silently and show nothing. Do not open it while the capture, feedback or item panel is open, or on the sign-in page. "Got it" and opening Activity store the newest event id. The window fetches only through GET /api/events?after=...&limit=200 (if there are more than 200 newer events say "more than 200 changes" and link to Activity).
+5. Playwright (create changes as a second person through the API with a separate browser context, as the collaboration e2e does): the window opens with the right lines after another person adds tasks; it does not open for your own changes or when nothing changed; "Got it" keeps it closed on reload; a task assigned to you is marked "For you"; it works at a 390 px phone width (screenshot into a scratch folder, not committed, in light and dark).
+   Commit "What's new: dialog and triggers".
+
+PART C: docs
+6. docs/architecture.md (the after parameter, where the dialog and its rule live), DECISIONS.md (why per device, why 30 minutes, why others' changes only), docs/testing-findings.md (move item 11 to Done with the SHAs).
+   Commit "Docs: what's new window".
 
 CHECKS after the last PART: npx tsc -b, npx vitest run (no fewer tests than on main), npm run build, npx playwright test (no fewer than on main). All must pass.
 

@@ -95,6 +95,41 @@ redesign is a separate step from the features above: build the features
 first, then hand the brief and screenshots to Claude Design, then bring its
 result back as ordinary coding prompts.
 
+### 11. A "What's new" window when someone comes back
+
+Requested 2026-12-14. When a person comes back to the planner and changes
+were made while they were away, a window tells them what changed.
+
+Interpretation (proposed; the owner can correct it): "changes" means changes
+to the planner's contents made by other people or by Claude, not release
+notes for the app.
+
+Details (proposed):
+- **When it opens:** when the planner is opened, and when a tab or home-screen
+  app that was in the background becomes visible again after at least 30
+  minutes away, and there are changes by someone else since this device last
+  showed or dismissed the window. Never on the very first visit on a device,
+  never when nothing relevant changed, never while the sign-in page is shown,
+  and never over the capture or feedback sheets.
+- **What counts:** other people's and Claude's changes only (never your own):
+  new tasks, notes, projects and captures; tasks ticked off; tasks assigned
+  to you or given a new due date; a dependency added; revert events. Moves,
+  resizes and small edits are left out. Everything is read from the existing
+  events, so attribution stays truthful.
+- **What it shows:** a heading "What's new since <date, time>" and a short
+  list grouped by who did it ("Person 2: added 3 tasks, ticked off 1; Claude:
+  added 12 items"), at most 8 lines with "and N more" linking to Activity.
+  Each line that names one item opens that item. Items assigned to you are
+  listed first and called out. One button "Got it" and a link "Open Activity".
+  A phone shows it as a bottom sheet, a laptop as a centred dialog.
+- **Remembering:** the id of the last event seen is kept on this device (as
+  the other small preferences are), so every device shows what it has missed.
+  Dismissing, or opening the Activity view, moves it up to the newest event.
+- **Server:** `GET /api/events` gets an `after` parameter (events newer than
+  an id, oldest first, same limits) so the app does not page through history.
+- Accessible: a real dialog with a focus trap, Escape closes it, and it never
+  traps a keyboard or screen reader user; text in South African English.
+
 ## Done
 
 ### 9. Push notifications that show where new items appear

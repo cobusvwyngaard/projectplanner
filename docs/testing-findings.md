@@ -112,15 +112,19 @@ Details (proposed):
   coding agents add an entry for every user-visible change they merge; this
   becomes a standing rule (docs/project-manager.md sections 1 and 3).
 - **When it opens:** when the planner is opened and the newest entry is one
-  this device has not seen. It shows every unseen entry, newest first (at
-  most the latest 3, with the full history in Settings). On a device that
+  signed-in person has not seen. It shows every unseen entry, newest first
+  (at most the latest 3, with the full history in Settings). For a person who
   has never seen it, it shows the latest entry once, so people who already
   use the planner see what this release brought. Never while the sign-in
   page, the capture sheet, the feedback sheet or an item panel is open (it
   waits until they are closed).
-- **Remembering:** the id of the newest entry seen is kept on this device,
-  as other small preferences are. "Got it" stores it. There is no server
-  change.
+- **Remembering (owner decision, 2026-12-14: per person):** the id of the
+  newest entry each person has seen is kept on the server, in a small table
+  (`whats_new_seen`: user id, entry id, when), not on the device. A person
+  who has read it on the laptop is not shown it again on the phone, and
+  signing in on a new device does not repeat it. "Got it" stores it. It is
+  written outside mutate like push devices and feedback (it is a marker, not a
+  change to the planner), and never moves backwards.
 - **Looking again:** Settings gets a "What's new" section with a button that
   opens the same window on the full history, newest first.
 - **Starting content:** entries for 22 Oct 2026 (the pink colour scheme and

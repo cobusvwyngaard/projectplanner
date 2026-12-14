@@ -199,7 +199,7 @@ Run in this order; each OpenCode prompt starts from the latest `main`.
    `opencode/dependencies-worker` was reviewed and merged in b948730 instead
    of running Prompt B; the review fixes are in 98bd6c9. Prompt B below is
    kept only as a record.
-3. **Prompt C: task dependencies, app** (findings item 2). Below.
+3. Done: task dependencies, app. The 23 Oct branch `opencode/dependencies-app` was reviewed and merged instead of running Prompt C; the review fixed a lost optimistic update on ticking tasks and unlinking (it broke an e2e test) and merged two identical actions. Prompt C below is kept only as a record.
 4. **Prompt D: final clean-up.** Below.
 5. **The project manager writes HANDOFF.md and FEATURES.md** (not
    OpenCode): HANDOFF.md says what was built, what is verified live and what

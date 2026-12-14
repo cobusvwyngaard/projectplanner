@@ -4,7 +4,7 @@
 
 import { BaseEdge, EdgeLabelRenderer, getStraightPath, useInternalNode, type EdgeProps, type InternalNode } from "@xyflow/react";
 import { memo } from "react";
-import { makeDependency, makeRelated, reverseDependency, unlink } from "../actions";
+import { makeDependency, makeRelated, unlink } from "../actions";
 import { borderPoint, centreOf, type BoardNode, type LinkEdge, type Rect } from "../lib/board";
 import { linkRelation } from "../lib/dependencies";
 import { nodeItem } from "../lib/board";
@@ -63,7 +63,7 @@ export const LinkEdgeView = memo(function LinkEdgeView({ id, source, target, dat
               <button
                 type="button"
                 className="edge-action"
-                onClick={() => void reverseDependency(link.id, rel.after, rel.before)}
+                onClick={() => void makeDependency(link.id, rel.after, rel.before)}
               >
                 Reverse
               </button>

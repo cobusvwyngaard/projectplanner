@@ -6,11 +6,6 @@ with the commit that fixed it.
 
 ## Open
 
-### 2. Links between tasks must show which task depends on which
-
-Done on the Worker and Claude side in `a0fb3e5` and `992c8ba`, and on the app side in `8f19f18` and `243a5f6`. Every link carries a direction (`none`, `a_to_b`, `b_to_a`) with ends stored sorted; a task–task dependency draws an arrow from the task that comes first to the task that waits for it, related links stay plain, and the direction is obvious in light and dark. Drawing from one task to another on the board creates a dependency with the source first; the panel groups **Waits for** / **Needed for** / **Related**, offers **This task waits for it**, **It waits for this task** or **Related** when linking to a task, and can reverse or change a link. An open task waiting for an open task shows **Waiting for …** on its card, in the tray and in the List view. Completing a task that still waits for an open prerequisite warns in a toast but does not refuse it. A dependency involving a note or one that would make a circle is refused with a readable message. Link direction events read in words ("made … wait for …" / "made the link … related"), never raw direction values. Merged on 2026-10-23 after review, with fixes: re-linking an unlinked pair and reverting an unlink now follow the two rules, and linking a pair again without a kind no longer turns a dependency into a plain link.
-
-
 ### 5. Usage records Claude Code can analyse for future development
 
 Reported 2026-10-23 (future development, not urgent). The owner wants a
@@ -93,6 +88,10 @@ Proposed changes (owner to decide):
   change SPEC 3.1's normalisation (fixed); phrases of plain words avoid it.
 
 ## Done
+
+### 2. Links between tasks must show which task depends on which
+
+Done on the Worker and Claude side in `a0fb3e5` and `992c8ba`, and on the app side in `8f19f18`, `243a5f6` and the merge that follows them. Every link carries a direction (`none`, `a_to_b`, `b_to_a`) with ends stored sorted; a task–task dependency draws an arrow from the task that comes first to the task that waits for it, related links stay plain, and the direction is obvious in light and dark. Drawing from one task to another on the board creates a dependency with the source first; the panel groups **Waits for** / **Needed for** / **Related**, offers **This task waits for it**, **It waits for this task** or **Related** when linking to a task, and can reverse or change a link. An open task waiting for an open task shows **Waiting for …** on its card, in the tray and in the List view. Completing a task that still waits for an open prerequisite warns in a toast but does not refuse it. A dependency involving a note or one that would make a circle is refused with a readable message. Link direction events read in words ("made … wait for …" / "made the link … related"), never raw direction values. Worker half merged on 2026-10-23 after review, with fixes: re-linking an unlinked pair and reverting an unlink now follow the two rules, and linking a pair again without a kind no longer turns a dependency into a plain link.
 
 ### 4. A pink colour scheme
 

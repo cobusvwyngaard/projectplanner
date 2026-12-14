@@ -50,26 +50,13 @@ export function updateTask(id: Id, patch: UpdateTaskRequest): Promise<TaskView |
 
 /** Tick a task off or reopen it. */
 export function setTaskDone(id: Id, done: boolean): Promise<TaskView | undefined> {
-  return attempt(async () => {
-    if (done) {
-      const response = await api.completeTask(id);
-      store.applyMutation("task", response);
-      if (response.warnings && response.warnings.length > 0) {
-        for (const warning of response.warnings) {
-          showToast(`Done. ${warning}`, "info");
-        }
-      }
-      return response.row;
-    }
-    const response = await api.reopenTask(id);
-    store.applyMutation("task", response);
-    if (response.warnings && response.warnings.length > 0) {
-      for (const warning of response.warnings) {
-        showToast(warning, "info");
-      }
-    }
-    return response.row;
-  });
+  return attempt(() =>
+    store.change("task", id, { status: done ? "done" : "open" }, async () => {
+      const response = await (done ? api.completeTask(id) : api.reopenTask(id));
+      for (const warning of response.warnings ?? []) showToast(done ? `Done. ${warning}` : warning, "info");
+      return response;
+    }),
+  );
 }
 
 export interface Move {
@@ -149,6 +136,7 @@ export function makeRelated(linkId: Id): Promise<Link | undefined> {
   });
 }
 
+/** Make a link a dependency, or reverse one: `before` must be done first. */
 export function makeDependency(linkId: Id, before: ItemRef, after: ItemRef): Promise<Link | undefined> {
   return attempt(async () => {
     const response = await api.updateLink(linkId, { depends: { before, after } });
@@ -157,20 +145,8 @@ export function makeDependency(linkId: Id, before: ItemRef, after: ItemRef): Pro
   });
 }
 
-export function reverseDependency(linkId: Id, before: ItemRef, after: ItemRef): Promise<Link | undefined> {
-  return attempt(async () => {
-    const response = await api.updateLink(linkId, { depends: { before, after } });
-    store.applyMutation("link", response);
-    return response.row;
-  });
-}
-
 export function unlink(linkId: Id): Promise<Link | undefined> {
-  return attempt(async () => {
-    const response = await api.unlink(linkId);
-    store.applyMutation("link", response);
-    return response.row;
-  });
+  return attempt(() => store.change("link", linkId, null, () => api.unlink(linkId)));
 }
 
 /** Archive or unarchive a note or task. Resolves to the row afterwards. */

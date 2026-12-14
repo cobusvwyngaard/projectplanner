@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from "react";
 import type { ItemRef, Link } from "../../shared/types";
-import { createDependency, linkItems, makeDependency, makeRelated, reverseDependency, unlink } from "../actions";
+import { createDependency, linkItems, makeDependency, makeRelated, unlink } from "../actions";
 import { NoteIcon, TaskIcon } from "../components/icons";
 import { itemKey, linksOf, liveTitle, searchItems } from "../lib/items";
 import { taskDependencies } from "../lib/dependencies";
@@ -144,7 +144,7 @@ function LinkPicker({ item, exclude, onDone }: { item: ItemRef; exclude: Readonl
 function DependencyActions({ link, before, after }: { link: Link; before: ItemRef; after: ItemRef }) {
   return (
     <span className="link-actions">
-      <button type="button" className="button button--small button--quiet" onClick={() => void reverseDependency(link.id, before, after)}>
+      <button type="button" className="button button--small button--quiet" onClick={() => void makeDependency(link.id, before, after)}>
         Reverse
       </button>
       <button type="button" className="button button--small button--quiet" onClick={() => void makeRelated(link.id)}>

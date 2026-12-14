@@ -4,16 +4,18 @@
 // with an events row, and the event never carries the feedback text, the
 // note, the audio or the transcript.
 
-import type { Feedback, FeedbackKind, FeedbackStatus, FeedbackTranscriptStatus, Id } from "../../shared/types";
+import type { FeedbackItem } from "../../shared/api";
+import type { FeedbackKind, FeedbackStatus, FeedbackTranscriptStatus, Id } from "../../shared/types";
 import { ConflictError, NotFoundError } from "../lib/errors";
 import { addMs, iso } from "../lib/time";
 import { ulid } from "../lib/ulid";
 import { humanActor } from "../mutate/actor";
 import { eventStatement } from "../mutate/events";
 
-/** Columns the API returns: everything except the retry bookkeeping. */
-export const FEEDBACK_COLUMNS =
-  "id, author_user_id, kind, text, audio_key, audio_mime, audio_bytes, transcript_status, page, status, handled_note, handled_at, created_at";
+/** What the API returns: everything except the retry bookkeeping, plus the author's initials. */
+const SELECT_FEEDBACK = `SELECT f.id, f.author_user_id, f.kind, f.text, f.audio_key, f.audio_mime, f.audio_bytes,
+  f.transcript_status, f.page, f.status, f.handled_note, f.handled_at, f.created_at, u.initials AS author_initials
+  FROM feedback f JOIN users u ON u.id = f.author_user_id`;
 
 export interface NewFeedback {
   id: Id;
@@ -24,20 +26,26 @@ export interface NewFeedback {
   page: string;
 }
 
-export async function loadFeedback(db: D1Database, id: Id): Promise<Feedback | null> {
-  return db.prepare(`SELECT ${FEEDBACK_COLUMNS} FROM feedback WHERE id = ?`).bind(id).first<Feedback>();
+export async function loadFeedback(db: D1Database, id: Id): Promise<FeedbackItem | null> {
+  return db.prepare(`${SELECT_FEEDBACK} WHERE f.id = ?`).bind(id).first<FeedbackItem>();
 }
 
 /** Every piece of feedback, newest first. */
-export async function listFeedback(db: D1Database): Promise<Feedback[]> {
+export async function listFeedback(db: D1Database): Promise<FeedbackItem[]> {
+  const { results } = await db.prepare(`${SELECT_FEEDBACK} ORDER BY f.created_at DESC, f.id DESC`).all<FeedbackItem>();
+  return results;
+}
+
+/** Every `new` piece of feedback, oldest first: what the export contains. */
+export async function listNewFeedback(db: D1Database): Promise<FeedbackItem[]> {
   const { results } = await db
-    .prepare(`SELECT ${FEEDBACK_COLUMNS} FROM feedback ORDER BY created_at DESC, id DESC`)
-    .all<Feedback>();
+    .prepare(`${SELECT_FEEDBACK} WHERE f.status = 'new' ORDER BY f.created_at ASC, f.id ASC`)
+    .all<FeedbackItem>();
   return results;
 }
 
 /** Create one piece of feedback and its "left feedback" event together. */
-export async function createFeedback(db: D1Database, input: NewFeedback, now: Date = new Date()): Promise<Feedback> {
+export async function createFeedback(db: D1Database, input: NewFeedback, now: Date = new Date()): Promise<FeedbackItem> {
   const ts = iso(now);
   const transcript: FeedbackTranscriptStatus = input.kind === "voice" ? "pending" : "none";
   await db.batch([
@@ -130,7 +138,7 @@ export async function setFeedbackStatus(
   status: FeedbackStatus,
   note: string | null | undefined,
   now: Date = new Date(),
-): Promise<Feedback> {
+): Promise<FeedbackItem> {
   const current = await loadFeedback(db, id);
   if (!current) throw new NotFoundError(`No feedback with id ${id}.`);
   try {
@@ -188,8 +196,4 @@ export async function acquire(db: D1Database, id: Id, now: Date): Promise<boolea
 
 export async function backoff(db: D1Database, id: Id, when: Date): Promise<void> {
   await db.prepare(`UPDATE feedback SET transcribe_next_at = ? WHERE id = ?`).bind(iso(when), id).run();
-}
-
-export async function resetLease(db: D1Database, id: Id): Promise<void> {
-  await db.prepare(`UPDATE feedback SET transcribe_attempts = 0, transcribe_next_at = NULL WHERE id = ?`).bind(id).run();
 }

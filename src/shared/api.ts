@@ -8,6 +8,7 @@ import type {
   Capture,
   CaptureAttachment,
   EventAction,
+  Feedback,
   Id,
   ItemRef,
   Label,
@@ -333,6 +334,21 @@ export type TranscriptionProblem = "missing_key" | "bad_key" | null;
  * GET /api/captures?status=new|claimed|processed|ignored|all&before=<created_at>&limit=
  * Newest first; status defaults to "all"; limit 1..100, default 30.
  */
+/** One piece of feedback with the initials of the person who left it. */
+export interface FeedbackItem extends Feedback {
+  author_initials: string;
+}
+
+/** GET /api/feedback: every piece of feedback, newest first. */
+export interface FeedbackListResponse {
+  feedback: FeedbackItem[];
+}
+
+/** POST /api/feedback (201) and PATCH /api/feedback/:id (200). */
+export interface FeedbackResponse {
+  feedback: FeedbackItem;
+}
+
 export interface CapturesResponse {
   captures: Capture[];
   /** Runs that claimed or processed the listed captures */

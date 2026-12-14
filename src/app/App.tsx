@@ -14,6 +14,7 @@ import { SettingsView } from "./settings/SettingsView";
 import { api } from "./api";
 import { store, useLoadStatus, usePlanner, useSyncTrouble } from "./store";
 import { Toasts } from "./toast";
+import { formatDate } from "../shared/format";
 
 // React Flow is the largest part of the app; phones open the list first.
 const BoardView = lazy(() => import("./board/BoardView"));
@@ -101,6 +102,11 @@ function Shell() {
         <a className="brand" href="/" onClick={(e) => followLink(e, () => goTo(phone ? "list" : "board"))}>
           <span className="brand-mark" aria-hidden="true" />
           <span className="brand-name">Shared Planner</span>
+          {typeof __BUILD_DATE__ === "string" && (
+            <span className="brand-updated" title="The day the app was last updated">
+              Updated {formatDate(__BUILD_DATE__)}
+            </span>
+          )}
         </a>
         {!phone && <NavLinks current={route} className="top-nav" />}
         {!phone && (

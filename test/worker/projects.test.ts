@@ -1,4 +1,4 @@
-﻿// Projects (docs/testing-findings.md, item 7): a grouping like a label, with at
+// Projects (docs/testing-findings.md, item 7): a grouping like a label, with at
 // most one project per task. Written through mutate() like every other row.
 
 import { applyD1Migrations, reset } from "cloudflare:test";

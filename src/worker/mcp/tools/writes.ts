@@ -2,7 +2,7 @@
 // ToolContext, so they are testable without MCP; agent.ts registers them.
 // Every write goes through mutate()/mutateMany() with the claude actor, so
 // the run guard (open, this user's, under 2 hours) and the guardrails of
-// SPEC section 5 (no archive, no labels/settings/users) apply.
+// SPEC section 5 (no archive, no labels/projects/settings/users) apply.
 
 import type { ItemRef } from "../../../shared/types";
 import { isLocalDate } from "../../../shared/dates";
@@ -137,6 +137,7 @@ export async function createTask(
     assignee_id?: string | null;
     due_date?: string | null;
     label_id?: string | null;
+    project_id?: string | null;
     link_to?: ItemRef[];
     source_capture_ids: string[];
   },
@@ -163,6 +164,7 @@ export async function createTask(
         title: input.title,
         detail: input.detail ?? "",
         label_id: labelId,
+        project_id: input.project_id ?? null,
         assignee_id: input.assignee_id ?? null,
         due_date: input.due_date ?? null,
         status: "open",
@@ -194,6 +196,7 @@ export async function updateTask(
       title?: string;
       detail?: string;
       label_id?: string | null;
+      project_id?: string | null;
       assignee_id?: string | null;
       due_date?: string | null;
       status?: "open" | "done";

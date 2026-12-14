@@ -4,7 +4,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import type { BootstrapResponse, MutationResponse } from "../../src/shared/api";
-import type { TaskView } from "../../src/shared/types";
+import type { Project, TaskView } from "../../src/shared/types";
 import { ulid } from "../../src/worker/lib/ulid";
 import { SYSTEM_ACTOR } from "../../src/worker/mutate/actor";
 import { mutate } from "../../src/worker/mutate/index";
@@ -344,6 +344,51 @@ describe("task dependencies", () => {
     });
     expect(circle.isError).toBe(true);
     expect(circle.text).toContain("That would make a circle of tasks waiting for each other.");
+  });
+});
+
+describe("projects", () => {
+  it("shows a person's project to Claude, who files a task in it but cannot make or archive one", async () => {
+    const api = asUser(USER_1);
+    const project = await ok(api.post<MutationResponse<Project>>("/api/projects", { name: "Kitchen", colour_hex: "#1D4ED8" }));
+    const mcp = await session(PHRASE_1);
+    const started = (await mcp.callTool("start_run", { intent: "File the tiles", capture_ids: [] })).json as {
+      run_id: string;
+    };
+
+    const overview = (await mcp.callTool("get_overview", {})).json as {
+      projects: { id: string; name: string; open_tasks: number }[];
+    };
+    expect(overview.projects).toEqual([
+      { id: project.row.id, name: "Kitchen", colour_hex: "#1d4ed8", open_tasks: 0, done_tasks: 0 },
+    ]);
+
+    const created = await mcp.callTool("create_task", {
+      run_id: started.run_id,
+      title: "Order tiles",
+      project_id: project.row.id,
+      source_capture_ids: [],
+    });
+    expect(created.isError).toBeFalsy();
+    const board = (await mcp.callTool("get_board", { project: project.row.id })).json as {
+      tasks: { title: string; project_id: string }[];
+    };
+    expect(board.tasks).toEqual([expect.objectContaining({ title: "Order tiles", project_id: project.row.id })]);
+    expect((await mcp.callTool("get_board", { project: "NO-SUCH-PROJECT" })).json).toMatchObject({ tasks: [] });
+
+    // Archive it as a person: Claude can no longer file tasks in it.
+    await ok(api.post(`/api/projects/${project.row.id}/archive`));
+    const refused = await mcp.callTool("create_task", {
+      run_id: started.run_id,
+      title: "Pick taps",
+      project_id: project.row.id,
+      source_capture_ids: [],
+    });
+    expect(refused.isError).toBe(true);
+    expect(refused.text).toContain("That project has been archived.");
+    expect((await mcp.callTool("get_overview", {})).json).toMatchObject({ projects: [] });
+    const { tools } = await mcp.listTools();
+    expect(tools).toHaveLength(13);
   });
 });
 

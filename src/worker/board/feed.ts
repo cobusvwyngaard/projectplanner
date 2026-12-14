@@ -11,6 +11,7 @@ import { noteViews, taskViews } from "./provenance";
 import {
   activeLinks,
   listLabels,
+  listProjects,
   listUserEmails,
   listUsers,
   newestEvent,
@@ -28,10 +29,11 @@ export async function loadBootstrap(db: D1Database, me: User, now: Date = new Da
   // Read the cursor first: anything committed while the rows are read is
   // newer than the cursor, so the change feed delivers it again.
   const newest = await newestEvent(db);
-  const [users, userEmails, labels, notes, tasks, links, settings] = await Promise.all([
+  const [users, userEmails, labels, projects, notes, tasks, links, settings] = await Promise.all([
     listUsers(db),
     listUserEmails(db),
     listLabels(db),
+    listProjects(db),
     openNotes(db),
     openTasks(db),
     activeLinks(db),
@@ -43,6 +45,7 @@ export async function loadBootstrap(db: D1Database, me: User, now: Date = new Da
     users,
     user_emails: userEmails,
     labels,
+    projects,
     notes: noteRows,
     tasks: taskRows,
     links,
@@ -59,6 +62,7 @@ function emptyChanges(cursor: Id | null, reset: boolean): ChangesResponse {
     tasks: [],
     links: [],
     labels: [],
+    projects: [],
     users: [],
     user_emails: [],
     attachments: [],
@@ -92,11 +96,12 @@ export async function loadChanges(db: D1Database, since: Id | undefined): Promis
   if (events.length === 0) return emptyChanges(since, false);
 
   const touched = (type: EntityType) => idsOf(events, type);
-  const [notes, tasks, links, labels, users, userEmails, captures, attachments, settings] = await Promise.all([
+  const [notes, tasks, links, labels, projects, users, userEmails, captures, attachments, settings] = await Promise.all([
     rowsByIds(db, "note", touched("note")).then((rows) => noteViews(db, rows)),
     rowsByIds(db, "task", touched("task")).then((rows) => taskViews(db, rows)),
     rowsByIds(db, "link", touched("link")),
     rowsByIds(db, "label", touched("label")),
+    rowsByIds(db, "project", touched("project")),
     rowsByIds(db, "user", touched("user")),
     rowsByIds(db, "user_email", touched("user_email")),
     rowsByIds(db, "capture", touched("capture")),
@@ -109,6 +114,7 @@ export async function loadChanges(db: D1Database, since: Id | undefined): Promis
     tasks,
     links,
     labels,
+    projects,
     users,
     user_emails: userEmails,
     attachments,

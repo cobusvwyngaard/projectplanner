@@ -5,7 +5,7 @@ import type { Capture, CaptureAttachment, EmailParticipant, FromOutside, User } 
 import { localToday } from "../../../shared/dates";
 import { NotFoundError } from "../../lib/errors";
 import { ENTITIES } from "../../mutate/entities";
-import { attachmentsForCaptures, activeLabels, activeLinks, getRow, listUsers, openNotes, openTasks } from "../../board/queries";
+import { attachmentsForCaptures, activeLabels, activeLinks, activeProjects, getRow, listUsers, openNotes, openTasks } from "../../board/queries";
 import { fromOutsideFor } from "../../board/provenance";
 import { itemHistory } from "../../board/activity";
 import { captureReady, type ToolContext } from "../runs";
@@ -34,6 +34,7 @@ export async function getOverview(ctx: ToolContext): Promise<{
   me: { id: string; display_name: string };
   users: { id: string; display_name: string; initials: string }[];
   labels: { id: string; name: string; colour_hex: string }[];
+  projects: { id: string; name: string; colour_hex: string; open_tasks: number; done_tasks: number }[];
   counts: { open_notes: number; open_tasks: number; overdue_tasks: number; inbox_new: number };
   today: string;
 }> {
@@ -42,6 +43,15 @@ export async function getOverview(ctx: ToolContext): Promise<{
   if (!me) throw new NotFoundError("No such user.");
   const users = await listUsers(db);
   const labels = await activeLabels(db);
+  const projects = await activeProjects(db);
+  const { results: projectCounts } = await db
+    .prepare(
+      `SELECT project_id, status, COUNT(*) AS n FROM tasks
+       WHERE archived_at IS NULL AND project_id IS NOT NULL GROUP BY project_id, status`,
+    )
+    .all<{ project_id: string; status: string; n: number }>();
+  const countOf = (projectId: string, status: string): number =>
+    projectCounts.find((c) => c.project_id === projectId && c.status === status)?.n ?? 0;
   const today = localToday(now);
   const openNotesCount = await db.prepare(`SELECT COUNT(*) AS n FROM notes WHERE archived_at IS NULL`).first<{ n: number }>();
   const openTasksCount = await db
@@ -56,6 +66,13 @@ export async function getOverview(ctx: ToolContext): Promise<{
     me: { id: me.id, display_name: me.display_name },
     users: users.map((u) => ({ id: u.id, display_name: u.display_name, initials: u.initials })),
     labels: labels.map((l) => ({ id: l.id, name: l.name, colour_hex: l.colour_hex })),
+    projects: projects.map((p) => ({
+      id: p.id,
+      name: p.name,
+      colour_hex: p.colour_hex,
+      open_tasks: countOf(p.id, "open"),
+      done_tasks: countOf(p.id, "done"),
+    })),
     counts: {
       open_notes: openNotesCount?.n ?? 0,
       open_tasks: openTasksCount?.n ?? 0,
@@ -183,6 +200,8 @@ export function inboxItem(
 
 export interface BoardFilters {
   label_id?: string | null;
+  /** Only tasks in this project */
+  project?: string;
   assignee_id?: string | null;
   unassigned?: boolean;
   status?: "open" | "done";
@@ -201,6 +220,7 @@ export async function getBoard(
     title: string;
     detail: string;
     label_id: string | null;
+    project_id: string | null;
     assignee_id: string | null;
     due_date: string | null;
     status: string;
@@ -232,6 +252,7 @@ export async function getBoard(
   if (input.label_id !== undefined && input.label_id !== null) {
     tasks = tasks.filter((t) => t.label_id === input.label_id);
   }
+  if (input.project !== undefined) tasks = tasks.filter((t) => t.project_id === input.project);
   if (input.assignee_id !== undefined && input.assignee_id !== null) {
     tasks = tasks.filter((t) => t.assignee_id === input.assignee_id);
   }
@@ -267,6 +288,7 @@ export async function getBoard(
       title: t.title,
       detail: cut(t.detail, BOARD_TEXT_LIMIT),
       label_id: t.label_id,
+      project_id: t.project_id,
       assignee_id: t.assignee_id,
       due_date: t.due_date,
       status: t.status,

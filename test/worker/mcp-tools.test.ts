@@ -57,6 +57,15 @@ async function newLabel(name = "Travel"): Promise<string> {
   return String(row.id);
 }
 
+async function newProject(name = "Kitchen"): Promise<string> {
+  const { row } = await mutate(db, human1, {
+    entity: "project",
+    action: "create",
+    values: { name, colour_hex: "#1d4ed8", sort_order: Number(await count("projects")) },
+  });
+  return String(row.id);
+}
+
 interface CaptureOptions {
   kind?: "text" | "voice";
   transcript?: "pending" | "done" | "failed";
@@ -197,6 +206,28 @@ describe("get_overview", () => {
   it("refuses a user that does not exist", async () => {
     await expect(getOverview(ctx("nobody"))).rejects.toBeInstanceOf(NotFoundError);
   });
+
+  it("lists active projects with their open and done task counts", async () => {
+    const kitchen = await newProject("Kitchen");
+    const garden = await newProject("Garden");
+    const old = await newProject("Old plans");
+    await mutate(db, human1, { entity: "project", action: "archive", id: old });
+    const tiles = await newTask("Order tiles");
+    const taps = await newTask("Pick taps");
+    const paint = await newTask("Buy paint");
+    const archivedTask = await newTask("Dropped idea");
+    for (const id of [tiles, taps, paint, archivedTask]) {
+      await mutate(db, human1, { entity: "task", action: "update", id, patch: { project_id: kitchen } });
+    }
+    await mutate(db, human1, { entity: "task", action: "complete", id: paint });
+    await mutate(db, human1, { entity: "task", action: "archive", id: archivedTask });
+
+    const { projects } = await getOverview(ctx());
+    expect(projects).toEqual([
+      { id: kitchen, name: "Kitchen", colour_hex: "#1d4ed8", open_tasks: 2, done_tasks: 1 },
+      { id: garden, name: "Garden", colour_hex: "#1d4ed8", open_tasks: 0, done_tasks: 0 },
+    ]);
+  });
 });
 
 describe("get_board", () => {
@@ -244,6 +275,19 @@ describe("get_board", () => {
     expect((await getBoard(ctx(), { due_from: "2026-10-20" })).tasks.map((t) => t.id)).toEqual([dated]);
     expect((await getBoard(ctx(), { due_to: "2026-10-20" })).tasks).toEqual([]);
     expect((await getBoard(ctx(), { due_from: "2026-10-24", due_to: "2026-10-26" })).tasks.map((t) => t.id)).toEqual([dated]);
+  });
+
+  it("returns each task's project_id and filters by project", async () => {
+    const kitchen = await newProject("Kitchen");
+    const inKitchen = await newTask("Order tiles");
+    const elsewhere = await newTask("Book flights");
+    await mutate(db, human1, { entity: "task", action: "update", id: inKitchen, patch: { project_id: kitchen } });
+
+    const board = await getBoard(ctx(), {});
+    expect(board.tasks.find((t) => t.id === inKitchen)?.project_id).toBe(kitchen);
+    expect(board.tasks.find((t) => t.id === elsewhere)?.project_id).toBeNull();
+    expect((await getBoard(ctx(), { project: kitchen })).tasks.map((t) => t.id)).toEqual([inKitchen]);
+    expect((await getBoard(ctx(), { project: "NO-SUCH-PROJECT" })).tasks).toEqual([]);
   });
 
   it("cuts long text at 2000 characters", async () => {
@@ -809,6 +853,22 @@ describe("create_task", () => {
     ).rejects.toThrow("ghost-capture");
     expect(await count("tasks")).toBe(0);
   });
+
+  it("puts the task in a project, and refuses an unknown or archived one", async () => {
+    const kitchen = await newProject("Kitchen");
+    const old = await newProject("Old plans");
+    await mutate(db, human1, { entity: "project", action: "archive", id: old });
+    const run = await openRun(USER_1, { startedAt: now.toISOString() });
+
+    const created = await createTask(ctx(), { run_id: run, title: "Order tiles", project_id: kitchen, source_capture_ids: [] });
+    expect(await db.prepare(`SELECT project_id FROM tasks WHERE id = ?`).bind(created.id).first("project_id")).toBe(kitchen);
+    for (const project_id of ["ghost", old]) {
+      await expect(
+        createTask(ctx(), { run_id: run, title: "x", project_id, source_capture_ids: [] }),
+      ).rejects.toBeInstanceOf(ValidationError);
+    }
+    expect(await count("tasks")).toBe(1);
+  });
 });
 
 describe("update_task", () => {
@@ -857,6 +917,29 @@ describe("update_task", () => {
     await expect(
       updateTask(ctx(), { run_id: run, id: task, patch: { title: "x" }, source_capture_ids: [] }),
     ).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
+describe("update_task and projects", () => {
+  it("sets and clears a project, and refuses an unknown or archived one", async () => {
+    const kitchen = await newProject("Kitchen");
+    const old = await newProject("Old plans");
+    await mutate(db, human1, { entity: "project", action: "archive", id: old });
+    const task = await newTask();
+    const run = await openRun(USER_1, { startedAt: now.toISOString() });
+    const project = async () => db.prepare(`SELECT project_id FROM tasks WHERE id = ?`).bind(task).first("project_id");
+
+    await updateTask(ctx(), { run_id: run, id: task, patch: { project_id: kitchen }, source_capture_ids: [] });
+    expect(await project()).toBe(kitchen);
+    for (const project_id of ["ghost", old]) {
+      await expect(
+        updateTask(ctx(), { run_id: run, id: task, patch: { project_id }, source_capture_ids: [] }),
+      ).rejects.toBeInstanceOf(ValidationError);
+    }
+    expect(await project()).toBe(kitchen);
+    await updateTask(ctx(), { run_id: run, id: task, patch: { project_id: null }, source_capture_ids: [] });
+    expect(await project()).toBeNull();
+    expect((await eventsFor("task", task)).map((e) => e.actor_kind)).toEqual(["human", "claude", "claude"]);
   });
 });
 

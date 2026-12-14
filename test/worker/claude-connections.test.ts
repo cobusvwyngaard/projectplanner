@@ -159,6 +159,20 @@ describe("disconnecting a Claude connection", () => {
     });
   });
 
+  it("writes one event and answers 404 when the same connection is disconnected twice at once", async () => {
+    await connect(PHRASE_1, await registerClient("Claude Desk"));
+    const session = await signIn(PHRASE_1);
+    const [listed] = await connectionsOf(session);
+    if (!listed) throw new Error("The connection was not listed.");
+
+    const responses = await Promise.all([
+      disconnect(session, listed.user_id, listed.id),
+      disconnect(session, listed.user_id, listed.id),
+    ]);
+    expect(responses.map((res) => res.status).sort()).toEqual([200, 404]);
+    expect((await connectionEvents()).filter((event) => event.action === "session_revoke")).toHaveLength(1);
+  });
+
   it("404s for a connection that does not exist, writing no event", async () => {
     const session = await signIn(PHRASE_1);
     const unknown = await disconnect(session, USER_1, "01NOSUCHGRANT000000000");

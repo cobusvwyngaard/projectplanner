@@ -141,13 +141,23 @@ export async function finishRun(
   return { released: claimedIds };
 }
 
-/** Close at most 20 runs that ran out of time; their captures go back to the inbox. */
+/** How long a run's repeated release failure goes unlogged after it was logged. */
+const FAILURE_LOG_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Close at most 20 runs that ran out of time; their captures go back to the
+ * inbox. A run whose release failed is remembered (close_attempted_at) and
+ * tried after the runs not tried yet, so it cannot keep the others waiting.
+ */
 export async function closeExpiredRuns(env: { DB: D1Database }, now: Date): Promise<void> {
   const cutoff = iso(addMs(now, -RUN_MAX_AGE_MS));
   const { results } = await env.DB
-    .prepare(`SELECT id FROM runs WHERE finished_at IS NULL AND started_at < ? ORDER BY started_at ASC LIMIT 20`)
+    .prepare(
+      `SELECT id, close_attempted_at FROM runs WHERE finished_at IS NULL AND started_at < ?
+       ORDER BY close_attempted_at IS NOT NULL, close_attempted_at ASC, started_at ASC LIMIT 20`,
+    )
     .bind(cutoff)
-    .all<{ id: string }>();
+    .all<{ id: string; close_attempted_at: string | null }>();
   for (const run of results) {
     const { results: claimed } = await env.DB
       .prepare(`SELECT id FROM captures WHERE claimed_by_run_id = ?`)
@@ -164,10 +174,14 @@ export async function closeExpiredRuns(env: { DB: D1Database }, now: Date): Prom
       try {
         await mutateMany(env.DB, SYSTEM_ACTOR, ops, { now });
       } catch (err) {
-        const e = err instanceof Error ? err : new Error(String(err));
-        console.error(`closeExpiredRuns ${run.id} release failed: ${e.name}: ${e.message}`);
-        // Leave the run open: its captures are still claimed by it, and the
-        // next scheduled call tries the release again.
+        const lastLogged = run.close_attempted_at === null ? null : new Date(run.close_attempted_at).getTime();
+        if (lastLogged === null || now.getTime() - lastLogged >= FAILURE_LOG_INTERVAL_MS) {
+          const e = err instanceof Error ? err : new Error(String(err));
+          console.error(`closeExpiredRuns ${run.id} release failed: ${e.name}: ${e.message}`);
+        }
+        await env.DB.prepare(`UPDATE runs SET close_attempted_at = ? WHERE id = ?`).bind(iso(now), run.id).run();
+        // Leave the run open: its captures are still claimed by it, and a
+        // later scheduled call tries the release again.
         continue;
       }
     }

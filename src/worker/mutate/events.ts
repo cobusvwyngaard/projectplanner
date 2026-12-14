@@ -16,7 +16,7 @@ export interface NewEvent {
 }
 
 /**
- * The only INSERT into events in the codebase. Callers put the returned
+ * The INSERT into events (with eventOnceStatement below). Callers put the returned
  * statement in the same db.batch() as the write it describes.
  */
 export function eventStatement(db: D1Database, ev: NewEvent): D1PreparedStatement {
@@ -26,22 +26,41 @@ export function eventStatement(db: D1Database, ev: NewEvent): D1PreparedStatemen
          before_json, after_json, source_capture_ids, reverts_event_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(
-      ev.id,
-      ev.ts,
-      ev.actor.kind,
-      ev.actor.userId,
-      ev.actor.runId,
-      ev.entityType,
-      ev.entityId,
-      ev.action,
-      ev.before === null ? null : JSON.stringify(ev.before),
-      ev.after === null ? null : JSON.stringify(ev.after),
-      ev.sourceCaptureIds === null || ev.sourceCaptureIds.length === 0
-        ? null
-        : JSON.stringify(ev.sourceCaptureIds),
-      ev.revertsEventId,
-    );
+    .bind(...eventValues(ev));
+}
+
+/**
+ * The same insert, but only when no event with this entity and action exists
+ * yet (the check and the insert are one statement, so two requests at the
+ * same moment cannot both write it). The result's meta.changes is 1 when this
+ * call wrote the event and 0 when one was already there.
+ */
+export function eventOnceStatement(db: D1Database, ev: NewEvent): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO events (id, ts, actor_kind, actor_user_id, run_id, entity_type, entity_id, action,
+         before_json, after_json, source_capture_ids, reverts_event_id)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+       WHERE NOT EXISTS (SELECT 1 FROM events WHERE entity_type = ? AND entity_id = ? AND action = ?)`,
+    )
+    .bind(...eventValues(ev), ev.entityType, ev.entityId, ev.action);
+}
+
+function eventValues(ev: NewEvent) {
+  return [
+    ev.id,
+    ev.ts,
+    ev.actor.kind,
+    ev.actor.userId,
+    ev.actor.runId,
+    ev.entityType,
+    ev.entityId,
+    ev.action,
+    ev.before === null ? null : JSON.stringify(ev.before),
+    ev.after === null ? null : JSON.stringify(ev.after),
+    ev.sourceCaptureIds === null || ev.sourceCaptureIds.length === 0 ? null : JSON.stringify(ev.sourceCaptureIds),
+    ev.revertsEventId,
+  ];
 }
 
 export function toPlannerEvent(ev: NewEvent, seq: number): PlannerEvent {

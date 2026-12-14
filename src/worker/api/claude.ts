@@ -12,7 +12,7 @@ import { NotFoundError } from "../lib/errors";
 import { iso } from "../lib/time";
 import { ulid } from "../lib/ulid";
 import { humanActor } from "../mutate/actor";
-import { eventStatement } from "../mutate/events";
+import { eventOnceStatement } from "../mutate/events";
 
 /** What a client is called when it registered without a usable name. */
 const UNNAMED_CLIENT = "Unnamed client";
@@ -75,8 +75,8 @@ claudeRouter.post("/:userId/:grantId/disconnect", async (c) => {
 
   await provider.revokeGrant(grantId, userId);
   const ts = iso(new Date());
-  await c.env.DB.batch([
-    eventStatement(c.env.DB, {
+  const [written] = await c.env.DB.batch([
+    eventOnceStatement(c.env.DB, {
       id: ulid(),
       ts,
       actor: humanActor(c.get("user").id),
@@ -89,5 +89,7 @@ claudeRouter.post("/:userId/:grantId/disconnect", async (c) => {
       revertsEventId: null,
     }),
   ]);
+  // A second disconnect at the same moment finds the event already written.
+  if (written?.meta.changes !== 1) throw new NotFoundError("No Claude connection with that id.");
   return c.json({ ok: true as const });
 });

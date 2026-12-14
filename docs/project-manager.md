@@ -202,7 +202,7 @@ Run in this order; each OpenCode prompt starts from the latest `main`.
 3. Done: task dependencies, app. The 23 Oct branch `opencode/dependencies-app` was reviewed and merged instead of running Prompt C; the review fixed a lost optimistic update on ticking tasks and unlinking (it broke an e2e test) and merged two identical actions. Prompt C below is kept only as a record.
 4. **Prompt D: final clean-up.** Below.
 5. Done 2026-12-14: Prompts E (projects, merged in 54c0440), F (feedback, f2c2bb1) and G (push, 70525a0). The agents were run from this Claude Code session through `claude -p` in separate worktrees, and each branch was reviewed and its four checks rerun before merging. Still to do by the owner after G is live: set `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY` (SETUP.md), then switch notifications on per device.
-6. **Prompt H: "What's new" window** (findings item 11), requested 2026-12-14; run after Prompt D, because both use the e2e server's port.
+6. **Prompt H: "What's new" window** (findings item 11, release notes for the app), requested 2026-12-14; run after Prompt D, because both use the e2e server's port.
 7. **The design pass (findings item 10):** once E to G are merged and live,
    the owner gives docs/design-brief.md and screenshots to Claude Design; its
    result comes back as coding prompts, one screen at a time.
@@ -509,7 +509,7 @@ REPORT: branch, SHA, git log --oneline origin/main..HEAD, git diff --stat origin
 ### Prompt H: "What's new" window (findings item 11)
 
 ````
-You are working on the Shared Planner (repo cobusvwyngaard/projectplanner): a Cloudflare Worker (Hono, D1, R2) with a React app. SPEC.md is the source of truth; docs/architecture.md and DECISIONS.md explain the code; docs/testing-findings.md item 11 describes this task and the owner's decisions. Task: a "What's new" window that opens when a person comes back and other people or Claude have changed things.
+You are working on the Shared Planner (repo cobusvwyngaard/projectplanner): a Cloudflare Worker (Hono, D1, R2) with a React app. SPEC.md is the source of truth; docs/architecture.md and DECISIONS.md explain the code; docs/testing-findings.md item 11 describes this task and the owner's decisions. Task: a "What's new" window that tells people about developments in the app (release notes written by hand in one file), shown when they open the planner and there is something they have not seen.
 
 RULES
 - Shell: Windows PowerShell. At the start of every shell call run: $env:PATH = "$env:LOCALAPPDATA\Programs\Git\cmd;$env:LOCALAPPDATA\Programs\nodejs;$env:PATH". Use ; not &&.
@@ -521,20 +521,23 @@ RULES
 - Never assume exactly two users. Tests use made-up example.com/example.org addresses only. UI text, comments and docs in South African English. Logs never contain phrases, tokens, email addresses, subjects, bodies, titles, feedback text, file names or push endpoints.
 - Commit and push after each PART (git push -u origin opencode/whats-new).
 
-PART A: server and logic
-1. src/worker/api/events.ts: add an optional `after` (positive integer event id) to the query: events with a greater id, oldest first, capped by `limit` as now; it cannot be combined with `before` (ValidationError). Worker tests.
-   Commit "Events: after parameter".
-2. src/app/lib/ (pure, unit-tested): a function that takes the events since the last seen id, the current user's id and the lookup helpers the Activity view already uses (src/app/lib/events.ts: describeEvent, eventTitle and friends) and returns a summary: lines grouped by actor (people by display name, Claude as "Claude") with counts for new tasks, notes, projects, captures, tasks ticked off, dependencies added, reverts; a separate list of tasks assigned to the current user or given a new due date by someone else; the newest event id; and the timestamp of the oldest event shown. Own changes, moves, resizes and other small edits are excluded. Cap the visible lines at 8 and report how many more there are. No `any`; tests for each rule, for own changes being excluded and for the cap.
-   Commit "What's new: summary logic".
+PART A: the entries and the logic
+1. src/shared/whats-new.ts: the type `WhatsNewEntry { id: string; date: string (YYYY-MM-DD); title: string; points: readonly string[] }` and `WHATS_NEW: readonly WhatsNewEntry[]`, newest first, with these two entries, each point one plain sentence written for the people who use the planner (South African English, no file names, no jargon):
+   - 2026-12-14, "Arrows, projects, feedback and notifications": task dependencies are drawn as arrows from the task that comes first to the one that waits for it, and a task waiting for another says so on its card; projects group tasks, with their own page, a coloured chip on each task and a project filter on the board and list; a Feedback button (at the bottom on a phone) takes text or a voice note; notifications can be switched on in Settings to hear when someone else adds something new; the date of the last update is shown beside the title.
+   - 2026-10-22, "A new colour scheme": the planner is now pink, in light and dark; the sign-in page can show the phrase while you type it.
+2. src/app/lib/ (pure, unit-tested): `unseenEntries(entries, lastSeenId, limit = 3)`: with no lastSeenId return only the newest entry; otherwise every entry newer than lastSeenId (compare by position in the list, not by string; an unknown lastSeenId counts as never seen), newest first, at most `limit`. Tests for: no stored id; up to date (empty); two newer; unknown id; the limit.
+3. A unit test over WHATS_NEW itself: ids unique, newest first by date, dates valid, each entry 2 to 6 points, no point longer than 200 characters, no empty text, no model names (the rule in docs/project-manager.md section 2).
+   Commit "What's new: entries and logic".
 
 PART B: the window
-3. A "What's new" dialog (src/app/whatsnew/): the content from docs/testing-findings.md item 11, as a real dialog with a focus trap, Escape to close, returning focus afterwards; a bottom sheet on a phone (reuse how the capture and feedback sheets are built). A line naming one item opens that item (the usual ?item= panel); items assigned to you come first and are marked "For you". Buttons: "Got it" and "Open Activity".
-4. When it opens (see item 11): after the first load of the store, and when the document becomes visible again after at least 30 minutes hidden. The last seen event id lives in localStorage through useStoredState under its own key; on a device with no stored id, store the newest event id silently and show nothing. Do not open it while the capture, feedback or item panel is open, or on the sign-in page. "Got it" and opening Activity store the newest event id. The window fetches only through GET /api/events?after=...&limit=200 (if there are more than 200 newer events say "more than 200 changes" and link to Activity).
-5. Playwright (create changes as a second person through the API with a separate browser context, as the collaboration e2e does): the window opens with the right lines after another person adds tasks; it does not open for your own changes or when nothing changed; "Got it" keeps it closed on reload; a task assigned to you is marked "For you"; it works at a 390 px phone width (screenshot into a scratch folder, not committed, in light and dark).
-   Commit "What's new: dialog and triggers".
+4. A "What's new" dialog (src/app/whatsnew/) showing entries with the date and title as a heading and the points as a list, newest first; a real dialog with a focus trap, Escape to close and focus returning afterwards; a bottom sheet on a phone (reuse how the capture and feedback sheets are built); one button "Got it".
+5. Opening rule: after the store has loaded and the user is on a planner page, open it when unseenEntries is not empty and neither the capture sheet, the feedback sheet nor the item panel is open (when one is open, wait until it closes). The newest seen id lives in localStorage through useStoredState under its own key; "Got it" and Escape store the newest entry's id.
+6. Settings: a "What's new" section with a button "See what is new" that opens the dialog on the whole history (all entries, newest first), without changing the stored id.
+7. Playwright: it opens on a first sign-in showing only the latest entry; "Got it" keeps it closed after a reload; with a stored older id it shows the newer entries; it waits while the feedback sheet is open; the Settings button shows the full history. At a 390 px phone width take light and dark screenshots into a scratch folder (not committed) and look at them.
+   Commit "What's new: dialog, rule and Settings".
 
-PART C: docs
-6. docs/architecture.md (the after parameter, where the dialog and its rule live), DECISIONS.md (why per device, why 30 minutes, why others' changes only), docs/testing-findings.md (move item 11 to Done with the SHAs).
+PART C: the standing rule and docs
+8. docs/project-manager.md: in section 1's cycle add a step "add an entry to src/shared/whats-new.ts for every user-visible change before merging", and in section 3 add to the RULES block of every prompt that changes what people see: "Add an entry for it to src/shared/whats-new.ts (plain sentences for the people who use the planner)". docs/architecture.md (the file and the opening rule), DECISIONS.md (why a hand-written file, why per device, why at most three entries), docs/testing-findings.md (move item 11 to Done with the SHAs).
    Commit "Docs: what's new window".
 
 CHECKS after the last PART: npx tsc -b, npx vitest run (no fewer tests than on main), npm run build, npx playwright test (no fewer than on main). All must pass.

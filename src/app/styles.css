@@ -2013,6 +2013,11 @@ fieldset:disabled .chip-option {
     gap: 10px;
   }
 
+  /* Narrower than the other icon buttons so the header still fits 390 px. */
+  .header-menu .icon-button {
+    width: 36px;
+  }
+
   .page {
     padding: 16px 16px 24px;
   }

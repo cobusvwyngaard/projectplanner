@@ -201,12 +201,7 @@ Run in this order; each OpenCode prompt starts from the latest `main`.
    kept only as a record.
 3. Done: task dependencies, app. The 23 Oct branch `opencode/dependencies-app` was reviewed and merged instead of running Prompt C; the review fixed a lost optimistic update on ticking tasks and unlinking (it broke an e2e test) and merged two identical actions. Prompt C below is kept only as a record.
 4. **Prompt D: final clean-up.** Below.
-5. **Prompt E: projects** (findings item 7), then **Prompt F: feedback
-   button** (item 8), then **Prompt G: push notifications** (item 9). Run in
-   this order: each adds a migration, so the numbers follow one another, and
-   push (G) notifies about projects (E). The owner accepted on 2026-12-14 that
-   web push goes through the browser makers' push services; after G they set
-   the two VAPID values in Cloudflare (SETUP.md says how).
+5. Done 2026-12-14: Prompts E (projects, merged in 54c0440), F (feedback, f2c2bb1) and G (push, 70525a0). The agents were run from this Claude Code session through `claude -p` in separate worktrees, and each branch was reviewed and its four checks rerun before merging. Still to do by the owner after G is live: set `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY` (SETUP.md), then switch notifications on per device.
 6. **The design pass (findings item 10):** once E to G are merged and live,
    the owner gives docs/design-brief.md and screenshots to Claude Design; its
    result comes back as coding prompts, one screen at a time.

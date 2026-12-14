@@ -53,7 +53,7 @@ test("send voice feedback with the mock transcriber", async ({ page }) => {
   await expect(row).toContainText("/list");
 });
 
-test("on a phone the menu holds Feedback", async ({ browser }) => {
+test("on a phone the bottom bar has a Feedback button", async ({ browser }) => {
   const { context, page } = await signedInPage(browser, 1, {
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -62,8 +62,7 @@ test("on a phone the menu holds Feedback", async ({ browser }) => {
   });
   await page.goto("/list");
   await expect(feedbackButton(page)).toHaveCount(0);
-  await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("menuitem", { name: "Feedback" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Feedback" }).click();
   await expect(sheet(page)).toBeVisible();
   await sheet(page).getByLabel("Your feedback").fill(unique("Phone feedback"));
   await sheet(page).getByRole("button", { name: "Send" }).click();

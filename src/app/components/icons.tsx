@@ -137,8 +137,8 @@ export const KeyboardIcon = () => (
   </Icon>
 );
 
-export const MenuIcon = () => (
+export const FeedbackIcon = () => (
   <Icon>
-    <path d="M4 7h16M4 12h16M4 17h16" />
+    <path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 16h-7l-4.5 3.5V16H5a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 5 5z" />
   </Icon>
 );

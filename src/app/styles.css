@@ -280,7 +280,7 @@ textarea {
 .tab-bar {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(7, 1fr);
   background: var(--surface);
   border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);
@@ -300,6 +300,16 @@ textarea {
 .tab-bar .nav-link[aria-current="page"] {
   background: none;
   color: var(--accent);
+}
+
+/* The Feedback tab is a button: drop the browser's button look. */
+.tab-bar button.nav-link {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.75rem;
+  cursor: pointer;
 }
 
 .tab-bar .nav-link svg {
@@ -2013,11 +2023,6 @@ fieldset:disabled .chip-option {
     gap: 10px;
   }
 
-  /* Narrower than the other icon buttons so the header still fits 390 px. */
-  .header-menu .icon-button {
-    width: 36px;
-  }
-
   .page {
     padding: 16px 16px 24px;
   }
@@ -2512,57 +2517,7 @@ fieldset:disabled .chip-option {
   background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
-/* Header menu on a phone, and the feedback list in Settings */
-.header-menu {
-  position: relative;
-  margin-left: auto;
-}
-
-.header-menu + .me {
-  margin-left: 0;
-}
-
-.header-menu-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  border: 0;
-  background: transparent;
-}
-
-.header-menu-list {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  z-index: 31;
-  min-width: 180px;
-  margin: 4px 0 0;
-  padding: 4px;
-  list-style: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-lg);
-}
-
-.header-menu-item {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-}
-
-.header-menu-item:hover {
-  background: var(--surface-hover);
-}
-
+/* The feedback list in Settings */
 .feedback-list {
   list-style: none;
   margin: 12px 0;

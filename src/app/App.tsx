@@ -3,7 +3,7 @@
 
 import { Suspense, lazy, useEffect, useState, type JSX } from "react";
 import { ActivityView } from "./activity/ActivityView";
-import { ActivityIcon, BoardIcon, InboxIcon, ListIcon, MenuIcon, ProjectsIcon, SettingsIcon } from "./components/icons";
+import { ActivityIcon, BoardIcon, FeedbackIcon, InboxIcon, ListIcon, ProjectsIcon, SettingsIcon } from "./components/icons";
 import { CaptureSheet } from "./capture/CaptureSheet";
 import { FeedbackSheet } from "./capture/FeedbackSheet";
 import { InboxView } from "./inbox/InboxView";
@@ -125,7 +125,6 @@ function Shell() {
             Feedback
           </button>
         )}
-        {phone && <PhoneMenu onFeedback={() => setFeedbackOpen(true)} />}
         <Me />
       </header>
       {trouble && (
@@ -138,7 +137,7 @@ function Shell() {
       </main>
       {phone && (
         <div className="tab-bar-wrap">
-          <NavLinks current={route} className="tab-bar" />
+          <NavLinks current={route} className="tab-bar" onFeedback={() => setFeedbackOpen(true)} />
           <button
             type="button"
             className="record-button record-button--bar"
@@ -154,53 +153,6 @@ function Shell() {
       {captureOpen && <CaptureSheet autoStart={captureAutoStart} onClose={() => setCaptureOpen(false)} />}
       {feedbackOpen && <FeedbackSheet page={feedbackPage} onClose={() => setFeedbackOpen(false)} />}
       <Toasts />
-    </div>
-  );
-}
-
-/** The header menu on a phone, where there is no room for a Feedback button. */
-function PhoneMenu({ onFeedback }: { onFeedback: () => void }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [open]);
-  return (
-    <div className="header-menu">
-      <button
-        type="button"
-        className="icon-button"
-        aria-label="Menu"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <MenuIcon />
-      </button>
-      {open && (
-        <>
-          <button type="button" className="header-menu-scrim" aria-label="Close the menu" onClick={() => setOpen(false)} />
-          <ul className="header-menu-list" role="menu">
-            <li role="none">
-              <button
-                type="button"
-                role="menuitem"
-                className="header-menu-item"
-                onClick={() => {
-                  setOpen(false);
-                  onFeedback();
-                }}
-              >
-                Feedback
-              </button>
-            </li>
-          </ul>
-        </>
-      )}
     </div>
   );
 }
@@ -236,7 +188,8 @@ function View({ route }: { route: Route | null }) {
   }
 }
 
-function NavLinks({ current, className }: { current: Route | null; className: string }) {
+/** The main navigation. On a phone `onFeedback` adds a Feedback button as the last tab. */
+function NavLinks({ current, className, onFeedback }: { current: Route | null; className: string; onFeedback?: () => void }) {
   const newCaptures = usePlanner((s) => [...s.captures.values()].filter((c) => c.inbox_status === "new").length);
   return (
     <nav className={className} aria-label="Main">
@@ -256,6 +209,12 @@ function NavLinks({ current, className }: { current: Route | null; className: st
           </a>
         );
       })}
+      {onFeedback && (
+        <button type="button" className="nav-link" onClick={onFeedback}>
+          <FeedbackIcon />
+          <span>Feedback</span>
+        </button>
+      )}
     </nav>
   );
 }

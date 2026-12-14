@@ -318,3 +318,7 @@ takes it away again.
 - [ ] Check the Worker's logs for an `email auth:` line (step 5 above).
 - [ ] Send from an unregistered address to the planner address alone and check that nothing is stored.
 
+
+## 10. Feedback file
+
+The Feedback button in the top bar (the menu on a phone) lets either person leave feedback as text or a voice note. It does not go to the Inbox or to Claude. When you want to pass it on, open Settings > Feedback, choose **Download feedback.md**, save the file in the repository as `docs/feedback/inbox-<date>.md` (for example `docs/feedback/inbox-2026-12-14.md`), and then choose **I have saved it in the repo** so those items are marked and left out of the next download.

@@ -95,6 +95,7 @@ export async function createNote(
     },
     { now },
   );
+  ctx.announce?.(claudeActor(userId, input.run_id), [result]);
   return { id: result.id };
 }
 
@@ -183,7 +184,9 @@ export async function createTask(
       sourceCaptureIds: input.source_capture_ids,
     });
   }
-  await mutateMany(db, claudeActor(userId, input.run_id), mutations, { now });
+  const actor = claudeActor(userId, input.run_id);
+  const results = await mutateMany(db, actor, mutations, { now });
+  ctx.announce?.(actor, results);
   return { id: taskId, linked: links.map((ref) => ref.id) };
 }
 

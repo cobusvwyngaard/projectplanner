@@ -9,7 +9,7 @@ import type { AppBindings } from "../env";
 import { NotFoundError } from "../lib/errors";
 import { jsonBody } from "../lib/http";
 import { mutate } from "../mutate/index";
-import { actorOf, mutationResponse, toRow } from "./request";
+import { actorOf, announceFrom, mutationResponse, toRow } from "./request";
 
 const projectFields = {
   colour_hex: fields.colour,
@@ -48,6 +48,7 @@ export const projectsRouter = new Hono<AppBindings>()
       action: "create",
       values: toRow({ ...body, sort_order: (last?.n ?? -1) + 1 }),
     });
+    announceFrom(c, [result]);
     return c.json(mutationResponse("project", result), 201);
   })
   .patch("/:id", async (c) => {

@@ -8,12 +8,15 @@ import { addMs, iso } from "../lib/time";
 import { ulid } from "../lib/ulid";
 import { claudeActor, SYSTEM_ACTOR } from "../mutate/actor";
 import { mutateMany, RUN_MAX_AGE_MS, type Mutation } from "../mutate/index";
+import type { Announce } from "../push/notify";
 
 /** Everything a tool needs to act for one user at one moment. */
 export interface ToolContext {
   db: D1Database;
   userId: string;
   now: Date;
+  /** Tells the other people about a batch of new items once it has committed (push/notify.ts) */
+  announce?: Announce;
 }
 
 /** A capture is ready to claim when it is typed text or its transcript is done (SPEC 7). */

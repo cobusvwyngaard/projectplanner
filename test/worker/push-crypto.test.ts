@@ -1,4 +1,4 @@
-﻿// Web Push building blocks: the content encryption against the worked example
+// Web Push building blocks: the content encryption against the worked example
 // of RFC 8291 section 5, and the structure and claims of the VAPID token.
 
 import { describe, expect, it } from "vitest";

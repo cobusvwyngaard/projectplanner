@@ -13,10 +13,23 @@ import { parse } from "../lib/http";
 import { humanActor, type Actor } from "../mutate/actor";
 import type { MutationResult, Row, Value } from "../mutate/index";
 import type { RevertOutcome } from "../mutate/revert";
+import { announcer } from "../push/notify";
 
 /** The signed-in person, as the actor of a change. */
 export function actorOf(c: Context<AppBindings>): Actor {
   return humanActor(c.get("user").id);
+}
+
+/**
+ * Tell the other people about a batch that has just committed (see
+ * src/worker/push/notify.ts). It runs after the answer, so it cannot fail the write.
+ */
+export function announceFrom(c: Context<AppBindings>, results: readonly MutationResult[]): void {
+  const waitUntil = (work: Promise<void>): void => {
+    if (c.executionCtx && typeof c.executionCtx.waitUntil === "function") c.executionCtx.waitUntil(work);
+    else void work;
+  };
+  announcer(c.env, waitUntil)(actorOf(c), results);
 }
 
 /** Validate the query string. Empty parameters count as absent. */

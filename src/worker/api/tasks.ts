@@ -10,7 +10,7 @@ import { NotFoundError } from "../lib/errors";
 import { jsonBody } from "../lib/http";
 import { mutate } from "../mutate/index";
 import { defaultLabelId } from "../settings";
-import { actorOf, taskResponse, toRow } from "./request";
+import { actorOf, announceFrom, taskResponse, toRow } from "./request";
 
 const taskFields = {
   detail: fields.text.optional(),
@@ -48,6 +48,7 @@ export const tasksRouter = new Hono<AppBindings>()
       action: "create",
       values: toRow({ ...body, label_id: labelId }),
     });
+    announceFrom(c, [result]);
     return c.json(await taskResponse(db, result), 201);
   })
   .patch("/:id", async (c) => {

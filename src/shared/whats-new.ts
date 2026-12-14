@@ -18,8 +18,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     date: "2026-12-14",
     title: "Arrows, projects, feedback and notifications",
     points: [
-      "Task dependencies are drawn as arrows from the task that comes first to the one that waits for it.",
-      "A task that is waiting for another says so on its card.",
+      "Task dependencies are drawn as arrows from the task that comes first to the one that waits for it, and a task that is waiting says so on its card.",
       "Projects group tasks, and each project has its own page.",
       "Every task in a project shows a coloured chip, and the board and the list have a project filter.",
       "A Feedback button (at the bottom on a phone) lets you send text or a voice note.",

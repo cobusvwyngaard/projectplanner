@@ -26,12 +26,15 @@ The cycle for each task:
 3. Review it yourself; never trust the report alone (section 4).
 4. If something is wrong: either fix it yourself when it is small and clear,
    or give a correction prompt for the **same** OpenCode chat.
-5. Merge: `git fetch origin <branch>`, then on your working branch
+5. Add an entry to `src/shared/whats-new.ts` for every user-visible change
+   before merging, if the branch has not already (plain sentences for the
+   people who use the planner).
+6. Merge: `git fetch origin <branch>`, then on your working branch
    `git merge --no-ff origin/<branch>` with a message stating what you
    checked, run the four checks on the merge result, push your branch and
    push it to `main` (`git push origin <your-branch>:main`). The owner has
    approved pushing reviewed work to `main`; Cloudflare deploys `main`.
-6. Tell the owner, in plain words, what was checked, what you changed, and
+7. Tell the owner, in plain words, what was checked, what you changed, and
    what is next.
 
 ## 2. Rules that never change
@@ -75,7 +78,11 @@ RULES
 - Edit files with your editor tools; do not write or commit helper scripts. Change ONLY what this task asks for.
 - Never assume exactly two users. Tests use made-up example.com/example.org addresses only. UI text, comments and docs in South African English.
 - Commit and push after each PART (git push -u origin opencode/<task>).
+- Add an entry for it to src/shared/whats-new.ts (plain sentences for the people who use the planner).
 ```
+
+The last line of the block goes into every prompt that changes what people
+see; leave it out of prompts that do not.
 
 Every prompt ends with:
 

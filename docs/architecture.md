@@ -46,6 +46,7 @@ migrations/            D1 schema (0001_init.sql, then numbered additions)
 src/shared/            types and helpers used by the Worker and the browser
   types.ts             row types (match the schema column for column)
   api.ts               request/response shapes of /api/*
+  whats-new.ts         the release notes shown in the What's new window
 src/worker/
   index.ts             entry: OAuthProvider wiring, fetch + scheduled, exports PlannerMcp
   env.ts               AppEnv, AppBindings (Hono), GrantProps
@@ -63,6 +64,8 @@ src/worker/
   api/feedback.ts       feedback API routes (create/list/audio/status/export)
   push/                push devices, Web Push sender (VAPID, aes128gcm) and when to notify (see "Push notifications")
   api/push.ts           push API routes (state, register, remove, test)
+  whats-new/            the seen marker (the only writer of `whats_new_seen`)
+  api/whats-new.ts      what's new API routes (get and move the marker)
   email/               the email() handler and reading: headers and sender
                        verification, body-to-text, readEmail, attachments
   mcp/                 PlannerMcp (one Durable Object per MCP session), runs
@@ -76,6 +79,7 @@ src/app/               React SPA (Vite); index.html at the repo root
   board/ list/ panel/  the canvas, the List view and the item panel
   activity/ settings/  the Activity and Settings views
   inbox/               Inbox view (captures)
+  whatsnew/            the What's new window and the host that opens it
   capture/             Capture sheet (record/upload/text), AudioPlayer, Feedback sheet
   components/          chips, badges, times, event rows and Revert
   styles.css           all app styles; board/board.css loads with the canvas
@@ -119,7 +123,8 @@ Rules for all code:
   the transcription lease/attempt counters in `captures/` (columns
   `transcribe_attempts`, `transcribe_next_at` only) and `feedback/store.ts`
   (the `feedback` table, see "Feedback" below) and `push/devices.ts` (the
-  `push_devices` table, see "Push notifications" below).
+  `push_devices` table, see "Push notifications" below) and `whats-new/seen.ts`
+  (the `whats_new_seen` table, see "What's new" below).
 - Reverts: `src/worker/mutate/revert.ts` (`revertEvent`, `revertRun`).
 
 ## Links
@@ -439,6 +444,47 @@ something new appears (docs/testing-findings.md item 9). Everything is in
   malformed) and `notificationclick` (focuses an open planner tab and navigates
   it, else opens one; only same-origin paths). `test/unit/sw-push.test.ts` runs
   these handlers against a fake worker scope.
+
+## What's new
+
+A window that tells people about developments in the app (docs/testing-findings.md
+item 11).
+
+- **The file.** `src/shared/whats-new.ts` exports `WhatsNewEntry` (`id`, `date`
+  as YYYY-MM-DD, `title`, `points`) and `WHATS_NEW`, newest first. It is written
+  by hand: every user-visible change gets an entry before it is merged
+  (docs/project-manager.md). The id is the date, with `-2` for a second entry on
+  the same day. `test/unit/app-whats-new.test.ts` checks the entries (unique ids,
+  newest first, valid dates, 2 to 6 points of at most 200 characters, no model
+  names).
+- **Table.** `migrations/0008_whats_new_seen.sql`: `whats_new_seen` (`user_id`
+  PRIMARY KEY, `entry_id`, `seen_at`), one row per person. Only
+  `worker/whats-new/seen.ts` writes it, outside `mutate()` and without events,
+  like `push_devices`: it is a marker, not a change to the planner, and it is
+  not one of the tables `test/unit/write-paths.test.ts` protects. It never moves
+  backwards (`markSeen` compares positions in `WHATS_NEW`).
+- **API** (`api/whats-new.ts`, `/api/whats-new`): `GET /` gives `{ seen_id }`
+  (null if the person has seen none); `PUT /` with `{ seen_id }` refuses an id
+  that is not an entry in `WHATS_NEW` (400), keeps the stored id when the given
+  one is not newer, and answers `{ seen_id }` with the id stored afterwards.
+  Logs hold nothing from either.
+- **Opening rule.** `app/whatsnew/WhatsNewHost.tsx`, rendered by the shell on a
+  planner page, asks `GET /api/whats-new` once. `unseenEntries()`
+  (`app/lib/whats-new.ts`) gives nothing when the person is up to date, only the
+  newest entry when they have seen none (or the stored id is unknown), and
+  otherwise the entries above the stored one by position, at most 3. The window
+  opens when there are some and neither the capture sheet, the feedback sheet nor
+  the item panel is open; if one is open it waits until it closes. "Got it" and
+  Escape send `PUT` with the newest entry shown; if that fails the window closes
+  anyway and shows again next time. Nothing is kept in `localStorage`.
+- **Window.** `WhatsNewDialog` is a native `<dialog>` opened with `showModal`
+  (focus trap, Escape and focus returning come with it), a sheet at the foot of
+  the screen on a phone. Settings › What's new (`settings/WhatsNewSection.tsx`)
+  opens it on all entries without sending anything.
+- **Tests.** `test/worker/whats-new-api.test.ts` and `e2e/00-whats-new.spec.ts`.
+  The e2e file sorts first on purpose: the marker never moves backwards, so it
+  needs both people untouched. `signIn()` in `e2e/helpers.ts` closes the window
+  with a Playwright locator handler so the other files are not blocked by it.
 
 ## MCP layer
 

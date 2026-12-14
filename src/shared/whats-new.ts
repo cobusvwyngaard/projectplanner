@@ -4,7 +4,7 @@
 // who use the planner: no file names, no jargon.
 
 export interface WhatsNewEntry {
-  /** Stable and unique; what the server remembers as "seen". */
+  /** Stable and unique: the date, with -2 for a second entry on the same day. What the server remembers as "seen". */
   id: string;
   /** YYYY-MM-DD. */
   date: string;
@@ -14,7 +14,7 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    id: "2026-12-14-arrows-projects-feedback-notifications",
+    id: "2026-12-14",
     date: "2026-12-14",
     title: "Arrows, projects, feedback and notifications",
     points: [
@@ -27,7 +27,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     ],
   },
   {
-    id: "2026-10-22-new-colour-scheme",
+    id: "2026-10-22",
     date: "2026-10-22",
     title: "A new colour scheme",
     points: [

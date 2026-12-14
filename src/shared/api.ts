@@ -349,6 +349,38 @@ export interface FeedbackResponse {
   feedback: FeedbackItem;
 }
 
+/** A coarse word for the kind of device; the raw user agent is never kept. */
+export type PushDeviceClass = "ios" | "android" | "desktop" | "other";
+
+/** One device of the signed-in person that gets push notifications. Never carries the endpoint or keys. */
+export interface PushDeviceInfo {
+  id: Id;
+  user_agent_class: PushDeviceClass;
+  created_at: string;
+  last_ok_at: string | null;
+}
+
+/**
+ * GET /api/push. `enabled` is false when the Worker has no VAPID keys, and
+ * then `public_key` is null. `devices` are this person's own.
+ */
+export interface PushStateResponse {
+  enabled: boolean;
+  public_key: string | null;
+  devices: PushDeviceInfo[];
+}
+
+/** POST /api/push/devices: the subscription as the browser gives it (PushSubscription.toJSON()). */
+export interface PushRegisterRequest {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}
+
+/** POST /api/push/devices (201). */
+export interface PushDeviceResponse {
+  device: PushDeviceInfo;
+}
+
 export interface CapturesResponse {
   captures: Capture[];
   /** Runs that claimed or processed the listed captures */

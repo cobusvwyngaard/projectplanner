@@ -9,6 +9,8 @@ interface __BaseEnv_Env {
 	LOGIN_PHRASE_2: string;
 	ELEVENLABS_API_KEY: string;
 	TRANSCRIBER: string;
+	VAPID_PRIVATE_KEY: string;
+	VAPID_PUBLIC_KEY: string;
 	MCP_OBJECT: DurableObjectNamespace /* PlannerMcp */;
 }
 declare namespace Cloudflare {
@@ -19,7 +21,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "LOGIN_PHRASE_1" | "LOGIN_PHRASE_2" | "ELEVENLABS_API_KEY" | "TRANSCRIBER">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "LOGIN_PHRASE_1" | "LOGIN_PHRASE_2" | "ELEVENLABS_API_KEY" | "TRANSCRIBER" | "VAPID_PRIVATE_KEY" | "VAPID_PUBLIC_KEY">> {}
 }
 declare module "*.txt" {
 	const value: string;

@@ -1,6 +1,6 @@
 // The single write path for board data (SPEC section 4.1).
 //
-// Every change to notes, tasks, links, labels, captures, users and settings
+// Every change to notes, tasks, links, labels, projects, captures, users and settings
 // goes through mutate()/mutateMany(). For each change it reads the current row,
 // works out the field-level diff and commits, in ONE db.batch() transaction:
 //
@@ -278,7 +278,7 @@ function checkActor(actor: Actor): void {
 function authorise(actor: Actor, m: Mutation, spec: EntitySpec): void {
   if (actor.kind === "claude") {
     if (!CLAUDE_ENTITIES.includes(m.entity)) {
-      throw new ForbiddenError("Claude cannot change labels, settings, users or email addresses.");
+      throw new ForbiddenError("Claude cannot change labels, projects, settings, users or email addresses.");
     }
     if (m.action === "archive" || m.action === "unarchive") {
       throw new ForbiddenError("Only people can archive or unarchive items.");
@@ -304,6 +304,20 @@ function checkValues(values: Row, allowed: readonly string[], entity: MutableEnt
     const ok =
       value === null || typeof value === "string" || (typeof value === "number" && Number.isFinite(value));
     if (!ok) throw new ValidationError(`Field "${field}" has an invalid value.`);
+  }
+}
+
+/**
+ * A task can only be put in a project that exists and is not archived.
+ * `current` is the project the task already has: keeping an archived project
+ * on a task is allowed, so only a change of project is checked.
+ */
+async function checkProject(ctx: Context, projectId: Value | undefined, current: Value | undefined): Promise<void> {
+  if (projectId === null || projectId === undefined || projectId === (current ?? null)) return;
+  const project = await ctx.read("project", String(projectId));
+  if (!project) throw new ValidationError("That project does not exist.", { field: "project_id" });
+  if (project.archived_at !== null) {
+    throw new ValidationError("That project has been archived. Choose another one.", { field: "project_id" });
   }
 }
 
@@ -342,6 +356,7 @@ async function prepareCreate(
 ): Promise<Prepared> {
   checkValues(m.values, [...spec.writable[ctx.actor.kind], ...spec.createOnly], m.entity);
   spec.checkCreate?.(ctx.actor, m.values);
+  if (m.entity === "task") await checkProject(ctx, m.values.project_id, null);
   const id = spec.key === "id" ? (m.id ?? ulid(ctx.now.getTime())) : String(m.values[spec.key] ?? "");
   if (!id) throw new ValidationError(`A ${m.entity} needs a ${spec.key}.`);
   if (await ctx.read(m.entity, id)) throw new ConflictError(`That ${m.entity} already exists.`);
@@ -655,6 +670,7 @@ async function prepareChange(
     case "update":
       checkValues(m.patch, spec.writable[ctx.actor.kind], m.entity);
       wanted = { ...m.patch };
+      if (m.entity === "task") await checkProject(ctx, m.patch.project_id, before.project_id);
       break;
     case "archive":
     case "unlink":

@@ -4,13 +4,26 @@
 
 import type { BootstrapResponse, ChangesResponse, MutationResponse } from "../../shared/api";
 import { addDays, daysBetween } from "../../shared/dates";
-import type { Capture, Id, Label, Link, LocalDate, NoteView, SettingsMap, TaskView, User, UserEmail } from "../../shared/types";
+import type {
+  Capture,
+  Id,
+  Label,
+  Link,
+  LocalDate,
+  NoteView,
+  Project,
+  SettingsMap,
+  TaskView,
+  User,
+  UserEmail,
+} from "../../shared/types";
 
 export interface RowTypes {
   note: NoteView;
   task: TaskView;
   link: Link;
   label: Label;
+  project: Project;
   user: User;
   user_email: UserEmail;
 }
@@ -21,6 +34,8 @@ export interface PlannerState {
   users: ReadonlyMap<Id, User>;
   /** Every label, archived ones included, so items keep their colour */
   labels: ReadonlyMap<Id, Label>;
+  /** Every project, archived ones included, so their tasks keep showing them */
+  projects: ReadonlyMap<Id, Project>;
   /** Notes, tasks and links that are not archived */
   notes: ReadonlyMap<Id, NoteView>;
   tasks: ReadonlyMap<Id, TaskView>;
@@ -54,6 +69,7 @@ export function fromBootstrap(boot: BootstrapResponse): PlannerState {
     me: boot.me,
     users: byId(boot.users),
     labels: byId(boot.labels),
+    projects: byId(boot.projects),
     notes: byId(boot.notes.filter((n) => n.archived_at === null)),
     tasks: byId(boot.tasks.filter((t) => t.archived_at === null)),
     links: byId(boot.links.filter((l) => l.archived_at === null)),
@@ -85,7 +101,8 @@ function replaced<T extends { id: Id }>(map: ReadonlyMap<Id, T>, row: T, remove:
 
 /**
  * Put the current version of a row into the state. Archived notes, tasks,
- * links and email addresses are removed; labels stay (with archived_at set);
+ * links and email addresses are removed; labels and projects stay (with
+ * archived_at set);
  * a change to the signed-in person also updates `me`.
  */
 export function putRow<K extends RowKind>(state: PlannerState, kind: K, row: RowTypes[K]): PlannerState {
@@ -106,6 +123,10 @@ export function putRow<K extends RowKind>(state: PlannerState, kind: K, row: Row
     case "label": {
       const labels = replaced(state.labels, item.row, false);
       return labels === state.labels ? state : { ...state, labels };
+    }
+    case "project": {
+      const projects = replaced(state.projects, item.row, false);
+      return projects === state.projects ? state : { ...state, projects };
     }
     case "user": {
       const users = replaced(state.users, item.row, false);
@@ -205,6 +226,7 @@ export function applyChanges(state: PlannerState, changes: ChangesResponse): Pla
   apply("user", changes.users);
   apply("user_email", changes.user_emails);
   apply("label", changes.labels);
+  apply("project", changes.projects);
   apply("note", changes.notes);
   apply("task", changes.tasks);
   apply("link", changes.links);

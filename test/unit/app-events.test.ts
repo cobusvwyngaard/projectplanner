@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { describeEvent, eventChanges, fieldLabel, isRevertible, type DescribeContext } from "../../src/app/lib/events";
-import { ME, OTHER, event, label } from "./app-fixtures";
+import { ME, OTHER, event, label, project } from "./app-fixtures";
 
 const ctx: DescribeContext = {
   users: new Map([
@@ -11,6 +11,7 @@ const ctx: DescribeContext = {
     ["LA", label({ id: "LA", name: "Garden", colour_hex: "#86efac" })],
     ["LB", label({ id: "LB", name: "House", colour_hex: "#1e3a8a" })],
   ]),
+  projects: new Map([["PA", project({ id: "PA", name: "Kitchen", colour_hex: "#0f766e" })]]),
   titles: { "note:N1": "Plan the trip", "task:T1": "Book flights", "link:L1": "Link: Plan the trip ↔ Book flights" },
 };
 
@@ -328,5 +329,39 @@ describe("fieldLabel", () => {
     expect(fieldLabel("x")).toBe("Position");
     expect(fieldLabel("h")).toBe("Size");
     expect(fieldLabel("something_new")).toBe("Something new");
+  });
+});
+
+describe("projects in events", () => {
+  it("shows a task's project by name and colour, and a cleared one as no project", () => {
+    const changes = eventChanges(
+      event({ seq: 20, entity_type: "task", entity_id: "T1", before: { project_id: null }, after: { project_id: "PA" } }),
+      ctx,
+    );
+    expect(changes).toEqual([{ field: "project_id", label: "Project", before: "No project", after: "Kitchen", afterColour: "#0f766e" }]);
+    const cleared = eventChanges(
+      event({ seq: 21, entity_type: "task", entity_id: "T1", before: { project_id: "PA" }, after: { project_id: null } }),
+      ctx,
+    );
+    expect(cleared).toEqual([{ field: "project_id", label: "Project", before: "Kitchen", after: "No project", beforeColour: "#0f766e" }]);
+  });
+
+  it("names a project that is no longer known", () => {
+    const [change] = eventChanges(event({ seq: 22, entity_type: "task", entity_id: "T1", before: { project_id: null }, after: { project_id: "GONE" } }), ctx);
+    expect(change?.after).toBe("Unknown project");
+  });
+
+  it("says who created, renamed and archived a project", () => {
+    const created = describeEvent(
+      event({ seq: 23, entity_type: "project", entity_id: "PA", action: "create", before: null, after: { id: "PA", name: "Kitchen", colour_hex: "#0f766e", description: null, due_date: null } }),
+      { ...ctx, titles: { "project:PA": "Kitchen" } },
+    );
+    expect(created).toMatchObject({ actor: "Cobus", verb: "created", noun: "the project", title: "Kitchen", revertible: true });
+    expect(created.changes.map((c) => c.field)).toEqual(["name", "colour_hex"]);
+    const archived = describeEvent(
+      event({ seq: 24, entity_type: "project", entity_id: "PA", action: "archive", before: { archived_at: null }, after: { archived_at: "2026-10-14T06:00:00.000Z" } }),
+      { ...ctx, titles: { "project:PA": "Kitchen" } },
+    );
+    expect(archived).toMatchObject({ verb: "archived", noun: "the project", title: "Kitchen" });
   });
 });

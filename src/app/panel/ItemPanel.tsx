@@ -14,6 +14,7 @@ import { FromOutsideNote, ProvenanceLine, TimeAgo } from "../components/ui";
 import { useIsPhone } from "../hooks";
 import type { DescribeContext } from "../lib/events";
 import { asNote, asTask, completionEvent, linksOf, liveTitle, parseItemKey, rebuildRow } from "../lib/items";
+import { ProjectSelect } from "../projects/selects";
 import { closeItem } from "../router";
 import { usePlanner } from "../store";
 import { AssigneePicker, DueDateField, LabelPicker, TextField } from "./fields";
@@ -214,6 +215,7 @@ function TaskFields({ task, events, disabled }: { task: TaskView; events: readon
         onSave={async (due) => (await updateTask(task.id, { due_date: due })) !== undefined}
       />
       <LabelPicker value={task.label_id} disabled={disabled} onChange={(id) => void updateTask(task.id, { label_id: id })} />
+      <ProjectSelect value={task.project_id ?? null} disabled={disabled} onChange={(id) => void updateTask(task.id, { project_id: id })} />
       <div className="field">
         <span className="field-label">Board</span>
         {task.x === null ? (
@@ -265,9 +267,13 @@ function NoteFields({ note, disabled }: { note: NoteView; disabled: boolean }) {
 function History({ item, history, onReverted }: { item: ItemRef; history: HistoryResponse; onReverted: () => void }) {
   const users = usePlanner((s) => s.users);
   const labels = usePlanner((s) => s.labels);
+  const projects = usePlanner((s) => s.projects);
   const notes = usePlanner((s) => s.notes);
   const tasks = usePlanner((s) => s.tasks);
-  const ctx: DescribeContext = useMemo(() => ({ users, labels, titles: history.titles }), [users, labels, history.titles]);
+  const ctx: DescribeContext = useMemo(
+    () => ({ users, labels, projects, titles: history.titles }),
+    [users, labels, projects, history.titles],
+  );
   const extras = useMemo(
     () => ({
       runs: new Map(history.runs.map((r) => [r.id, r])),

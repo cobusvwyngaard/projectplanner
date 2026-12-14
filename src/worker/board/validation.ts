@@ -5,12 +5,13 @@ import { z } from "zod";
 import type { Id } from "../../shared/types";
 import { ValidationError } from "../lib/errors";
 import { isLocalDate } from "../lib/time";
-import { activeLabels, getRow } from "./queries";
+import { activeLabels, activeProjects, getRow } from "./queries";
 
 export const LIMITS = {
   title: 200,
   text: 20_000,
   labelName: 40,
+  projectName: 60,
   displayName: 40,
   coordinate: 1_000_000,
   noteWidth: { min: 120, max: 2000 },
@@ -31,6 +32,7 @@ export const fields = {
   noteTitle: z.string().trim().max(LIMITS.title, `A title can be at most ${LIMITS.title} characters.`),
   text: z.string().max(LIMITS.text, "The text can be at most 20 000 characters."),
   labelId: id.nullable(),
+  projectId: id.nullable(),
   assigneeId: id.nullable(),
   dueDate: localDate.nullable(),
   coordinate: z
@@ -50,6 +52,11 @@ export const fields = {
     .trim()
     .min(1, "Give the label a name.")
     .max(LIMITS.labelName, `A label name can be at most ${LIMITS.labelName} characters.`),
+  projectName: z
+    .string()
+    .trim()
+    .min(1, "Give the project a name.")
+    .max(LIMITS.projectName, `A project name can be at most ${LIMITS.projectName} characters.`),
   colour: z
     .string()
     .regex(/^#[0-9a-f]{6}$/i, "A colour must be written as #rrggbb, for example #1d4ed8.")
@@ -85,6 +92,13 @@ export async function checkAssigneeId(db: D1Database, userId: Id | null | undefi
   if (!(await getRow(db, "user", userId))) {
     throw new ValidationError("A task can only be assigned to one of the two people.", { field: "assignee_id" });
   }
+}
+
+/** Project names are unique among projects that are not archived, ignoring case. */
+export async function checkProjectNameFree(db: D1Database, name: string, exceptId?: Id): Promise<void> {
+  const wanted = name.toLowerCase();
+  const clash = (await activeProjects(db)).find((p) => p.id !== exceptId && p.name.toLowerCase() === wanted);
+  if (clash) throw new ValidationError(`There is already a project called "${clash.name}".`, { field: "name" });
 }
 
 /** Label names are unique among labels that are not archived, ignoring case. */

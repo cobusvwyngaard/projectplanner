@@ -30,7 +30,7 @@ describe("test configuration", () => {
 
 describe("without a session", () => {
   it("/api/* is a 401 JSON error, before any routing", async () => {
-    for (const path of ["/api", "/api/", "/api/bootstrap", "/api/sessions", "/api/no/such/route", "/api/captures/01ABC/audio"]) {
+    for (const path of ["/api", "/api/", "/api/bootstrap", "/api/projects", "/api/sessions", "/api/no/such/route", "/api/captures/01ABC/audio"]) {
       const res = await call(path);
       expect(res.status, path).toBe(401);
       expect(res.headers.get("Content-Type"), path).toContain("application/json");

@@ -15,6 +15,7 @@ import { actorOf, taskResponse, toRow } from "./request";
 const taskFields = {
   detail: fields.text.optional(),
   label_id: fields.labelId.optional(),
+  project_id: fields.projectId.optional(),
   assignee_id: fields.assigneeId.optional(),
   due_date: fields.dueDate.optional(),
   x: fields.coordinate.nullable().optional(),

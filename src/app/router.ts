@@ -5,12 +5,14 @@
 import { useSyncExternalStore, type MouseEvent } from "react";
 import type { ItemRef } from "../shared/types";
 import { itemKey } from "./lib/items";
+import { PROJECT_PARAM } from "./lib/projects";
 
-export type Route = "board" | "list" | "inbox" | "activity" | "settings";
+export type Route = "board" | "list" | "projects" | "inbox" | "activity" | "settings";
 
 export const ROUTES: readonly { route: Route; path: string; label: string }[] = [
   { route: "board", path: "/board", label: "Board" },
   { route: "list", path: "/list", label: "List" },
+  { route: "projects", path: "/projects", label: "Projects" },
   { route: "inbox", path: "/inbox", label: "Inbox" },
   { route: "activity", path: "/activity", label: "Activity" },
   { route: "settings", path: "/settings", label: "Settings" },
@@ -91,8 +93,22 @@ export function closeItem(): void {
   else navigate(withItem(null), { replace: true });
 }
 
-/** Go to a route, closing any open item. */
+/**
+ * Go to a route, closing any open item. The project filter stays when moving
+ * between the Board and the List, which both have it.
+ */
 export function goTo(route: Route): void {
   const path = ROUTES.find((r) => r.route === route)?.path ?? "/";
-  navigate(path);
+  const filter = new URLSearchParams(window.location.search).get(PROJECT_PARAM);
+  const keep = (route === "board" || route === "list") && filter !== null;
+  navigate(keep ? `${path}?${PROJECT_PARAM}=${encodeURIComponent(filter)}` : path);
+}
+
+/** Put the project filter in the address (a replaced entry, so Back does not step through filters). */
+export function setProjectFilter(filter: string): void {
+  const params = new URLSearchParams(window.location.search);
+  if (filter === "all") params.delete(PROJECT_PARAM);
+  else params.set(PROJECT_PARAM, filter);
+  const query = params.toString();
+  navigate(window.location.pathname + (query ? `?${query}` : ""), { replace: true, state: window.history.state });
 }

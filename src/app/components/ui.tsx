@@ -1,4 +1,4 @@
-// Small building blocks shared by the views: label chips, initials, due-date
+// Small building blocks shared by the views: label and project chips, initials, due-date
 // chips, provenance badges, times and a two-step confirm button.
 
 import { useState, type ReactNode } from "react";
@@ -6,7 +6,7 @@ import { actorLabel, sameActor } from "../../shared/actors";
 import { textColourFor } from "../../shared/colour";
 import { dueState } from "../../shared/dates";
 import { formatDateTime, formatDue, relativeTime } from "../../shared/format";
-import type { FromOutside, Id, Label, Provenance, User } from "../../shared/types";
+import type { FromOutside, Id, Label, Project, Provenance, User } from "../../shared/types";
 import { useNow } from "../hooks";
 import { usePlanner } from "../store";
 
@@ -26,6 +26,27 @@ export function LabelChip({ label, small = false }: { label: Pick<Label, "name" 
 export function ItemLabel({ labelId, small = false }: { labelId: Id | null; small?: boolean }) {
   const label = usePlanner((s) => (labelId === null ? undefined : s.labels.get(labelId)));
   return label ? <LabelChip label={label} small={small} /> : null;
+}
+
+/** A small chip with a project's colour and name. */
+export function ProjectChip({ project }: { project: Pick<Project, "name" | "colour_hex" | "archived_at"> }) {
+  return (
+    <span
+      className="project-chip"
+      style={{ borderColor: project.colour_hex }}
+      title={project.archived_at === null ? `Project: ${project.name}` : `Project: ${project.name} (archived)`}
+    >
+      <span className="project-dot" style={{ background: project.colour_hex }} aria-hidden="true" />
+      <span className="project-chip-name">{project.name}</span>
+      <span className="visually-hidden">{project.archived_at === null ? " (project)" : " (archived project)"}</span>
+    </span>
+  );
+}
+
+/** The project of a task, by id (archived projects included). */
+export function TaskProject({ projectId }: { projectId: Id | null }) {
+  const project = usePlanner((s) => (projectId === null ? undefined : s.projects.get(projectId)));
+  return project ? <ProjectChip project={project} /> : null;
 }
 
 export function Initials({ user, title }: { user: Pick<User, "initials" | "display_name"> | undefined; title?: string }) {

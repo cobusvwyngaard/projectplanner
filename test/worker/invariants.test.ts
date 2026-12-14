@@ -6,7 +6,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import type { MutationResponse, RevertResponse } from "../../src/shared/api";
-import type { Label, Link, NoteView, TaskView } from "../../src/shared/types";
+import type { Label, Link, NoteView, Project, TaskView } from "../../src/shared/types";
 import { claudeActor } from "../../src/worker/mutate/actor";
 import { mutate } from "../../src/worker/mutate/index";
 import { asUser, ok, type TestApi } from "../helpers/api";
@@ -17,6 +17,7 @@ const BOARD_TABLES = [
   ["task", "tasks"],
   ["link", "links"],
   ["label", "labels"],
+  ["project", "projects"],
 ] as const;
 
 type Stored = Record<string, unknown>;
@@ -105,6 +106,14 @@ async function scenario(): Promise<void> {
   await ok(anna.patch(`/api/tasks/${car.id}`, { x: null, y: null, detail: "Automatic, please" }));
   await ok(anna.post(`/api/tasks/${spare.id}/archive`));
 
+  // Projects: create, file a task, rename, archive, bring back, take the task out.
+  const kitchen = (await ok(anna.post<MutationResponse<Project>>("/api/projects", { name: "Kitchen", colour_hex: "#0F766E" }))).row;
+  await ok(ben.patch(`/api/tasks/${car.id}`, { project_id: kitchen.id }));
+  await ok(ben.patch(`/api/projects/${kitchen.id}`, { name: "Kitchen rebuild", due_date: "2026-12-01" }));
+  await ok(anna.post(`/api/projects/${kitchen.id}/archive`));
+  await ok(ben.post(`/api/projects/${kitchen.id}/unarchive`));
+  await ok(anna.patch(`/api/tasks/${car.id}`, { project_id: null }));
+
   // Links: link, unlink, link the same pair again.
   const tripFlights = (await ok(anna.post<MutationResponse<Link>>("/api/links", { a: { type: "task", id: flights.id }, b: { type: "note", id: trip.id } }))).row;
   const tripIdeas = (await ok(ben.post<MutationResponse<Link>>("/api/links", { a: { type: "note", id: trip.id }, b: { type: "note", id: ideas.id } }))).row;
@@ -141,6 +150,7 @@ describe("event log invariant", () => {
     expect(await count("tasks")).toBe(3);
     expect(await count("links")).toBe(4);
     expect(await count("labels")).toBe(3);
+    expect(await count("projects")).toBe(1);
     expect(await replayProblems()).toEqual([]);
 
     // Every event of these tables points at a row that exists.

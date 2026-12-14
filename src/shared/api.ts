@@ -15,6 +15,7 @@ import type {
   LocalDate,
   NoteView,
   PlannerEvent,
+  Project,
   Run,
   Session,
   SettingKey,
@@ -51,6 +52,8 @@ export interface BootstrapResponse {
   user_emails: UserEmail[];
   /** All labels, archived ones included (archived_at set) so old items still render */
   labels: Label[];
+  /** All projects, archived ones included (archived_at set) so their tasks still show them */
+  projects: Project[];
   /** Notes that are not archived */
   notes: NoteView[];
   /** Tasks that are not archived (open and done) */
@@ -77,6 +80,7 @@ export interface ChangesResponse {
   tasks: TaskView[];
   links: Link[];
   labels: Label[];
+  projects: Project[];
   users: User[];
   /** Registered email addresses, archived ones included */
   user_emails: UserEmail[];
@@ -112,6 +116,8 @@ export interface CreateTaskRequest {
   title: string;
   detail?: string;
   label_id?: Id | null;
+  /** A project that exists and is not archived; null or left out for no project */
+  project_id?: Id | null;
   assignee_id?: Id | null;
   due_date?: LocalDate | null;
   /** Both or neither; omitted means the task starts in the tray */
@@ -177,6 +183,20 @@ export interface ReorderLabelsRequest {
   ids: Id[];
 }
 // POST /api/labels/:id/archive, /unarchive -> MutationResponse<Label>
+
+/** POST /api/projects -> 201 MutationResponse<Project> */
+export interface CreateProjectRequest {
+  name: string;
+  /** #rrggbb, any case; stored lower-case */
+  colour_hex: string;
+  description?: string | null;
+  due_date?: LocalDate | null;
+}
+
+/** PATCH /api/projects/:id -> MutationResponse<Project> */
+export type UpdateProjectRequest = Partial<CreateProjectRequest>;
+// POST /api/projects/:id/archive, /unarchive -> MutationResponse<Project>
+// Archiving a project leaves its tasks in it; an archived project cannot be given to a task.
 
 /** PATCH /api/users/:id -> MutationResponse<User> */
 export interface UpdateUserRequest {

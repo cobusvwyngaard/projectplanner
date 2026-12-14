@@ -3,12 +3,13 @@
 
 import { Suspense, lazy, useEffect, useState, type JSX } from "react";
 import { ActivityView } from "./activity/ActivityView";
-import { ActivityIcon, BoardIcon, InboxIcon, ListIcon, SettingsIcon } from "./components/icons";
+import { ActivityIcon, BoardIcon, InboxIcon, ListIcon, ProjectsIcon, SettingsIcon } from "./components/icons";
 import { CaptureSheet } from "./capture/CaptureSheet";
 import { InboxView } from "./inbox/InboxView";
 import { useIsPhone } from "./hooks";
 import { ListView } from "./list/ListView";
 import { ItemPanel } from "./panel/ItemPanel";
+import { ProjectsView } from "./projects/ProjectsView";
 import { ROUTES, followLink, goTo, navigate, routeOf, useLocation, type Route } from "./router";
 import { SettingsView } from "./settings/SettingsView";
 import { api } from "./api";
@@ -22,6 +23,7 @@ const BoardView = lazy(() => import("./board/BoardView"));
 const ICONS: Record<Route, () => JSX.Element> = {
   board: BoardIcon,
   list: ListIcon,
+  projects: ProjectsIcon,
   inbox: InboxIcon,
   activity: ActivityIcon,
   settings: SettingsIcon,
@@ -155,6 +157,8 @@ function View({ route }: { route: Route | null }) {
       );
     case "list":
       return <ListView />;
+    case "projects":
+      return <ProjectsView />;
     case "inbox":
       return <InboxView />;
     case "activity":

@@ -8,6 +8,7 @@ export type MutableEntity =
   | "task"
   | "link"
   | "label"
+  | "project"
   | "capture"
   | "user"
   | "setting"
@@ -44,7 +45,7 @@ export interface EntitySpec {
 const NONE: readonly string[] = [];
 
 const NOTE_FIELDS = ["title", "body", "label_id", "x", "y", "w", "h"] as const;
-const TASK_FIELDS = ["title", "detail", "label_id", "assignee_id", "due_date", "status", "x", "y"] as const;
+const TASK_FIELDS = ["title", "detail", "label_id", "project_id", "assignee_id", "due_date", "status", "x", "y"] as const;
 
 export const ENTITIES: Readonly<Record<MutableEntity, EntitySpec>> = {
   note: {
@@ -64,14 +65,14 @@ export const ENTITIES: Readonly<Record<MutableEntity, EntitySpec>> = {
     key: "id",
     columns: [
       "id", "title", "detail", "label_id", "assignee_id", "due_date", "status",
-      "done_at", "done_by_user_id", "x", "y", "created_at", "updated_at", "archived_at",
+      "done_at", "done_by_user_id", "x", "y", "created_at", "updated_at", "archived_at", "project_id",
     ],
     hidden: NONE,
     touch: "updated_at",
     archive: "archived_at",
     writable: { human: TASK_FIELDS, claude: TASK_FIELDS, system: NONE },
     defaults: {
-      title: "", detail: "", label_id: null, assignee_id: null, due_date: null, status: "open",
+      title: "", detail: "", label_id: null, project_id: null, assignee_id: null, due_date: null, status: "open",
       done_at: null, done_by_user_id: null, x: null, y: null, archived_at: null,
     },
     createOnly: NONE,
@@ -100,6 +101,22 @@ export const ENTITIES: Readonly<Record<MutableEntity, EntitySpec>> = {
     archive: "archived_at",
     writable: { human: ["name", "colour_hex", "sort_order"], claude: NONE, system: NONE },
     defaults: { name: "", colour_hex: "#9ca3af", sort_order: 0, archived_at: null },
+    createOnly: NONE,
+    creators: ["human"],
+  },
+  project: {
+    table: "projects",
+    key: "id",
+    columns: ["id", "name", "colour_hex", "description", "due_date", "sort_order", "archived_at", "created_at"],
+    hidden: NONE,
+    touch: null,
+    archive: "archived_at",
+    writable: {
+      human: ["name", "colour_hex", "description", "due_date", "sort_order"],
+      claude: NONE,
+      system: NONE,
+    },
+    defaults: { name: "", colour_hex: "#9ca3af", description: null, due_date: null, sort_order: 0, archived_at: null },
     createOnly: NONE,
     creators: ["human"],
   },

@@ -164,6 +164,37 @@ A direction change is written as an `update` event whose before and after
 hold the direction: the events table's action CHECK cannot be widened
 without rebuilding an append-only table (SPEC 4.1).
 
+## Projects
+
+A project is a grouping of tasks (SPEC 13). `migrations/0004_projects.sql`
+adds the `projects` table (`id`, `name`, `colour_hex`, `description`,
+`due_date`, `sort_order`, `archived_at`, `created_at`; the colour and date
+columns have `CHECK ... GLOB` rules) and `tasks.project_id`, a nullable
+reference to it with an index. Existing tasks keep their rows and have no
+project.
+
+- **Write path.** `project` is an entity in `src/worker/mutate/entities.ts`:
+  people may write `name`, `colour_hex`, `description`, `due_date` and
+  `sort_order`, only people create, and `archived_at` is the archive column.
+  It is not in `CLAUDE_ENTITIES`, so a Claude write to it is refused.
+  `tasks.project_id` is a task field Claude may write.
+- **The project rule lives in `mutate`.** `checkProject` refuses an unknown
+  project ("That project does not exist.") and an archived one ("That project
+  has been archived. Choose another one.") when a task is created or updated,
+  for every writer (app, API, Claude). A task keeping the project it already
+  has is allowed, and a revert is not checked, so history can always be put
+  back.
+- **API** (`src/worker/api/projects.ts`, mounted at `/api/projects`):
+  `POST /`, `PATCH /:id`, `POST /:id/archive` and `POST /:id/unarchive`. A name
+  must be free among active projects (case-insensitive); a new project goes
+  last (`sort_order` = highest + 1). Tasks accept `project_id` on create and
+  update. `projects` (archived ones included, so a task can show its project)
+  is part of `/api/bootstrap` and `/api/changes`.
+- **Claude.** `get_overview` returns the active projects with `open_tasks` and
+  `done_tasks`; `get_board` returns `project_id` on each task and takes a
+  `project` filter; `create_task` and `update_task` take `project_id`. There
+  are still exactly 13 tools.
+
 ## API conventions
 
 - Hono routers typed `Hono<AppBindings>`; the signed-in user is `c.get("user")`.
@@ -366,7 +397,17 @@ stop working.
 
 - React 19 + Vite, `@xyflow/react` for the canvas. No other UI libraries.
   The canvas is loaded lazily, with its own stylesheet.
-- Path routes: `/board`, `/list`, `/inbox`, `/activity`, `/settings`. The capture sheet is a pop-up over any page (Record button), not a route. `/` opens the board on wide screens and the list on phones
+- Projects (`src/app/projects/`, `src/app/lib/projects.ts`): the Projects page
+  (`/projects`, after List in the navigation) creates, edits, recolours and
+  archives projects and lists their open tasks. The project filter is the
+  `?project=<id|none>` query parameter, read by `useProjectFilter` and set with
+  `setProjectFilter` (a replace-state navigation); `goTo` carries it between
+  the Board and the List. `selects.tsx` holds the filter select and the
+  `ProjectSelect` used by the task panel, the new-task forms and the List quick
+  add. Cards, tray items and List rows show a `ProjectChip`; the List can group
+  by project (stored in `planner.list.group`). Notes have no project, so a
+  specific project filter hides them and "all" and "no project" keep them.
+- Path routes: `/board`, `/list`, `/projects`, `/inbox`, `/activity`, `/settings`. The capture sheet is a pop-up over any page (Record button), not a route. `/` opens the board on wide screens and the list on phones
   (< 768 px). The item panel is `?item=note:<id>` or `?item=task:<id>` on
   any route: a drawer on wide screens, a full-screen sheet on phones.
   Captures reach the browser through the change feed (`events` + current capture rows); the Inbox and capture sheet update via that data.

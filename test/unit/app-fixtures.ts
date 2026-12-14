@@ -1,7 +1,7 @@
 // Small builders for the app's unit tests. Names and texts are made up.
 
 import type { BootstrapResponse, ChangesResponse } from "../../src/shared/api";
-import type { Capture, Label, Link, NoteView, PlannerEvent, TaskView, User, UserEmail } from "../../src/shared/types";
+import type { Capture, Label, Link, NoteView, PlannerEvent, Project, TaskView, User, UserEmail } from "../../src/shared/types";
 
 export const T0 = "2026-10-14T06:00:00.000Z";
 
@@ -30,6 +30,7 @@ export function task(over: Partial<TaskView> & { id: string }): TaskView {
     title: `Task ${over.id}`,
     detail: "",
     label_id: null,
+    project_id: null,
     assignee_id: null,
     due_date: null,
     status: "open",
@@ -48,6 +49,19 @@ export function task(over: Partial<TaskView> & { id: string }): TaskView {
 
 export function label(over: Partial<Label> & { id: string }): Label {
   return { name: `Label ${over.id}`, colour_hex: "#fde68a", sort_order: 0, archived_at: null, created_at: T0, ...over };
+}
+
+export function project(over: Partial<Project> & { id: string }): Project {
+  return {
+    name: `Project ${over.id}`,
+    colour_hex: "#1d4ed8",
+    description: null,
+    due_date: null,
+    sort_order: 0,
+    archived_at: null,
+    created_at: T0,
+    ...over,
+  };
 }
 
 export function link(over: Partial<Link> & { id: string }): Link {
@@ -121,6 +135,7 @@ export function bootstrap(over: Partial<BootstrapResponse> = {}): BootstrapRespo
     users: [ME, OTHER],
     user_emails: [],
     labels: [],
+    projects: [],
     notes: [],
     tasks: [],
     links: [],
@@ -138,6 +153,7 @@ export function changes(over: Partial<ChangesResponse> = {}): ChangesResponse {
     tasks: [],
     links: [],
     labels: [],
+    projects: [],
     users: [],
     user_emails: [],
     attachments: [],

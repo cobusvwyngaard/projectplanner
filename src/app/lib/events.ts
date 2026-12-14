@@ -3,7 +3,7 @@
 
 import { actorLabel, eventActor, userName, type UserLookup } from "../../shared/actors";
 import { formatDate, excerpt } from "../../shared/format";
-import type { EntityType, EventAction, Id, Label, LinkDirection, PlannerEvent, SettingKey } from "../../shared/types";
+import type { EntityType, EventAction, Id, Label, LinkDirection, PlannerEvent, Project, SettingKey } from "../../shared/types";
 
 export interface FieldChange {
   /** Field name as stored, or "position" / "size" for combined coordinates */
@@ -35,6 +35,7 @@ export interface EventView {
 export interface DescribeContext {
   users: UserLookup;
   labels: ReadonlyMap<Id, Label>;
+  projects: ReadonlyMap<Id, Project>;
   /** Display titles keyed "type:id" (from the API, plus any the app knows) */
   titles: Readonly<Record<string, string>>;
 }
@@ -44,6 +45,7 @@ const NOUNS: Record<EntityType, string> = {
   task: "the task",
   link: "",
   label: "the label",
+  project: "the project",
   capture: "the capture",
   user: "the person",
   setting: "the setting",
@@ -64,6 +66,8 @@ const FIELD_LABELS: Record<string, string> = {
   body: "Text",
   detail: "Details",
   label_id: "Label",
+  project_id: "Project",
+  description: "Description",
   assignee_id: "Assigned to",
   due_date: "Due date",
   status: "Status",
@@ -91,7 +95,7 @@ const HIDDEN_FIELDS = new Set([
 
 /** Fields shown when an item is created (others are defaults or positions). */
 const CREATE_FIELDS = new Set([
-  "title", "body", "detail", "label_id", "assignee_id", "due_date", "name", "colour_hex",
+  "title", "body", "detail", "label_id", "project_id", "description", "assignee_id", "due_date", "name", "colour_hex",
   "display_name", "initials", "text", "value_json",
 ]);
 
@@ -149,6 +153,8 @@ export function formatValue(field: string, value: unknown, ctx: DescribeContext)
   switch (field) {
     case "label_id":
       return typeof value === "string" ? (ctx.labels.get(value)?.name ?? "Unknown label") : "No label";
+    case "project_id":
+      return typeof value === "string" ? (ctx.projects.get(value)?.name ?? "Unknown project") : "No project";
     case "assignee_id":
       return typeof value === "string" ? userName(value, ctx.users) : "Nobody";
     case "due_date":
@@ -164,6 +170,7 @@ export function formatValue(field: string, value: unknown, ctx: DescribeContext)
     case "title":
     case "body":
     case "detail":
+    case "description":
     case "text":
     case "processing_note":
     case "name":
@@ -178,6 +185,7 @@ export function formatValue(field: string, value: unknown, ctx: DescribeContext)
 function colourOf(field: string, value: unknown, ctx: DescribeContext): string | null {
   if (field === "colour_hex" && typeof value === "string") return value;
   if (field === "label_id" && typeof value === "string") return ctx.labels.get(value)?.colour_hex ?? null;
+  if (field === "project_id" && typeof value === "string") return ctx.projects.get(value)?.colour_hex ?? null;
   return null;
 }
 

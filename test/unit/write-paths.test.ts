@@ -11,14 +11,14 @@ const SOURCE = join(ROOT, "src");
 
 /** Tables that only mutate (and the event helper) may write. */
 const PROTECTED = [
-  "notes", "tasks", "links", "labels", "users", "settings", "events", "captures",
+  "notes", "tasks", "links", "labels", "projects", "users", "settings", "events", "captures",
   "user_emails", "capture_attachments",
 ];
 
 /** Files allowed to write a protected table, and which tables. */
 const ALLOWED: Record<string, string[]> = {
   "src/worker/mutate/index.ts": [
-    "notes", "tasks", "links", "labels", "users", "settings", "captures",
+    "notes", "tasks", "links", "labels", "projects", "users", "settings", "captures",
     "user_emails", "capture_attachments",
   ],
   "src/worker/mutate/events.ts": ["events"],
@@ -45,7 +45,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe("write paths", () => {
-  it("only mutate writes notes, tasks, links, labels, users, settings, captures and events", () => {
+  it("only mutate writes notes, tasks, links, labels, projects, users, settings, captures and events", () => {
     const offences: string[] = [];
     for (const file of sourceFiles(SOURCE)) {
       const rel = relative(ROOT, file).split("\\").join("/");
@@ -72,6 +72,7 @@ describe("write paths", () => {
       "update tasks set title = ?",
       "DELETE FROM links WHERE id = ?",
       "INSERT OR REPLACE INTO labels VALUES (?)",
+      "UPDATE projects SET name = ?",
       "REPLACE INTO settings VALUES (?)",
       "UPDATE OR IGNORE events SET x = 1",
     ];

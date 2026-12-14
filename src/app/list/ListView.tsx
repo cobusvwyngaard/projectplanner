@@ -5,8 +5,8 @@
 import { useMemo, useState, type FormEvent } from "react";
 import type { Id, Label, NoteView, TaskView } from "../../shared/types";
 import { createNote, createTask, setTaskDone } from "../actions";
-import { AssigneeChip, DueChip, FromOutsideNote, ItemLabel, ProvenanceLine } from "../components/ui";
-import { useStoredState } from "../hooks";
+import { AssigneeChip, DueChip, FromOutsideNote, ItemLabel, ProjectChip, ProvenanceLine, TaskProject } from "../components/ui";
+import { isBoolean, useStoredState } from "../hooks";
 import { noteTitle, taskTitle } from "../lib/items";
 import { waitingForText } from "../lib/dependencies";
 import {
@@ -20,6 +20,9 @@ import {
   type ListContext,
   type ListTab,
 } from "../lib/list";
+import { filterTasks, groupByProject, type ProjectFilter } from "../lib/projects";
+import { ProjectSelect, ProjectFilterSelect } from "../projects/selects";
+import { useProjectFilter } from "../projects/useProjectFilter";
 import { openItem } from "../router";
 import { usePlanner } from "../store";
 
@@ -53,10 +56,24 @@ export function ListView() {
   const other = useMemo(() => [...users.values()].find((u) => u.id !== me.id) ?? null, [users, me.id]);
   const label: LabelFilter = isLabelFilter(filter, labels) ? filter : "all";
   const ctx: ListContext = useMemo(() => ({ me: me.id, other: other?.id ?? null, today, label }), [me.id, other, today, label]);
-  const counts = useMemo(() => tabCounts(tasks.values(), notes.values(), ctx), [tasks, notes, ctx]);
+  const [projectFilter, setProjectFilter] = useProjectFilter();
+  const [grouped, setGrouped] = useStoredState("planner.list.group", false, isBoolean);
+  const projects = usePlanner((s) => s.projects);
+  const inProjects = useMemo(() => filterTasks(tasks.values(), projectFilter), [tasks, projectFilter]);
+  // Notes belong to no project: they stay while every project or "No project"
+  // is shown, and make way when the list is narrowed to one project.
+  const shownNotes = useMemo(
+    () => (projectFilter === "all" || projectFilter === "none" ? [...notes.values()] : []),
+    [notes, projectFilter],
+  );
+  const counts = useMemo(() => tabCounts(inProjects, shownNotes, ctx), [inProjects, shownNotes, ctx]);
   const rows = useMemo(
-    () => (tab === "notes" ? notesForList(notes.values(), label) : tasksForTab(tab, tasks.values(), ctx)),
-    [tab, tasks, notes, label, ctx],
+    () => (tab === "notes" ? notesForList(shownNotes, label) : tasksForTab(tab, inProjects, ctx)),
+    [tab, inProjects, shownNotes, label, ctx],
+  );
+  const groups = useMemo(
+    () => (grouped && tab !== "notes" ? groupByProject(rows as TaskView[], projects) : null),
+    [grouped, tab, rows, projects],
   );
   const activeLabels = useMemo(
     () => [...labels.values()].filter((l) => l.archived_at === null).sort((a, b) => a.sort_order - b.sort_order),
@@ -97,17 +114,40 @@ export function ListView() {
             ))}
           </select>
         </label>
+        <ProjectFilterSelect value={projectFilter} onChange={setProjectFilter} />
+        <label className="check-row list-group-toggle">
+          <input type="checkbox" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} />
+          <span>Group by project</span>
+        </label>
       </div>
 
       <div id="list-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {QUICK_ADD_TABS.has(tab) && <QuickAdd key={tab} tab={tab} ctx={ctx} otherName={other?.display_name ?? null} />}
+        {QUICK_ADD_TABS.has(tab) && (
+          <QuickAdd key={tab} tab={tab} ctx={ctx} projectFilter={projectFilter} otherName={other?.display_name ?? null} />
+        )}
         {rows.length === 0 ? (
-          <p className="empty">{label === "all" ? EMPTY[tab] : "Nothing with this label here."}</p>
+          <p className="empty">
+            {label === "all" && projectFilter === "all" ? EMPTY[tab] : "Nothing matching these filters here."}
+          </p>
+        ) : groups ? (
+          groups.map((group) => (
+            <section key={group.project?.id ?? "none"} className="list-group" aria-label={group.project?.name ?? "No project"}>
+              <h3 className="list-group-heading">
+                {group.project ? <ProjectChip project={group.project} /> : <span className="muted">No project</span>}
+                <span className="count">{group.tasks.length}</span>
+              </h3>
+              <ul className="rows">
+                {group.tasks.map((task) => (
+                  <TaskRow key={task.id} task={task} showProject={false} />
+                ))}
+              </ul>
+            </section>
+          ))
         ) : (
           <ul className="rows">
             {tab === "notes"
               ? (rows as NoteView[]).map((note) => <NoteRow key={note.id} note={note} />)
-              : (rows as TaskView[]).map((task) => <TaskRow key={task.id} task={task} />)}
+              : (rows as TaskView[]).map((task) => <TaskRow key={task.id} task={task} showProject />)}
           </ul>
         )}
       </div>
@@ -115,7 +155,7 @@ export function ListView() {
   );
 }
 
-function TaskRow({ task }: { task: TaskView }) {
+function TaskRow({ task, showProject }: { task: TaskView; showProject: boolean }) {
   const done = task.status === "done";
   const title = taskTitle(task);
   const links = usePlanner((s) => s.links);
@@ -136,6 +176,7 @@ function TaskRow({ task }: { task: TaskView }) {
         {waiting && <span className="row-excerpt muted">{waiting}</span>}
         <span className="row-meta">
           <ItemLabel labelId={task.label_id} small />
+          {showProject && <TaskProject projectId={task.project_id} />}
           <AssigneeChip userId={task.assignee_id} />
           <DueChip due={task.due_date} done={done} />
           {task.from_outside !== null && <FromOutsideNote kind={task.from_outside} />}
@@ -163,8 +204,21 @@ function NoteRow({ note }: { note: NoteView }) {
   );
 }
 
-function QuickAdd({ tab, ctx, otherName }: { tab: ListTab; ctx: ListContext; otherName: string | null }) {
+function QuickAdd({
+  tab,
+  ctx,
+  projectFilter,
+  otherName,
+}: {
+  tab: ListTab;
+  ctx: ListContext;
+  projectFilter: ProjectFilter;
+  otherName: string | null;
+}) {
   const [text, setText] = useState("");
+  // The project the list is narrowed to, unless another is chosen.
+  const [chosen, setChosen] = useState<string | null | undefined>(undefined);
+  const projectId = chosen !== undefined ? chosen : projectFilter === "all" || projectFilter === "none" ? null : projectFilter;
   const [busy, setBusy] = useState(false);
   const isNote = tab === "notes";
   const placeholder = isNote
@@ -184,7 +238,12 @@ function QuickAdd({ tab, ctx, otherName }: { tab: ListTab; ctx: ListContext; oth
     setBusy(true);
     const created = isNote
       ? await createNote({ title, ...(labelId !== undefined && { label_id: labelId }) })
-      : await createTask({ title, assignee_id: quickAddAssignee(tab, ctx), ...(labelId !== undefined && { label_id: labelId }) });
+      : await createTask({
+          title,
+          assignee_id: quickAddAssignee(tab, ctx),
+          project_id: projectId,
+          ...(labelId !== undefined && { label_id: labelId }),
+        });
     setBusy(false);
     // On failure the text stays in the field.
     if (created) setText("");
@@ -200,6 +259,7 @@ function QuickAdd({ tab, ctx, otherName }: { tab: ListTab; ctx: ListContext; oth
         maxLength={200}
         onChange={(e) => setText(e.target.value)}
       />
+      {!isNote && <ProjectSelect value={projectId} onChange={setChosen} label="Project for the new task" hideLabel />}
       <button type="submit" className="button button--primary" disabled={busy || text.trim() === ""}>
         Add
       </button>

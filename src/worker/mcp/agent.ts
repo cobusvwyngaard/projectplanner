@@ -74,6 +74,8 @@ export class PlannerMcp extends McpAgent<Cloudflare.Env, Record<string, never>, 
           `me {id, display_name} (the connected user), ` +
           `users (every planner user: id, display_name, initials — use these ids for assignee_id), ` +
           `labels (active only: id, name, colour_hex), ` +
+          `projects (active only: id, name, colour_hex, open_tasks, done_tasks — a project groups tasks; ` +
+          `people create and archive them, you only put a task in one), ` +
           `counts {open_notes, open_tasks, overdue_tasks, inbox_new} and today (YYYY-MM-DD in Africa/Johannesburg). ` +
           `Call this first, and use its user ids in every write. ${DATA_WARNING}`,
         inputSchema: z.object({}).strict(),
@@ -85,11 +87,12 @@ export class PlannerMcp extends McpAgent<Cloudflare.Env, Record<string, never>, 
       "get_board",
       {
         description:
-          `Read the current board as compact JSON. All filters are optional: label_id, assignee_id, ` +
+          `Read the current board as compact JSON. All filters are optional: label_id, project (a ` +
+          `project id; only its tasks), assignee_id, ` +
           `unassigned (true for tasks with nobody), status ('open' or 'done'), due_from and due_to ` +
           `(YYYY-MM-DD, inclusive) and include_done (add done tasks to the open ones). Returns ` +
           `notes {id, title, body cut at 2000 characters, label_id}, ` +
-          `tasks {id, title, detail cut at 2000, label_id, assignee_id, due_date, status, from_outside} and ` +
+          `tasks {id, title, detail cut at 2000, label_id, project_id, assignee_id, due_date, status, from_outside} and ` +
           `links {a {type,id}, b {type,id}, kind 'related' or 'depends', before ({type,id} of the end ` +
           `that must be done first, null for a plain connection)} only between items that are returned. ` +
           `from_outside is ` +
@@ -100,6 +103,7 @@ export class PlannerMcp extends McpAgent<Cloudflare.Env, Record<string, never>, 
         inputSchema: z
           .object({
             label_id: ID.optional(),
+            project: ID.optional(),
             assignee_id: ID.optional(),
             unassigned: z.boolean().optional(),
             status: z.enum(["open", "done"]).optional(),
@@ -239,7 +243,9 @@ export class PlannerMcp extends McpAgent<Cloudflare.Env, Record<string, never>, 
           `Create a task; it starts in the tray, not on the canvas. run_id; title 1 to 200 characters; ` +
           `detail up to 20 000; assignee_id must be an existing user's id from get_overview (omit it ` +
           `unless the capture states who must do it); due_date a real YYYY-MM-DD (omit it unless the ` +
-          `capture states when); label_id an active label; link_to up to 10 existing open items, each ` +
+          `capture states when); label_id an active label; project_id an active project from ` +
+          `get_overview (use a project only when the capture clearly names it; otherwise omit it); ` +
+          `link_to up to 10 existing open items, each ` +
           `{type 'note'|'task', id}; source_capture_ids: 0 to 20, required. The task and its links ` +
           `commit together. Returns id and the linked ids. For a task from an email, set assignee_id ` +
           `only to a planner person who is a participant of that email and whom it asks, or clearly ` +
@@ -252,6 +258,7 @@ export class PlannerMcp extends McpAgent<Cloudflare.Env, Record<string, never>, 
             assignee_id: ID.nullable().optional(),
             due_date: localDate.nullable().optional(),
             label_id: ID.nullable().optional(),
+            project_id: ID.nullable().optional(),
             link_to: z.array(ITEM_REF).max(10).optional(),
             source_capture_ids: SOURCE_CAPTURE_IDS,
           })
@@ -265,7 +272,9 @@ export class PlannerMcp extends McpAgent<Cloudflare.Env, Record<string, never>, 
       {
         description:
           `Update a task. run_id; id; patch with at least one of title (1 to 200 characters), detail ` +
-          `(up to 20 000), label_id (an active label), assignee_id (an existing user's id, or null to ` +
+          `(up to 20 000), label_id (an active label), project_id (an active project from get_overview, ` +
+          `or null to take the task out of its project; change it only when the capture clearly names ` +
+          `the project), assignee_id (an existing user's id, or null to ` +
           `unassign), due_date (a real YYYY-MM-DD, or null to clear it) or status ('open' or 'done'; ` +
           `'done' records that you completed it); source_capture_ids: 0 to 20, required. An unknown or ` +
           `archived id is an error. For a task from an email, set assignee_id only to a planner person ` +
@@ -282,6 +291,7 @@ export class PlannerMcp extends McpAgent<Cloudflare.Env, Record<string, never>, 
                 title: z.string().min(1).max(200).optional(),
                 detail: z.string().max(20_000).optional(),
                 label_id: ID.nullable().optional(),
+                project_id: ID.nullable().optional(),
                 assignee_id: ID.nullable().optional(),
                 due_date: localDate.nullable().optional(),
                 status: z.enum(["open", "done"]).optional(),

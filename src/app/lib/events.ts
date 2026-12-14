@@ -53,6 +53,7 @@ const NOUNS: Record<EntityType, string> = {
   attachment: "the attachment",
   session: "a browser",
   claude_connection: "a Claude connection",
+  feedback: "feedback",
 };
 
 const SETTING_NAMES: Record<SettingKey, string> = {
@@ -118,7 +119,7 @@ export function settingName(key: string): string {
 
 /** Whether the app offers a Revert button for this event. */
 export function isRevertible(event: PlannerEvent): boolean {
-  if (event.entity_type === "session" || !REVERTIBLE_ACTIONS.has(event.action)) return false;
+  if (event.entity_type === "session" || event.entity_type === "feedback" || !REVERTIBLE_ACTIONS.has(event.action)) return false;
   return !(event.before === null && UNARCHIVABLE.has(event.entity_type));
 }
 
@@ -304,6 +305,9 @@ export function eventChanges(event: PlannerEvent, ctx: DescribeContext): FieldCh
     ];
   }
 
+  // Feedback is described by the sentence alone, so Activity never shows its page or text.
+  if (event.entity_type === "feedback") return [];
+
   const changes: FieldChange[] = [];
   const fields = Object.keys(after);
   const has = (f: string) => fields.includes(f);
@@ -357,6 +361,18 @@ function updateVerb(event: PlannerEvent): Verb {
   return { verb: "changed", suffix: "" };
 }
 
+/** "marked feedback done", "marked feedback as saved in the repo" or "reopened feedback". */
+function feedbackVerb(event: PlannerEvent): Verb {
+  switch (event.after?.status) {
+    case "done":
+      return { verb: "marked", suffix: "done" };
+    case "in_repo":
+      return { verb: "marked", suffix: "as saved in the repo" };
+    default:
+      return { verb: "reopened", suffix: "" };
+  }
+}
+
 const ACTION_VERBS: Record<Exclude<EventAction, "create" | "update">, string> = {
   archive: "archived",
   unarchive: "unarchived",
@@ -373,8 +389,10 @@ function verbFor(event: PlannerEvent): Verb {
   switch (event.action) {
     case "create":
       if (event.entity_type === "link") return { verb: "linked", suffix: "" };
+      if (event.entity_type === "feedback") return { verb: "left", suffix: "" };
       return { verb: event.entity_type === "capture" ? "captured" : "created", suffix: "" };
     case "update":
+      if (event.entity_type === "feedback") return feedbackVerb(event);
       return updateVerb(event);
     case "session_revoke": {
       // A disconnection names the client it belonged to, after the noun.

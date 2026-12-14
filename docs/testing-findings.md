@@ -87,36 +87,6 @@ Proposed changes (owner to decide):
 - Not proposed: treating ’ as ' or "—" as "--" when comparing, which would
   change SPEC 3.1's normalisation (fixed); phrases of plain words avoid it.
 
-### 7. Projects, with tasks linked to them
-
-Requested 2026-12-14. The owner wants to create projects and link specific
-tasks to specific projects.
-
-**Owner decision (2026-12-14):** a project is a label-like grouping, not a
-separate board. A task belongs to at most one project. Notes are not part of
-this (tasks only, as asked).
-
-Details (proposed):
-- A project has a name, a colour, an optional short description, an optional
-  due date and can be archived. People create and edit projects in a new
-  **Projects** page (top navigation). Claude cannot create, rename or archive
-  projects (as with labels); it can read them and set a task's project.
-- A task has an optional project, chosen in the task panel, on the card
-  (a small coloured chip with the project name) and when a task is created.
-  Removing a project from a task, or archiving the project, never deletes
-  tasks.
-- The Projects page lists each project with its open and done task counts,
-  the next due date and its tasks; selecting a task opens the usual panel.
-- The board and the List view can filter by project ("All projects", one
-  project, "No project"); the List view can also group by project.
-- Every write goes through mutate, with events, history and revert like
-  everything else (a new entity `project`; `tasks.project_id`).
-- Claude: `get_overview` returns the projects, `get_board` returns each
-  task's project and can filter by it, `create_task` and `update_task` take a
-  `project_id`. The tool list stays at 13 tools.
-- Asked about but left out for now: projects on notes, several projects per
-  task, a separate board per project (close to Phase 6, SPEC section 12).
-
 ### 8. Feedback button: text or voice, stored for Claude Code
 
 Requested 2026-12-14. A feedback button where people record feedback on the
@@ -203,6 +173,10 @@ first, then hand the brief and screenshots to Claude Design, then bring its
 result back as ordinary coding prompts.
 
 ## Done
+
+### 7. Projects, with tasks linked to them
+
+Done 2026-12-14 in 2fd6e76 (schema and mutate), 4d62aac (API and Claude), a6f3273 (Projects page, task panel, chips, filters) and the docs commit that follows. A project is a label-like grouping (name, colour, optional description and due date, archivable); a task belongs to at most one project; notes are not part of it. Projects are created and edited on the new Projects page, chosen in the task panel and when a task is created, shown as a chip on cards and List rows, and used to filter the Board and the List (kept in the URL) and to group the List. Claude reads projects in `get_overview`, filters `get_board` by them and sets `project_id` on `create_task` and `update_task` (still 13 tools); it cannot create, rename or archive a project. Details are in SPEC 13, docs/architecture.md and DECISIONS.md.
 
 ### 2. Links between tasks must show which task depends on which
 

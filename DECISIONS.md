@@ -120,6 +120,30 @@ at the bottom of each section.
   event, and every revert of one, restores a whole position. Reverting a
   move along one axis after the task went to the tray works.
 
+- **A project is a grouping, not a board (2026-12-14).** The owner chose a
+  label-like grouping. A separate board per project would need its own
+  canvas, positions and filters and is close to Phase 6 (SPEC 12), whereas a
+  grouping needs one column and a filter, and the existing board, List and
+  Claude tools keep working.
+- **One project per task.** A single nullable `tasks.project_id` keeps the
+  chip, the List grouping and the counts unambiguous (a task is counted once).
+  Several projects per task would need a join table; labels already cover
+  cross-cutting tags.
+- **Notes have no project.** Projects are for tasks only, as asked. On the
+  Board and List, "all projects" and "no project" keep notes in view, and a
+  specific project hides them rather than showing notes that cannot belong.
+- **`mutate` holds the unknown and archived rule.** The check is in `mutate`,
+  not in the routes, so the app, the API and Claude all meet it. A task may
+  keep a project that has since been archived (it shows as archived), and a
+  revert is never refused for it.
+- **People manage projects; Claude only sets them.** As with labels, Claude
+  cannot create, rename, recolour or archive a project, only read them and
+  set a task's `project_id`. A capture should use a project only when it
+  clearly names one.
+- **Archived projects stay in the feed.** Bootstrap and changes include them
+  so a task's chip and the Activity text still resolve; the pickers and the
+  filter list only the active ones (plus the task's current one).
+
 ## Provenance and revert
 
 - **Reverting a creation archives the item** (nothing is ever deleted).

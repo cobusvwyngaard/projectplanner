@@ -61,6 +61,13 @@ async function deliver(keys: VapidKeys, device: PushTarget, payload: Uint8Array,
   }
 }
 
+/** How many devices a send reached, found gone (and deleted) or could not reach. */
+export interface DeliverySummary {
+  sent: number;
+  gone: number;
+  failed: number;
+}
+
 /**
  * Send `message` to every device. A device the push service reports gone is
  * deleted; any other failure is tried once more and, if it fails again, only
@@ -71,9 +78,10 @@ export async function sendToDevices(
   devices: readonly PushTarget[],
   message: PushMessage,
   now: Date = new Date(),
-): Promise<void> {
+): Promise<DeliverySummary> {
+  const none: DeliverySummary = { sent: 0, gone: 0, failed: 0 };
   const keys = vapidKeys(env);
-  if (!keys || devices.length === 0) return;
+  if (!keys || devices.length === 0) return none;
   try {
     const payload = new TextEncoder().encode(JSON.stringify(message));
     const attempt = async (list: readonly PushTarget[]) =>
@@ -88,7 +96,9 @@ export async function sendToDevices(
     const failed = settled.filter((r) => r.outcome === "failed").length;
     await recordDelivery(env.DB, gone, delivered, now);
     if (gone.length > 0 || failed > 0) console.log(`push: ${delivered.length} sent, ${gone.length} gone, ${failed} failed`);
+    return { sent: delivered.length, gone: gone.length, failed };
   } catch (err) {
     console.error(`push: sending stopped with ${err instanceof Error ? err.name : "an error"}`);
+    return { ...none, failed: devices.length };
   }
 }

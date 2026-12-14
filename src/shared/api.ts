@@ -381,6 +381,12 @@ export interface PushDeviceResponse {
   device: PushDeviceInfo;
 }
 
+/** POST /api/push/test: whether the push service took it; `removed` when it said the device is gone. */
+export interface PushTestResponse {
+  delivered: boolean;
+  removed: boolean;
+}
+
 export interface CapturesResponse {
   captures: Capture[];
   /** Runs that claimed or processed the listed captures */

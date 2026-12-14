@@ -27,6 +27,28 @@ export interface PushSubscriptionInput {
 
 const INFO_COLUMNS = "id, user_agent_class, created_at, last_ok_at";
 
+/**
+ * True for an address on the push services of the browser makers (Google,
+ * Mozilla, Apple, Microsoft), over https. Nothing else is ever contacted, so a
+ * registration cannot point the Worker at another server.
+ */
+export function isPushServiceUrl(endpoint: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" || url.port !== "" || url.username !== "" || url.password !== "") return false;
+  const host = url.hostname;
+  return (
+    host === "fcm.googleapis.com" ||
+    host.endsWith(".push.services.mozilla.com") ||
+    host.endsWith(".push.apple.com") ||
+    host.endsWith(".notify.windows.com")
+  );
+}
+
 /** A coarse class from the user agent; the user agent itself is never stored. */
 export function deviceClassOf(userAgent: string | undefined): PushDeviceClass {
   const ua = userAgent ?? "";

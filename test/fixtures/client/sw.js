@@ -3,9 +3,11 @@
 // repeat visit starts fast. Pages and /api are never cached: every page is
 // behind the session, and a cached page would show stale or signed-out
 // content. Offline, a navigation answers with a plain page that says so.
-// No offline sync in v1. Bump VERSION whenever the rules below change.
+// No offline sync in v1. It also shows push notifications (the payload is the
+// planner's own: title, body, tag and a same-origin path) and opens the
+// planner when one is tapped. Bump VERSION whenever the rules below change.
 
-const VERSION = "planner-v2";
+const VERSION = "planner-v3";
 const ASSET_CACHE = VERSION + "-assets";
 
 // Paths that always go straight to the network, in both directions.
@@ -70,6 +72,71 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(cacheFirst(request));
   }
   // Everything else goes straight to the network.
+});
+
+const APP_NAME = "Shared Planner";
+const GENERIC_BODY = "Something new in the planner";
+
+/** A path on this origin, or "/" for anything else: a notification never opens another site. */
+function samePath(raw) {
+  if (typeof raw !== "string") return "/";
+  try {
+    const url = new URL(raw, self.location.origin);
+    return url.origin === self.location.origin ? url.pathname + url.search + url.hash : "/";
+  } catch {
+    return "/";
+  }
+}
+
+/** The message in a push, or the generic one when the payload is missing or not what the planner sends. */
+function messageOf(event) {
+  try {
+    const data = event.data ? event.data.json() : null;
+    if (data && typeof data.title === "string" && typeof data.body === "string") {
+      return {
+        title: data.title,
+        body: data.body,
+        tag: typeof data.tag === "string" ? data.tag : "planner",
+        url: samePath(data.url),
+      };
+    }
+  } catch {
+    // Not JSON: fall through to the generic message.
+  }
+  return { title: APP_NAME, body: GENERIC_BODY, tag: "planner", url: "/" };
+}
+
+self.addEventListener("push", (event) => {
+  const message = messageOf(event);
+  event.waitUntil(
+    self.registration.showNotification(message.title, {
+      body: message.body,
+      tag: message.tag,
+      icon: "/icons/icon-192.png",
+      data: { url: message.url },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = samePath(event.notification.data && event.notification.data.url);
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+      if (open) {
+        try {
+          await open.focus();
+          await open.navigate(target);
+          return;
+        } catch {
+          // The tab could not be navigated (it is not controlled): open a new one.
+        }
+      }
+      await self.clients.openWindow(target);
+    })(),
+  );
 });
 
 /** Pages are never cached; offline, one that says so instead of an error. */

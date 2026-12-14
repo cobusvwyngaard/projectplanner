@@ -3,7 +3,7 @@
 // attribution of each write, and the concurrency of start_run.
 
 import { env } from "cloudflare:workers";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EmailParticipant } from "../../src/shared/types";
 import type { RevertResponse } from "../../src/shared/api";
 import { runScheduled } from "../../src/worker/cron";
@@ -1327,6 +1327,41 @@ describe("closeExpiredRuns, through runScheduled", () => {
       ?.n;
     expect(finished).toBe(20);
     expect(await count("runs")).toBe(21);
+  });
+
+  it("reaches a healthy run behind more than 20 runs that keep failing, and logs each failure once a day", async () => {
+    const failingStart = new Date(now.getTime() - 4 * HOUR);
+    for (let i = 0; i < 21; i++) {
+      const run = await openRun(USER_1, { startedAt: failingStart.toISOString() });
+      await claimRows([await newCapture(`Stuck ${i}`)], run, failingStart);
+    }
+    const healthyStart = new Date(now.getTime() - 3 * HOUR);
+    const healthy = await openRun(USER_1, { startedAt: healthyStart.toISOString() });
+    const healthyCapture = await newCapture("Fine");
+    await claimRows([healthyCapture], healthy, healthyStart);
+    await db
+      .prepare(
+        `CREATE TRIGGER block_release BEFORE UPDATE ON captures
+         WHEN OLD.text LIKE 'Stuck%' AND OLD.claimed_by_run_id IS NOT NULL AND NEW.claimed_by_run_id IS NULL
+         BEGIN SELECT RAISE(ABORT, 'release blocked'); END`,
+      )
+      .run();
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    try {
+      await runScheduled(env, now);
+      expect(logged).toHaveBeenCalledTimes(20);
+      const first = await db.prepare(`SELECT finished_at FROM runs WHERE id = ?`).bind(healthy).first();
+      expect(first?.finished_at).toBeNull();
+
+      await runScheduled(env, new Date(now.getTime() + 60_000));
+      const second = await db.prepare(`SELECT finished_at FROM runs WHERE id = ?`).bind(healthy).first();
+      expect(second?.finished_at).not.toBeNull();
+      // Only the run that had not failed before is logged; the other 19 failed within the day.
+      expect(logged).toHaveBeenCalledTimes(21);
+    } finally {
+      logged.mockRestore();
+    }
   });
 });
 

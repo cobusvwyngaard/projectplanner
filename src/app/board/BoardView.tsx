@@ -33,6 +33,9 @@ import { isBoolean, useIsPhone, useStoredState } from "../hooks";
 import { nearestFreeSpot, occupiedBoxes, TASK_CARD } from "../../shared/placement";
 import { boardEdges, boardNodes, mergeEdges, mergeNodes, nodeItem, type BoardNode, type LinkEdge } from "../lib/board";
 import { parseItemKey } from "../lib/items";
+import { filterTasks, type ProjectFilter } from "../lib/projects";
+import { ProjectFilterSelect, ProjectSelect } from "../projects/selects";
+import { useProjectFilter } from "../projects/useProjectFilter";
 import { openItem } from "../router";
 import { usePlanner } from "../store";
 import { NoteCard, TaskCard } from "./cards";
@@ -86,7 +89,18 @@ function Board() {
   const [addingTask, setAddingTask] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
-  const fresh = useMemo(() => boardNodes(notes.values(), tasks.values()), [notes, tasks]);
+  const [projectFilter, setProjectFilter] = useProjectFilter();
+
+  // Notes belong to no project: they stay while every project or "No project"
+  // is shown, and make way when the board is narrowed to one project.
+  const fresh = useMemo(
+    () =>
+      boardNodes(
+        projectFilter === "all" || projectFilter === "none" ? notes.values() : [],
+        filterTasks(tasks.values(), projectFilter),
+      ),
+    [notes, tasks, projectFilter],
+  );
   const [nodes, setNodes] = useState<BoardNode[]>(fresh);
   useEffect(() => setNodes((shown) => mergeNodes(shown, fresh)), [fresh]);
 
@@ -97,9 +111,9 @@ function Board() {
 
   const unplacedCount = useMemo(() => {
     let n = 0;
-    for (const t of tasks.values()) if (t.status === "open" && t.x === null) n += 1;
+    for (const t of filterTasks(tasks.values(), projectFilter)) if (t.status === "open" && t.x === null) n += 1;
     return n;
-  }, [tasks]);
+  }, [tasks, projectFilter]);
 
   // Arrow keys move selected cards without a drag. Those moves are saved once
   // the keys have rested. A drag end reports dragging: false as well, just
@@ -311,9 +325,10 @@ function Board() {
             </button>
             {addingTask ? (
               <NewTaskForm
+                filter={projectFilter}
                 onDone={() => setAddingTask(false)}
-                onCreate={async (title) => {
-                  const task = await createTask({ title, ...clearSpotInView(taskCorner, TASK_CARD) });
+                onCreate={async (title, projectId) => {
+                  const task = await createTask({ title, project_id: projectId, ...clearSpotInView(taskCorner, TASK_CARD) });
                   if (task) openItem({ type: "task", id: task.id });
                   return task !== undefined;
                 }}
@@ -329,6 +344,7 @@ function Board() {
             <button type="button" className="button" onClick={() => setShortcutsOpen(true)}>
               <KeyboardIcon /> Shortcuts
             </button>
+            <ProjectFilterSelect value={projectFilter} onChange={setProjectFilter} />
             {!trayOpen && (
               <button type="button" className="button" onClick={() => setTrayOpen(true)} aria-label={`Show the tray (${unplacedCount} tasks not on the board)`}>
                 <TrayIcon /> Tray <span className="count">{unplacedCount}</span>
@@ -342,21 +358,32 @@ function Board() {
           )}
         </ReactFlow>
       </div>
-      {trayOpen && <Tray onClose={() => setTrayOpen(false)} onPlace={(id) => void placeTask(id, clearSpotInView(taskCorner, TASK_CARD))} />}
+      {trayOpen && <Tray filter={projectFilter} onClose={() => setTrayOpen(false)} onPlace={(id) => void placeTask(id, clearSpotInView(taskCorner, TASK_CARD))} />}
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 }
 
-function NewTaskForm({ onCreate, onDone }: { onCreate: (title: string) => Promise<boolean>; onDone: () => void }) {
+function NewTaskForm({
+  onCreate,
+  onDone,
+  filter,
+}: {
+  onCreate: (title: string, projectId: string | null) => Promise<boolean>;
+  onDone: () => void;
+  filter: ProjectFilter;
+}) {
   const [title, setTitle] = useState("");
+  // The project the board is narrowed to, unless another is chosen.
+  const [chosen, setChosen] = useState<string | null | undefined>(undefined);
+  const projectId = chosen !== undefined ? chosen : filter === "all" || filter === "none" ? null : filter;
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const text = title.trim();
     if (!text || busy) return;
     setBusy(true);
-    const ok = await onCreate(text);
+    const ok = await onCreate(text, projectId);
     setBusy(false);
     // On failure the title stays so nothing typed is lost.
     if (ok) {
@@ -381,6 +408,7 @@ function NewTaskForm({ onCreate, onDone }: { onCreate: (title: string) => Promis
           }
         }}
       />
+      <ProjectSelect value={projectId} onChange={setChosen} label="Project for the new task" hideLabel />
       <button type="submit" className="button button--primary" disabled={busy || title.trim() === ""}>
         Add
       </button>

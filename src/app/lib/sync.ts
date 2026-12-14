@@ -219,6 +219,7 @@ export class PlannerStore {
       task: state.tasks,
       link: state.links,
       label: state.labels,
+      project: state.projects,
       user: state.users,
       user_email: state.emails,
     };

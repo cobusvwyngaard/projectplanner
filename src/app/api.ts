@@ -12,6 +12,7 @@ import type {
   CreateLabelRequest,
   CreateLinkRequest,
   CreateNoteRequest,
+  CreateProjectRequest,
   CreateTaskRequest,
   CreateUserEmailRequest,
   EventsResponse,
@@ -26,6 +27,7 @@ import type {
   UpdateLabelRequest,
   UpdateLinkRequest,
   UpdateNoteRequest,
+  UpdateProjectRequest,
   UpdateTaskRequest,
   UpdateCaptureRequest,
   UpdateUserRequest,
@@ -39,6 +41,7 @@ import type {
   Link,
   LocalDate,
   NoteView,
+  Project,
   SettingKey,
   SettingsMap,
   TaskView,
@@ -224,6 +227,12 @@ export const api = {
   reorderLabels: (body: ReorderLabelsRequest) => request<{ labels: Label[] }>("POST", "/api/labels/reorder", { body }),
   archiveLabel: (id: Id) => request<MutationResponse<Label>>("POST", `/api/labels/${seg(id)}/archive`),
   unarchiveLabel: (id: Id) => request<MutationResponse<Label>>("POST", `/api/labels/${seg(id)}/unarchive`),
+
+  createProject: (body: CreateProjectRequest) => request<MutationResponse<Project>>("POST", "/api/projects", { body }),
+  updateProject: (id: Id, body: UpdateProjectRequest) =>
+    request<MutationResponse<Project>>("PATCH", `/api/projects/${seg(id)}`, { body }),
+  archiveProject: (id: Id) => request<MutationResponse<Project>>("POST", `/api/projects/${seg(id)}/archive`),
+  unarchiveProject: (id: Id) => request<MutationResponse<Project>>("POST", `/api/projects/${seg(id)}/unarchive`),
 
   updateUser: (id: Id, body: UpdateUserRequest) =>
     request<MutationResponse<User>>("PATCH", `/api/users/${seg(id)}`, { body }),

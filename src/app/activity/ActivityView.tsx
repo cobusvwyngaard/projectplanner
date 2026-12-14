@@ -82,7 +82,8 @@ export function ActivityView() {
 function useDescribeContext(titles: Readonly<Record<string, string>>): DescribeContext {
   const users = usePlanner((s) => s.users);
   const labels = usePlanner((s) => s.labels);
-  return useMemo(() => ({ users, labels, titles }), [users, labels, titles]);
+  const projects = usePlanner((s) => s.projects);
+  return useMemo(() => ({ users, labels, projects, titles }), [users, labels, projects, titles]);
 }
 
 const NO_TITLES: Readonly<Record<string, string>> = {};

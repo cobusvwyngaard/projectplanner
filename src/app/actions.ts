@@ -5,13 +5,27 @@
 import type {
   CreateLabelRequest,
   CreateNoteRequest,
+  CreateProjectRequest,
   CreateTaskRequest,
   UpdateLabelRequest,
   UpdateNoteRequest,
+  UpdateProjectRequest,
   UpdateTaskRequest,
   UpdateUserRequest,
 } from "../shared/api";
-import type { Id, ItemRef, Label, Link, NoteView, SettingKey, SettingsMap, TaskView, User, UserEmail } from "../shared/types";
+import type {
+  Id,
+  ItemRef,
+  Label,
+  Link,
+  NoteView,
+  Project,
+  SettingKey,
+  SettingsMap,
+  TaskView,
+  User,
+  UserEmail,
+} from "../shared/types";
 import { api } from "./api";
 import { roundPosition } from "./lib/board";
 import { store } from "./store";
@@ -197,6 +211,27 @@ export function reorderLabels(ids: Id[], optimistic: readonly Label[]): Promise<
       store.pollNow();
       throw err;
     }
+  });
+}
+
+export function createProject(body: CreateProjectRequest): Promise<Project | undefined> {
+  return attempt(async () => {
+    const response = await api.createProject(body);
+    store.applyMutation("project", response);
+    return response.row;
+  });
+}
+
+export function updateProject(id: Id, patch: UpdateProjectRequest): Promise<Project | undefined> {
+  return attempt(() => store.change("project", id, patch, () => api.updateProject(id, patch)));
+}
+
+/** Archive or unarchive a project. Its tasks stay in it either way. */
+export function setProjectArchived(id: Id, archived: boolean): Promise<Project | undefined> {
+  return attempt(async () => {
+    const response = await (archived ? api.archiveProject(id) : api.unarchiveProject(id));
+    store.applyMutation("project", response);
+    return response.row;
   });
 }
 

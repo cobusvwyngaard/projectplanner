@@ -194,7 +194,31 @@ export type EntityType =
   | "user_email"
   | "attachment"
   | "session"
-  | "claude_connection";
+  | "claude_connection"
+  | "feedback";
+
+export type FeedbackKind = "text" | "voice";
+export type FeedbackTranscriptStatus = "none" | "pending" | "done" | "failed";
+export type FeedbackStatus = "new" | "in_repo" | "done";
+
+/** One piece of feedback on the planner (docs/testing-findings.md item 8). Not a capture. */
+export interface Feedback {
+  id: Id;
+  author_user_id: Id;
+  kind: FeedbackKind;
+  /** What was typed, or the transcript of a voice note once it is done */
+  text: string | null;
+  audio_key: string | null;
+  audio_mime: string | null;
+  audio_bytes: number | null;
+  transcript_status: FeedbackTranscriptStatus;
+  /** A route such as /board, never the contents of an item */
+  page: string;
+  status: FeedbackStatus;
+  handled_note: string | null;
+  handled_at: Timestamp | null;
+  created_at: Timestamp;
+}
 
 export type EventAction =
   | "create"

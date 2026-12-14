@@ -59,6 +59,8 @@ src/worker/
                        and history, runs, titles, field rules, placement of new notes
   captures/            upload, R2 storage, transcription, audio streaming with Range support, cron retry
   api/captures.ts       captures API routes (create/upload/transcribe/edit/ignore/retry/audio)
+  feedback/            feedback store (the only writer of `feedback`), R2 keys, transcription, feedback.md text
+  api/feedback.ts       feedback API routes (create/list/audio/status/export)
   email/               the email() handler and reading: headers and sender
                        verification, body-to-text, readEmail, attachments
   mcp/                 PlannerMcp (one Durable Object per MCP session), runs
@@ -72,7 +74,7 @@ src/app/               React SPA (Vite); index.html at the repo root
   board/ list/ panel/  the canvas, the List view and the item panel
   activity/ settings/  the Activity and Settings views
   inbox/               Inbox view (captures)
-  capture/             Capture sheet (record/upload/text), AudioPlayer
+  capture/             Capture sheet (record/upload/text), AudioPlayer, Feedback sheet
   components/          chips, badges, times, event rows and Revert
   styles.css           all app styles; board/board.css loads with the canvas
 static/                files copied as-is into the build (favicon.svg, the PWA
@@ -113,7 +115,8 @@ Rules for all code:
   session_revoke events via `eventStatement`), `auth/rate-limit.ts`
   (login_attempts), `oauth/kv.ts` (oauth_kv), run bookkeeping in `mcp/` and
   the transcription lease/attempt counters in `captures/` (columns
-  `transcribe_attempts`, `transcribe_next_at` only).
+  `transcribe_attempts`, `transcribe_next_at` only) and `feedback/store.ts`
+  (the `feedback` table, see "Feedback" below).
 - Reverts: `src/worker/mutate/revert.ts` (`revertEvent`, `revertRun`).
 
 ## Links
@@ -319,6 +322,64 @@ with no registered address in From/To/Cc is refused with a 400, and a
 redelivery of the same Message-ID leaves one card. The same spec makes a task
 from a stranger's message the way Claude would and checks that the tray puts
 it last and marks it as coming from outside (see `e2e/README.md`).
+
+## Feedback
+
+People leave feedback on the planner itself with the Feedback button (top bar;
+the header menu on a phone). It is kept apart from captures and from board
+data (docs/testing-findings.md item 8).
+
+- **Table.** `migrations/0005_feedback.sql`: `feedback` (`id`, `author_user_id`,
+  `kind` text or voice, `text`, `audio_key`, `audio_mime`, `audio_bytes`,
+  `transcript_status` `none|pending|done|failed`, the lease columns
+  `transcribe_attempts` and `transcribe_next_at`, `page`, `status`
+  `new|in_repo|done`, `handled_note`, `handled_at`, `created_at`). `text` holds
+  what was typed or, for a voice note, its transcript. `page` is a route such
+  as `/board`; the API accepts only `^/[a-z0-9-]{0,40}$`, so an item never
+  gets in.
+- **Write path.** Feedback is not an entity of `mutate()`. Like sessions, only
+  `feedback/store.ts` writes it, and each create and each status change commits
+  in one `db.batch()` with a `write_guard` row (status changes) and an `events`
+  row (`entity_type` `feedback`, action `create` or `update`). The event holds
+  only `kind`, `page` and `status`: never the text, the note, a transcript or
+  the audio. Activity reads "left feedback", "marked feedback done", "marked
+  feedback as saved in the repo" or "reopened feedback", and offers no Revert.
+  `test/unit/write-paths.test.ts` allows the `feedback` table in that one file
+  only. Transcription results and the lease counters are written without an
+  event, as they are for captures.
+- **Never elsewhere.** Feedback has no capture row, so it never reaches the
+  Inbox, the change feed's `captures`, Claude's runs or any MCP tool (still
+  exactly 13). The events themselves reach the change feed and Activity like
+  the sessions' do, without the text. The list comes from its own endpoint,
+  not from `/api/bootstrap` or `/api/changes`.
+- **Audio** is stored in R2 under `feedback/<yyyy>/<mm>/<id>.<ext>`
+  (`feedback/storage.ts`). Upload limits (50 MB, audio types, 20 000
+  characters) and Range streaming are shared with captures through
+  `api/audio.ts`. Voice is transcribed by the same `Transcriber`
+  (`MockTranscriber` in tests and local development) in
+  `feedback/transcribe.ts`, with the same 15-minute lease, five attempts and
+  backoff, and `cron.ts` retries it. Logs name only the id.
+- **API** (`api/feedback.ts`, `/api/feedback`, behind the session check and
+  same-origin gate): `POST` (form: `kind`, `page`, `text` or `file`), `GET`
+  (every person sees all feedback, with `author_initials`), `GET /:id/audio`
+  (Range, HEAD), `PATCH /:id` (`status`, optional `handled_note`; reopening
+  clears the note) and `POST /export`.
+- **Export.** `POST /api/feedback/export` returns `text/markdown` for every
+  `new` item, oldest first, one section each:
+
+  ```
+  ## FB-<id> · 14 Oct 2026 · <author initials> · <page>
+  Status: new
+  <text, or the transcript, or "(voice note, transcription pending)" / "(voice note, transcription failed)">
+  Audio: yes|no
+  ```
+
+  Sections are separated by a blank line (the date is the Johannesburg date). An empty
+  body means nothing is new. With `{"confirm": true}` the same call marks
+  exactly those items `in_repo`, one event each, in one batch. The app calls it
+  twice: first without confirm to download `feedback.md`, then, when the person
+  says "I have saved it in the repo", it checks that nothing new has arrived
+  since and calls it with confirm.
 
 ## MCP layer
 

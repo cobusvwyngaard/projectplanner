@@ -87,41 +87,6 @@ Proposed changes (owner to decide):
 - Not proposed: treating ’ as ' or "—" as "--" when comparing, which would
   change SPEC 3.1's normalisation (fixed); phrases of plain words avoid it.
 
-### 8. Feedback button: text or voice, stored for Claude Code
-
-Requested 2026-12-14. A feedback button where people record feedback on the
-app as a voice recording or as text, stored so that a Claude Code session can
-pick it up and work it in.
-
-**Owner decision (2026-12-14):** feedback is exported as a file, not read
-through a new Claude connector tool (SPEC section 5 stays as it is).
-
-Details (proposed):
-- A **Feedback** button in the top bar (and in the menu on a phone) opens a
-  sheet like the capture sheet: type text, or record or upload a voice note.
-  Voice is stored in R2 and transcribed through the existing ElevenLabs path
-  with the same retries; text is kept as typed. The sheet quietly adds the
-  page the person was on (the route and view, not item contents) and the
-  author and time.
-- Feedback is separate from captures: it never appears in the Inbox and
-  Claude's planner run never sees it. Its own table `feedback` (author,
-  kind text or voice, text, audio key, transcript status, page, status
-  `new` / `in_repo` / `done`, created and handled times).
-- Settings gets a **Feedback** section: the list, each item's text or
-  transcript and audio, and a button **Download feedback.md** that exports
-  every `new` item in the fixed format below and marks those items `in_repo`
-  once the person confirms the file was saved. A person can also mark an item
-  done again with a note.
-- Export format (one section per item, so a Claude Code session can read it
-  and tick items off): `## FB-<id> · <date> · <author initials> · <page>`,
-  a line `Status: new`, then the text or transcript, then `Audio: yes/no`.
-- The owner saves the file into the repository as
-  `docs/feedback/inbox-<date>.md`; the project manager reads it, turns each
-  item into a finding in this file (or answers it), and records the item ids
-  it handled. This procedure goes into docs/project-manager.md.
-- Privacy: logs hold ids, counts and result words only, never feedback text,
-  transcripts or file names.
-
 ### 9. Push notifications that show where new items appear
 
 Requested 2026-12-14. Every person who wants it gets a push notification
@@ -173,6 +138,11 @@ first, then hand the brief and screenshots to Claude Design, then bring its
 result back as ordinary coding prompts.
 
 ## Done
+
+### 8. Feedback button: text or voice, stored for Claude Code
+
+Done 2026-12-14 in 9355102 (schema and storage), 593c565 (API and export), 18c2a3a (button, list and export) and the docs commit that follows. A **Feedback** button in the top bar (a menu entry on a phone) opens a sheet to type, record or upload feedback; the page it was left on (a route, never an item) is kept with it. Feedback has its own table and R2 prefix, is transcribed by the same ElevenLabs path with the same retries, and never reaches the Inbox, the change feed's capture rows, Claude's runs or any MCP tool (still 13). Settings has a **Feedback** section: the list with text or transcript, audio, author, time, page and status, **Mark done** (with an optional note) and **Reopen**, and **Download feedback.md**, which exports every 
+ew item in the fixed format and, once the person says **I have saved it in the repo**, marks those items in_repo. Activity says someone left or handled feedback, never what it said. The project manager's procedure for reading the saved file (docs/feedback/inbox-<date>.md) still has to go into docs/project-manager.md; that file was not touched. Details are in docs/architecture.md and DECISIONS.md.
 
 ### 7. Projects, with tasks linked to them
 

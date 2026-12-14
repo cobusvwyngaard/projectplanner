@@ -16,6 +16,8 @@ import type {
   CreateTaskRequest,
   CreateUserEmailRequest,
   EventsResponse,
+  FeedbackListResponse,
+  FeedbackResponse,
   HistoryResponse,
   MutationResponse,
   ReorderLabelsRequest,
@@ -36,6 +38,7 @@ import type {
   ActorKind,
   Capture,
   EntityType,
+  FeedbackStatus,
   Id,
   Label,
   Link,
@@ -134,11 +137,11 @@ async function request<T>(method: Method, path: string, options: RequestOptions 
 
 const seg = encodeURIComponent;
 
-/** Upload a multipart capture with XHR so progress can be reported. */
-function uploadCapture(form: FormData, onProgress?: (progress: number) => void): Promise<MutationResponse<Capture>> {
+/** Upload a multipart form (a capture or feedback) with XHR so progress can be reported. */
+function uploadForm<T>(path: string, form: FormData, onProgress?: (progress: number) => void): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/captures");
+    xhr.open("POST", path);
     xhr.withCredentials = true;
     xhr.setRequestHeader("Accept", "application/json");
     if (xhr.upload) {
@@ -161,7 +164,7 @@ function uploadCapture(form: FormData, onProgress?: (progress: number) => void):
         return;
       }
       if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(body as MutationResponse<Capture>);
+        resolve(body as T);
         return;
       }
       if (isErrorBody(body)) {
@@ -173,6 +176,34 @@ function uploadCapture(form: FormData, onProgress?: (progress: number) => void):
     xhr.onerror = () => reject(new ApiError(0, "network_error", "Could not reach the planner. Check your connection and try again."));
     xhr.send(form);
   });
+}
+
+function uploadCapture(form: FormData, onProgress?: (progress: number) => void): Promise<MutationResponse<Capture>> {
+  return uploadForm<MutationResponse<Capture>>("/api/captures", form, onProgress);
+}
+
+/**
+ * The text of feedback.md. With `confirm` the Worker also marks the exported
+ * items as saved in the repo, so it is only sent after the file was kept.
+ */
+async function exportFeedback(confirm: boolean): Promise<string> {
+  let response: Response;
+  try {
+    response = await fetch("/api/feedback/export", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { Accept: "text/markdown", "Content-Type": "application/json" },
+      body: JSON.stringify(confirm ? { confirm: true } : {}),
+    });
+  } catch {
+    throw new ApiError(0, "network_error", "Could not reach the planner. Check your connection and try again.");
+  }
+  if (response.status === 401) {
+    window.location.assign(loginUrl(window.location));
+    throw new ApiError(401, "signed_out", "Your session has ended. Please sign in again.");
+  }
+  if (!response.ok) throw await errorFrom(response);
+  return response.text();
 }
 
 /** Filters of GET /api/events (all optional). */
@@ -271,6 +302,25 @@ export const api = {
     request<MutationResponse<Capture>>("PATCH", `/api/captures/${seg(id)}`, { body }),
   retryCapture: (id: Id) => request<{ capture: Capture }>("POST", `/api/captures/${seg(id)}/retry`),
 
+  feedback: () => request<FeedbackListResponse>("GET", "/api/feedback"),
+  updateFeedback: (id: Id, body: { status: FeedbackStatus; handled_note?: string | null }) =>
+    request<FeedbackResponse>("PATCH", `/api/feedback/${seg(id)}`, { body }),
+  exportFeedback,
+  createFeedbackText: (text: string, page: string) => {
+    const form = new FormData();
+    form.append("kind", "text");
+    form.append("text", text);
+    form.append("page", page);
+    return uploadForm<FeedbackResponse>("/api/feedback", form);
+  },
+  createFeedbackVoice: (file: File, page: string, onProgress?: (progress: number) => void) => {
+    const form = new FormData();
+    form.append("kind", "voice");
+    form.append("file", file);
+    form.append("page", page);
+    return uploadForm<FeedbackResponse>("/api/feedback", form, onProgress);
+  },
+
   createCaptureText: async (text: string, onProgress?: (progress: number) => void) => {
     const form = new FormData();
     form.append("kind", "text");
@@ -297,6 +347,11 @@ export const api = {
 /** Where a capture's audio streams from (after the session check). */
 export function captureAudioUrl(captureId: Id): string {
   return `/api/captures/${seg(captureId)}/audio`;
+}
+
+/** Where a piece of feedback's audio streams from (after the session check). */
+export function feedbackAudioUrl(feedbackId: Id): string {
+  return `/api/feedback/${seg(feedbackId)}/audio`;
 }
 
 /** Where one attachment of an email capture downloads from (after the session check). */

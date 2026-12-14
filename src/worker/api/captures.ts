@@ -9,6 +9,7 @@ import { AppError, ConflictError, NotFoundError, ValidationError } from "../lib/
 import { jsonBody } from "../lib/http";
 import { mutate } from "../mutate/index";
 import { actorOf, mutationResponse, queryParams } from "./request";
+import { MAX_FILE_BYTES, MAX_TEXT, isAllowedMime, streamStoredAudio } from "./audio";
 import { captureKey } from "../captures/storage";
 import { transcribeCapture } from "../captures/transcribe";
 import { readEmail } from "../email/read";
@@ -20,9 +21,6 @@ import type { Capture, CaptureAttachment } from "../../shared/types";
 import type { CaptureDetailResponse, CapturesResponse } from "../../shared/api";
 import type { PlannerEvent } from "../../shared/types";
 import { EVENT_COLUMNS } from "../mutate/events";
-
-const MAX_FILE_BYTES = 50 * 1024 * 1024;
-const MAX_TEXT = 20000;
 
 const updateCapture = z.strictObject({
   text: z.string().max(20000).optional(),
@@ -48,12 +46,6 @@ const ATTACHMENT_COLS = ENTITIES.attachment.columns
 
 async function loadCapture(db: D1Database, id: string): Promise<Capture | null> {
   return db.prepare(`SELECT ${CAPTURE_COLS} FROM captures WHERE id = ?`).bind(id).first<Capture>();
-}
-
-function isAllowedMime(mime: string): boolean {
-  const base = mime.split(";")[0]?.trim().toLowerCase() ?? "";
-  if (base.startsWith("audio/")) return true;
-  return base === "video/webm" || base === "video/mp4";
 }
 
 function parseDuration(value: string | File | null): number | null {
@@ -348,85 +340,5 @@ async function streamAudio(c: Context<AppBindings>, headOnly: boolean): Promise<
   if (!capture || !capture.r2_key || (capture.kind !== "voice" && capture.kind !== "file")) {
     throw new NotFoundError("No audio for this capture.");
   }
-  const key = capture.r2_key;
-  const headObj = await c.env.AUDIO.head(key);
-  if (!headObj) throw new NotFoundError("No audio for this capture.");
-  const size = headObj.size;
-  const mime = capture.mime ?? headObj.httpMetadata?.contentType ?? "application/octet-stream";
-  const etag = headObj.httpEtag ?? '"' + headObj.etag + '"';
-
-  const headers = new Headers();
-  headers.set("Content-Type", mime);
-  headers.set("Accept-Ranges", "bytes");
-  headers.set("ETag", etag);
-  headers.set("Content-Disposition", "inline");
-  headers.set("Cache-Control", "private, max-age=3600");
-
-  async function fullFile(): Promise<Response> {
-    const obj = await c.env.AUDIO.get(key);
-    if (!obj) throw new NotFoundError("No audio for this capture.");
-    const h = new Headers(headers);
-    h.set("Content-Length", String(size));
-    return new Response(obj.body, { status: 200, headers: h });
-  }
-
-  if (headOnly) {
-    headers.set("Content-Length", String(size));
-    return new Response(null, { status: 200, headers });
-  }
-
-  const rangeHeader = c.req.header("range");
-  if (!rangeHeader) return fullFile();
-
-  const trimmed = rangeHeader.trim();
-  if (!trimmed.toLowerCase().startsWith("bytes=")) return fullFile();
-  const spec = trimmed.slice(6).trim();
-  if (spec.includes(",")) return fullFile();
-  const m = /^(\d*)-(\d*)$/.exec(spec);
-  if (!m) return fullFile();
-  const aStr = m[1] ?? "";
-  const bStr = m[2] ?? "";
-  if (aStr === "" && bStr === "") return fullFile();
-
-  let start: number;
-  let end: number;
-  if (aStr === "") {
-    const n = Number(bStr);
-    if (!Number.isFinite(n) || n <= 0) {
-      headers.set("Content-Range", "bytes */" + size);
-      return new Response(null, { status: 416, headers });
-    }
-    start = Math.max(0, size - n);
-    end = size - 1;
-  } else {
-    start = Number(aStr);
-    end = bStr === "" ? size - 1 : Number(bStr);
-    if (!Number.isFinite(start) || !Number.isFinite(end)) return fullFile();
-    if (start < 0 || start >= size) {
-      headers.set("Content-Range", "bytes */" + size);
-      return new Response(null, { status: 416, headers });
-    }
-    if (end >= size) end = size - 1;
-    if (start > end) {
-      headers.set("Content-Range", "bytes */" + size);
-      return new Response(null, { status: 416, headers });
-    }
-  }
-  if (start < 0 || start >= size) {
-    headers.set("Content-Range", "bytes */" + size);
-    return new Response(null, { status: 416, headers });
-  }
-  if (end >= size) end = size - 1;
-  if (start > end) {
-    headers.set("Content-Range", "bytes */" + size);
-    return new Response(null, { status: 416, headers });
-  }
-
-  const length = end - start + 1;
-  const obj = await c.env.AUDIO.get(key, { range: { offset: start, length } });
-  if (!obj) throw new NotFoundError("No audio for this capture.");
-  const h = new Headers(headers);
-  h.set("Content-Range", "bytes " + start + "-" + end + "/" + size);
-  h.set("Content-Length", String(length));
-  return new Response(obj.body, { status: 206, headers: h });
+  return streamStoredAudio(c, headOnly, capture.r2_key, capture.mime, "No audio for this capture.");
 }

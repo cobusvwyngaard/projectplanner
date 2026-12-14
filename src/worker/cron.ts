@@ -2,6 +2,7 @@
 
 import { purgeExpired } from "./oauth/kv";
 import { transcribeCapture } from "./captures/transcribe";
+import { transcribeFeedback } from "./feedback/transcribe";
 import { readEmail } from "./email/read";
 import { closeExpiredRuns } from "./mcp/runs";
 import type { AppEnv } from "./env";
@@ -13,7 +14,24 @@ export async function runScheduled(
 ): Promise<void> {
   await purgeExpired(env.DB);
   await retryTranscriptions(env, now);
+  await retryFeedbackTranscriptions(env, now);
   await closeExpiredRuns(env, now);
+}
+
+/** Voice feedback is transcribed again with the same lease and limits as captures. */
+async function retryFeedbackTranscriptions(env: Pick<AppEnv, "DB" | "AUDIO" | "ELEVENLABS_API_KEY" | "TRANSCRIBER">, now: Date): Promise<void> {
+  const { results } = await env.DB
+    .prepare(
+      `SELECT id FROM feedback
+       WHERE transcript_status IN ('pending','failed')
+         AND transcribe_attempts < 5
+         AND (transcribe_next_at IS NULL OR transcribe_next_at <= ?)
+       ORDER BY created_at ASC, id ASC
+       LIMIT 5`,
+    )
+    .bind(now.toISOString())
+    .all<{ id: string }>();
+  for (const r of results) await transcribeFeedback(env, r.id, now);
 }
 
 async function retryTranscriptions(env: Pick<AppEnv, "DB" | "AUDIO" | "ELEVENLABS_API_KEY" | "TRANSCRIBER">, now: Date): Promise<void> {

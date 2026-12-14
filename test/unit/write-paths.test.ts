@@ -12,7 +12,7 @@ const SOURCE = join(ROOT, "src");
 /** Tables that only mutate (and the event helper) may write. */
 const PROTECTED = [
   "notes", "tasks", "links", "labels", "projects", "users", "settings", "events", "captures",
-  "user_emails", "capture_attachments",
+  "user_emails", "capture_attachments", "feedback",
 ];
 
 /** Files allowed to write a protected table, and which tables. */
@@ -22,6 +22,8 @@ const ALLOWED: Record<string, string[]> = {
     "user_emails", "capture_attachments",
   ],
   "src/worker/mutate/events.ts": ["events"],
+  // Feedback is not board data: its own store writes it, with an event per create and status change.
+  "src/worker/feedback/store.ts": ["feedback"],
 };
 
 /**

@@ -639,3 +639,38 @@ at the bottom of each section.
 - **`htmlToText` lives in `src/worker/email/body.ts`**, free of Worker
   bindings, so it is unit-testable; the email tests are in `test/worker/`
   because `tsconfig.node.json` does not include files under `src/worker`.
+
+## Feedback
+
+- **Separate from captures.** Feedback is about the planner, not about the
+  household's plans. If it were a capture it would sit in the Inbox for Claude's
+  planner run to turn into tasks and notes, and the Inbox, the capture rows of
+  the change feed and `mutate()`'s capture entity would all need a second
+  meaning. It has its own table, R2 prefix and list in Settings, so none of
+  those can ever show it, and Claude never sees it.
+- **Not an entity mutation.** `mutate()` is the write path for board data.
+  Feedback is neither board data nor something Claude may write, so, like
+  sessions, its one store (`feedback/store.ts`) commits each create and status
+  change in one batch with an event. The guard test lists that file for the
+  `feedback` table and no other. The events carry no text, so Activity can say
+  "left feedback" and "marked feedback done" without repeating what was said.
+  A revert is not offered: feedback is not undone, it is reopened.
+- **An exported file, not an MCP tool.** The owner decided (2026-12-14) that
+  feedback leaves the planner as a file saved in the repository. A connector
+  tool would have given the 13-tool list a fourteenth, let any Claude
+  conversation read what people said about the app, and tied a development
+  workflow to the household planner's connector. A file keeps the tool list and
+  SPEC section 5 as they are, lets the owner read it before it is committed,
+  and gives the project manager a record in the repository.
+- **`new` is exported, `in_repo` is confirmed.** Downloading changes nothing; the
+  items become `in_repo` only when the person says the file is saved
+  (`POST /api/feedback/export` with `confirm: true`). A download that was lost
+  therefore never loses feedback. Before confirming, the app asks for the
+  export again and refuses to confirm if something new arrived meanwhile, so
+  nothing is marked that is not in the saved file.
+- **The page is a route, validated by the Worker.** `page` accepts one path
+  segment of lower-case letters, digits and hyphens, so a query string such as
+  `?item=task:...` cannot be stored and an export never contains item contents.
+- **Shared audio code.** The size and type limits and the Range streaming moved
+  from `api/captures.ts` to `api/audio.ts` so feedback uses the same code
+  rather than a copy; captures behave as before.

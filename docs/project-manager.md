@@ -203,9 +203,7 @@ Run in this order; each OpenCode prompt starts from the latest `main`.
 4. **Prompt D: final clean-up.** Below.
 5. Done 2026-12-14: Prompts E (projects, merged in 54c0440), F (feedback, f2c2bb1) and G (push, 70525a0). The agents were run from this Claude Code session through `claude -p` in separate worktrees, and each branch was reviewed and its four checks rerun before merging. Still to do by the owner after G is live: set `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY` (SETUP.md), then switch notifications on per device.
 6. **Prompt H: "What's new" window** (findings item 11, release notes for the app), requested 2026-12-14; run after Prompt D, because both use the e2e server's port.
-7. **The design pass (findings item 10):** once E to G are merged and live,
-   the owner gives docs/design-brief.md and screenshots to Claude Design; its
-   result comes back as coding prompts, one screen at a time.
+7. **The design pass (findings item 10):** Claude Design's result is in `docs/design/` (screens, reference HTML, tokens, icons, notes) with the coding prompt `docs/PROMPT.md`, which the project manager updated on 2026-12-14 with everything built since the design was drawn (dependencies, projects, feedback, notifications, names from the users list, the phone bar). Run it in the four parts it names, each as its own OpenCode-style task with the RULES block, one part per new chat, after Prompt H is merged so the What's new dialog is included; review each part with screenshots against `docs/design/screens/`. The original export copy `docs/design/PROMPT.md` is not maintained.
 8. **The project manager writes HANDOFF.md and FEATURES.md** (not
    OpenCode): HANDOFF.md says what was built, what is verified live and what
    is not (claude.ai menu names, iPhone home-screen sign-in, CPU limits on

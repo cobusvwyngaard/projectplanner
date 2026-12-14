@@ -87,6 +87,119 @@ Proposed changes (owner to decide):
 - Not proposed: treating ’ as ' or "—" as "--" when comparing, which would
   change SPEC 3.1's normalisation (fixed); phrases of plain words avoid it.
 
+### 7. Projects, with tasks linked to them
+
+Requested 2026-12-14. The owner wants to create projects and link specific
+tasks to specific projects.
+
+**Owner decision (2026-12-14):** a project is a label-like grouping, not a
+separate board. A task belongs to at most one project. Notes are not part of
+this (tasks only, as asked).
+
+Details (proposed):
+- A project has a name, a colour, an optional short description, an optional
+  due date and can be archived. People create and edit projects in a new
+  **Projects** page (top navigation). Claude cannot create, rename or archive
+  projects (as with labels); it can read them and set a task's project.
+- A task has an optional project, chosen in the task panel, on the card
+  (a small coloured chip with the project name) and when a task is created.
+  Removing a project from a task, or archiving the project, never deletes
+  tasks.
+- The Projects page lists each project with its open and done task counts,
+  the next due date and its tasks; selecting a task opens the usual panel.
+- The board and the List view can filter by project ("All projects", one
+  project, "No project"); the List view can also group by project.
+- Every write goes through mutate, with events, history and revert like
+  everything else (a new entity `project`; `tasks.project_id`).
+- Claude: `get_overview` returns the projects, `get_board` returns each
+  task's project and can filter by it, `create_task` and `update_task` take a
+  `project_id`. The tool list stays at 13 tools.
+- Asked about but left out for now: projects on notes, several projects per
+  task, a separate board per project (close to Phase 6, SPEC section 12).
+
+### 8. Feedback button: text or voice, stored for Claude Code
+
+Requested 2026-12-14. A feedback button where people record feedback on the
+app as a voice recording or as text, stored so that a Claude Code session can
+pick it up and work it in.
+
+**Owner decision (2026-12-14):** feedback is exported as a file, not read
+through a new Claude connector tool (SPEC section 5 stays as it is).
+
+Details (proposed):
+- A **Feedback** button in the top bar (and in the menu on a phone) opens a
+  sheet like the capture sheet: type text, or record or upload a voice note.
+  Voice is stored in R2 and transcribed through the existing ElevenLabs path
+  with the same retries; text is kept as typed. The sheet quietly adds the
+  page the person was on (the route and view, not item contents) and the
+  author and time.
+- Feedback is separate from captures: it never appears in the Inbox and
+  Claude's planner run never sees it. Its own table `feedback` (author,
+  kind text or voice, text, audio key, transcript status, page, status
+  `new` / `in_repo` / `done`, created and handled times).
+- Settings gets a **Feedback** section: the list, each item's text or
+  transcript and audio, and a button **Download feedback.md** that exports
+  every `new` item in the fixed format below and marks those items `in_repo`
+  once the person confirms the file was saved. A person can also mark an item
+  done again with a note.
+- Export format (one section per item, so a Claude Code session can read it
+  and tick items off): `## FB-<id> · <date> · <author initials> · <page>`,
+  a line `Status: new`, then the text or transcript, then `Audio: yes/no`.
+- The owner saves the file into the repository as
+  `docs/feedback/inbox-<date>.md`; the project manager reads it, turns each
+  item into a finding in this file (or answers it), and records the item ids
+  it handled. This procedure goes into docs/project-manager.md.
+- Privacy: logs hold ids, counts and result words only, never feedback text,
+  transcripts or file names.
+
+### 9. Push notifications that show where new items appear
+
+Requested 2026-12-14. Every person who wants it gets a push notification
+when something new appears, saying what and where.
+
+**Owner decision (2026-12-14):** everyone who has switched notifications on
+receives them, except the person who made the change. Off by default and
+switched on per device in Settings.
+
+Details (proposed):
+- Triggers: a new task, note, project or capture (voice, text, upload or
+  email) made by another person, by Claude, or arriving by email. Not edits,
+  moves or ticking tasks off. One mutation batch gives one notification: a
+  Claude run that adds twelve items says "Claude added 12 items", not twelve
+  alerts (the notification `tag` replaces an unread one from the same source).
+- Text: "Person 2 added a task: Book plumber" (title shortened to about 80
+  characters; email captures say "New email in the Inbox", with no subject or
+  sender). Tapping it opens the planner at that item, or at the Inbox for a
+  capture ("where new items appear").
+- Settings → Notifications: a switch per device (browser permission asked
+  only when the person switches it on), a "Send a test" button, and the list
+  of this person's devices with a way to remove one. A device that the push
+  service reports gone (404 or 410) is removed automatically.
+- iPhone and iPad only deliver web push to the planner installed on the home
+  screen (iOS 16.4 or later); say so in Settings.
+- How: the standard Web Push protocol with VAPID, written with the Workers'
+  built-in WebCrypto (no new npm dependency). Two new things the owner
+  provides in Cloudflare, never in the code: `VAPID_PRIVATE_KEY` (secret) and
+  `VAPID_PUBLIC_KEY` (variable); SETUP.md gets a step that says how to make
+  the pair. The service worker (static/sw.js) gets `push` and
+  `notificationclick` handlers.
+- Delivery goes through each browser maker's own push service (Google,
+  Mozilla, Apple). That is free and unavoidable for web push, but it is an
+  outside service: **the owner must accept this once** (the rule "no new
+  external services" is otherwise firm). Payloads are encrypted for the
+  device; logs never hold endpoints, keys or titles.
+- Free plan: at most a handful of devices, sent from the same request after
+  the mutation commits (a failed push never fails the write); a cap on
+  devices per person (for example 5) keeps the subrequest count safe.
+
+### 10. A calmer, more pleasing look (Claude Design)
+
+Requested 2026-12-14. The owner wants Claude Design to redesign the planner
+into something more pleasing. The brief for it is `docs/design-brief.md`. The
+redesign is a separate step from the features above: build the features
+first, then hand the brief and screenshots to Claude Design, then bring its
+result back as ordinary coding prompts.
+
 ## Done
 
 ### 2. Links between tasks must show which task depends on which

@@ -201,7 +201,16 @@ Run in this order; each OpenCode prompt starts from the latest `main`.
    kept only as a record.
 3. Done: task dependencies, app. The 23 Oct branch `opencode/dependencies-app` was reviewed and merged instead of running Prompt C; the review fixed a lost optimistic update on ticking tasks and unlinking (it broke an e2e test) and merged two identical actions. Prompt C below is kept only as a record.
 4. **Prompt D: final clean-up.** Below.
-5. **The project manager writes HANDOFF.md and FEATURES.md** (not
+5. **Prompt E: projects** (findings item 7), then **Prompt F: feedback
+   button** (item 8), then **Prompt G: push notifications** (item 9). Run in
+   this order: each adds a migration, so the numbers follow one another, and
+   push (G) notifies about projects (E). Before G the owner must accept that
+   web push goes through the browser makers' push services, and after it set
+   the two VAPID values in Cloudflare (SETUP.md says how).
+6. **The design pass (findings item 10):** once E to G are merged and live,
+   the owner gives docs/design-brief.md and screenshots to Claude Design; its
+   result comes back as coding prompts, one screen at a time.
+7. **The project manager writes HANDOFF.md and FEATURES.md** (not
    OpenCode): HANDOFF.md says what was built, what is verified live and what
    is not (claude.ai menu names, iPhone home-screen sign-in, CPU limits on
    the free plan, the email authserv-id), known limits (Claude sees the first
@@ -210,9 +219,9 @@ Run in this order; each OpenCode prompt starts from the latest `main`.
    assignment guardrail is not a complete barrier), how to operate it, and
    what Phase 6 involves. FEATURES.md says honestly that no optional extras
    beyond the SPEC were built and lists candidates.
-6. Later, and only after the owner has used it in practice: Phase 6 (several
+8. Later, and only after the owner has used it in practice: Phase 6 (several
    planners, admin-managed people; SPEC section 12).
-7. Later (future development, owner request 2026-10-23): usage records
+9. Later (future development, owner request 2026-10-23): usage records
    Claude Code can analyse for development suggestions (findings item 5).
    Settle the owner decisions listed there before writing a prompt; once
    built, use the summary to suggest the candidates in FEATURES.md.
@@ -373,6 +382,144 @@ CHECKS after item 4: npx tsc -b, npx vitest run (no fewer tests than on main), n
 
 REPORT: branch, SHA, git log --oneline origin/main..HEAD, git diff --stat origin/main, and the LAST 5 LINES of each check's actual output, pasted as they appeared. Do not summarise the check results in your own words.
 ````
+
+### Prompt E: projects (findings item 7)
+
+````
+You are working on the Shared Planner (repo cobusvwyngaard/projectplanner): a Cloudflare Worker (Hono, D1, R2) with a React app. SPEC.md is the source of truth; docs/architecture.md and DECISIONS.md explain the code; docs/testing-findings.md item 7 describes this task and the owner's decisions. Task: projects, with tasks linked to projects. Owner decisions: a project is a label-like grouping; a task belongs to at most one project; notes are not included.
+
+RULES
+- Shell: Windows PowerShell. At the start of every shell call run: $env:PATH = "$env:LOCALAPPDATA\Programs\Git\cmd;$env:LOCALAPPDATA\Programs\nodejs;$env:PATH". Use ; not &&.
+- First: git fetch origin; git checkout -b opencode/projects origin/main. Work only on that branch. Never commit or push to main. Never use git reset --hard, push --force or rebase. If git refuses something, or a command fails twice, stop and report.
+- Never deploy, never set secrets, never print or commit secrets (do not print .dev.vars).
+- Every write goes through mutate()/mutateMany() (or, for feedback and push devices, the pattern docs/architecture.md describes for captures). Do not weaken SPEC sections 1, 3, 4.1 or 5. The MCP tool list stays exactly the same 13 tools.
+- TypeScript strict: no `any`, no inline import("...") types, no casts to silence errors, no dead code, no TODOs, no new npm dependencies. No external resources (CDNs, fonts); no inline scripts.
+- Edit files with your editor tools; do not write or commit helper scripts. Change ONLY what this task asks for.
+- Never assume exactly two users. Tests use made-up example.com/example.org addresses only. UI text, comments and docs in South African English. Logs never contain phrases, tokens, email addresses, subjects, bodies, titles, feedback text, file names or push endpoints.
+- Commit and push after each PART (git push -u origin opencode/projects).
+
+PART A: schema and mutate
+1. Next free migration number: table projects (id, name, colour_hex, description NULL, due_date NULL, sort_order, archived_at NULL, created_at) following the labels table's conventions (ids, colour validation, sort order), and tasks.project_id TEXT NULL REFERENCES projects(id). Existing tasks keep NULL.
+2. src/worker/mutate: a new entity `project` (create, update, archive, unarchive) with events, history and revert exactly like labels. Humans write it; Claude cannot create, update or archive projects (add it to the list of what Claude cannot change, with a test). `tasks.project_id` is writable for humans and Claude; an archived or unknown project is refused with ValidationError; archiving a project leaves its tasks (they keep the project_id and show it as archived).
+3. Worker tests: migration keeps rows; project create/update/archive/revert; task set/clear project; Claude cannot write a project; refusal of an unknown or archived project; every table write still goes through mutate (the existing guard test).
+   Commit "Projects: schema and mutate".
+
+PART B: API and Claude
+4. /api/projects (list, create, update, archive) like /api/labels; tasks accept `project_id` on create and update; the bootstrap and change feed carry projects (src/shared/api.ts types). Same-origin and session rules unchanged.
+5. MCP: get_overview returns the projects (id, name, colour, counts of open and done tasks); get_board returns each task's project_id and accepts a `project` filter; create_task and update_task take `project_id`. No new tool. Update the tool descriptions (use a project only when a capture clearly names it). Tests in test/worker/mcp-tools.test.ts and one case in test/worker/mcp-e2e.test.ts.
+   Commit "Projects: API and Claude".
+
+PART C: app
+6. A Projects page in the top navigation (src/app/projects/): create, rename, recolour, set a due date, archive; each project shows open and done counts, the next due date and its open tasks; selecting a task opens the usual panel.
+7. Task panel: a Project selector (with "No project"); the create-task form too. Cards and the List view show a small chip with the project's colour and name; the List view can group by project. The board and the List view get a filter: All projects / one project / No project (kept in the URL like the other filters).
+8. Playwright: create a project; create a task in it; change and clear a task's project; the filter on the board and List; archiving a project keeps its tasks; both light and dark (screenshots into a scratch folder, not committed).
+   Commit "Projects: pages, panel and filters".
+
+PART D: docs
+9. SPEC.md gets a short section for projects (additive, outside sections 1, 3, 4.1 and 5); docs/architecture.md (schema, API, MCP, front end); DECISIONS.md (why a grouping and not a board, one project per task); docs/testing-findings.md (move item 7 to Done with the SHAs).
+   Commit "Docs: projects".
+
+CHECKS after the last PART: npx tsc -b, npx vitest run (no fewer tests than on main), npm run build, npx playwright test (no fewer than on main). All must pass.
+
+REPORT: branch, SHA, git log --oneline origin/main..HEAD, git diff --stat origin/main, and the LAST 5 LINES of each check's actual output, pasted as they appeared. Do not summarise the check results in your own words.
+````
+
+### Prompt F: feedback button (findings item 8)
+
+````
+You are working on the Shared Planner (repo cobusvwyngaard/projectplanner): a Cloudflare Worker (Hono, D1, R2) with a React app. SPEC.md is the source of truth; docs/architecture.md and DECISIONS.md explain the code; docs/testing-findings.md item 8 describes this task and the owner's decisions. Task: a Feedback button where people leave feedback as text or a voice recording, stored so that a Claude Code session can pick it up. Owner decision: feedback leaves the planner as an exported feedback.md file; there is no new MCP tool.
+
+RULES
+- Shell: Windows PowerShell. At the start of every shell call run: $env:PATH = "$env:LOCALAPPDATA\Programs\Git\cmd;$env:LOCALAPPDATA\Programs\nodejs;$env:PATH". Use ; not &&.
+- First: git fetch origin; git checkout -b opencode/feedback origin/main. Work only on that branch. Never commit or push to main. Never use git reset --hard, push --force or rebase. If git refuses something, or a command fails twice, stop and report.
+- Never deploy, never set secrets, never print or commit secrets (do not print .dev.vars).
+- Every write goes through mutate()/mutateMany() (or, for feedback and push devices, the pattern docs/architecture.md describes for captures). Do not weaken SPEC sections 1, 3, 4.1 or 5. The MCP tool list stays exactly the same 13 tools.
+- TypeScript strict: no `any`, no inline import("...") types, no casts to silence errors, no dead code, no TODOs, no new npm dependencies. No external resources (CDNs, fonts); no inline scripts.
+- Edit files with your editor tools; do not write or commit helper scripts. Change ONLY what this task asks for.
+- Never assume exactly two users. Tests use made-up example.com/example.org addresses only. UI text, comments and docs in South African English. Logs never contain phrases, tokens, email addresses, subjects, bodies, titles, feedback text, file names or push endpoints.
+- Commit and push after each PART (git push -u origin opencode/feedback).
+
+PART A: schema and storage
+1. Next free migration number: table feedback (id, author_user_id, kind 'text' or 'voice', text NULL, audio_key NULL, audio_mime NULL, audio_bytes NULL, transcript_status 'none'|'pending'|'done'|'failed', page TEXT (a route such as /board or /list, never item contents), status 'new'|'in_repo'|'done', handled_note NULL, handled_at NULL, created_at, plus the transcription lease/attempt columns the captures use). Follow how src/worker/captures/ stores audio in R2 (own key prefix feedback/), transcribes with ElevenLabs through the same transcriber interface (mock in tests) and retries from the cron. Feedback never appears in captures, the Inbox, the change feed's capture rows or any MCP tool.
+2. Feedback writes are not entity mutations: follow the captures pattern and its tests, and write one event per create and per status change so Activity shows "left feedback" / "marked feedback done" without the feedback text. Check how docs/architecture.md and the guard test treat captures and do the same.
+   Commit "Feedback: schema and storage".
+
+PART B: API
+3. /api/feedback: POST text or voice (reuse the capture upload size and type limits), GET list (any signed-in person sees all feedback, the author's initials included), GET one audio file with Range support like captures, PATCH status and handled_note, POST /api/feedback/export which returns text/markdown of every `new` item in this exact format (one section per item, items oldest first):
+   ## FB-<id> · <14 Oct 2026> · <author initials> · <page>
+   Status: new
+   <text, or the transcript; "(voice note, transcription pending)" or "(voice note, transcription failed)" when there is none>
+   Audio: yes|no
+   and, only when the request body says confirm: true, marks those items `in_repo`. Same-origin and session rules unchanged. Worker tests, including the export format byte for byte, ordering, and that confirm marks exactly the exported items.
+   Commit "Feedback: API and export".
+
+PART C: app
+4. A Feedback button in the top bar (a menu entry on a phone) opening a sheet in the style of the capture sheet (src/app/capture/): a text box, Record and Upload, Send. It records the current route as the page. After sending: a confirmation toast; nothing else changes.
+5. Settings gets a Feedback section: the list (text or transcript, audio player, author, time, page, status), Mark done (with an optional note) and Reopen, and "Download feedback.md" which calls export, downloads the file, then offers "I have saved it in the repo" which calls export again with confirm: true.
+6. Playwright: send a text feedback; send a voice feedback with the mock transcriber (see how the capture e2e does it); the list shows both; export downloads a file in the format above; confirming marks them in_repo.
+   Commit "Feedback: button, list and export".
+
+PART D: docs
+7. docs/architecture.md and DECISIONS.md (why separate from captures, why an exported file and not an MCP tool); docs/testing-findings.md (move item 8 to Done with the SHAs); SETUP.md one short paragraph on downloading the feedback file and saving it as docs/feedback/inbox-<date>.md. Do NOT edit docs/project-manager.md.
+   Commit "Docs: feedback".
+
+CHECKS after the last PART: npx tsc -b, npx vitest run (no fewer tests than on main), npm run build, npx playwright test (no fewer than on main). All must pass.
+
+REPORT: branch, SHA, git log --oneline origin/main..HEAD, git diff --stat origin/main, and the LAST 5 LINES of each check's actual output, pasted as they appeared. Do not summarise the check results in your own words.
+````
+
+### Prompt G: push notifications (findings item 9)
+
+````
+You are working on the Shared Planner (repo cobusvwyngaard/projectplanner): a Cloudflare Worker (Hono, D1, R2) with a React app. SPEC.md is the source of truth; docs/architecture.md and DECISIONS.md explain the code; docs/testing-findings.md item 9 describes this task and the owner's decisions. Task: push notifications when new items appear. Owner decisions: everyone who has switched notifications on gets them except the person who made the change; off by default, switched on per device in Settings; free plan only. The owner has to accept that delivery uses the browser makers' push services.
+
+RULES
+- Shell: Windows PowerShell. At the start of every shell call run: $env:PATH = "$env:LOCALAPPDATA\Programs\Git\cmd;$env:LOCALAPPDATA\Programs\nodejs;$env:PATH". Use ; not &&.
+- First: git fetch origin; git checkout -b opencode/push origin/main. Work only on that branch. Never commit or push to main. Never use git reset --hard, push --force or rebase. If git refuses something, or a command fails twice, stop and report.
+- Never deploy, never set secrets, never print or commit secrets (do not print .dev.vars).
+- Every write goes through mutate()/mutateMany() (or, for feedback and push devices, the pattern docs/architecture.md describes for captures). Do not weaken SPEC sections 1, 3, 4.1 or 5. The MCP tool list stays exactly the same 13 tools.
+- TypeScript strict: no `any`, no inline import("...") types, no casts to silence errors, no dead code, no TODOs, no new npm dependencies. No external resources (CDNs, fonts); no inline scripts.
+- Edit files with your editor tools; do not write or commit helper scripts. Change ONLY what this task asks for.
+- Never assume exactly two users. Tests use made-up example.com/example.org addresses only. UI text, comments and docs in South African English. Logs never contain phrases, tokens, email addresses, subjects, bodies, titles, feedback text, file names or push endpoints.
+- Commit and push after each PART (git push -u origin opencode/push).
+
+PART A: schema and the push sender
+1. Next free migration number: table push_devices (id, user_id, endpoint UNIQUE, p256dh, auth, user_agent_class 'ios'|'android'|'desktop'|'other' (a coarse word, never the raw user agent), created_at, last_ok_at NULL). At most 5 devices per user (the oldest is replaced). Device rows are written outside the entity mutations like sessions; the endpoint, p256dh and auth values are never logged or returned by any API except to register them.
+2. src/worker/push/: Web Push with VAPID using only the Workers WebCrypto (no npm dependency): the VAPID JWT (ES256), and the aes128gcm content encryption of RFC 8291 / RFC 8188; unit tests against the RFC 8291 test vector for the encryption, and for the JWT's structure and claims. Env: VAPID_PRIVATE_KEY (secret) and VAPID_PUBLIC_KEY (variable) added to src/worker/env.ts, worker-configuration.d.ts and .dev.vars.example (obvious placeholders only; tests generate their own keys with WebCrypto). When the keys are missing, push is silently off and the settings API says so.
+   Commit "Push: devices and sender".
+
+PART B: when to send
+3. After a mutation batch commits (not inside it; use ctx.waitUntil so a failed push never fails or delays the write), if the batch created tasks, notes or projects, or an email/voice/text capture arrived, send one notification per recipient device. Recipients: every device of every user except the actor (a human user, Claude acting for a user counts as that user's connection: tell the other people, and tell the user too, because they did not make the change themselves). Edits, moves, ticking off and archiving send nothing.
+4. Text (South African English, titles cut at about 80 characters): "Person 2 added a task: Book plumber"; several items from one batch: "Claude added 12 items"; capture: "New voice note in the Inbox" / "New email in the Inbox" with no subject or sender. Payload: title, body, a `tag` (per actor and kind, so an unread one is replaced), and the URL to open (/board?item=task:<id>, or /inbox for captures). Never include anything else.
+5. A 404 or 410 from the push service deletes the device; any other failure is logged as a count only and retried at most once. A cap of devices per batch keeps the subrequest count inside the free plan's limit.
+6. Worker tests with a mock push service: recipients exclude the actor; Claude's batch gives one notification; edits send nothing; a gone device is deleted; a missing key sends nothing; the payload has no email addresses.
+   Commit "Push: when and what to send".
+
+PART C: app
+7. static/sw.js: `push` (show the notification from the payload; if the payload is malformed show a generic "Something new in the planner") and `notificationclick` (focus an open planner tab and navigate it to the URL, else open it; same-origin URLs only). Bump the service worker VERSION. Keep test/fixtures/client in step.
+8. API: GET /api/push (is it on at the server, this person's devices), POST /api/push/devices (register a subscription), DELETE /api/push/devices/:id, POST /api/push/test (one test notification to this device). Settings → Notifications: a switch per device that asks the browser for permission only when switched on, "Send a test", this person's device list with Remove, and a line saying that on iPhone and iPad notifications only arrive in the planner added to the Home Screen (iOS 16.4 or later), and a line saying when the server has no keys.
+9. Playwright (permission granted through the context, a stub PushManager as the existing service-worker e2e tests do): the switch registers a device, the list shows it, Remove deletes it. The notification display itself is covered by a unit test of the service worker handlers.
+   Commit "Push: service worker and settings".
+
+PART D: docs
+10. SETUP.md: a step for the owner to make the key pair and set `VAPID_PRIVATE_KEY` (secret) and `VAPID_PUBLIC_KEY` (variable) in Cloudflare, with a one-line command that uses only Node's built-in crypto and prints the pair (so the owner runs it, not you); say plainly that delivery goes through the browser makers' push services. DECISIONS.md: why Web Push with WebCrypto and no dependency, why one notification per batch, why the actor is excluded. docs/architecture.md: the push module and tables. docs/testing-findings.md: move item 9 to Done with the SHAs.
+   Commit "Docs: push notifications".
+
+CHECKS after the last PART: npx tsc -b, npx vitest run (no fewer tests than on main), npm run build, npx playwright test (no fewer than on main). All must pass.
+
+REPORT: branch, SHA, git log --oneline origin/main..HEAD, git diff --stat origin/main, and the LAST 5 LINES of each check's actual output, pasted as they appeared. Do not summarise the check results in your own words.
+````
+
+### Picking up feedback (findings item 8, once built)
+
+The owner downloads feedback.md from Settings → Feedback, saves it as
+`docs/feedback/inbox-<date>.md` in the repository and confirms in the app.
+The project manager then: reads the file; turns each `FB-<id>` into a finding
+in docs/testing-findings.md (or answers it), naming the ids; marks the items
+done in the app through the owner, or lists the ids for the owner to do so;
+and deletes the inbox file once every item is handled. Feedback text is
+private to the two people: do not paste it into commit messages or prompts
+beyond what a finding needs.
 
 ## 8. The scheduled inbox run's prompt
 

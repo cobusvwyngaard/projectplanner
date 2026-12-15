@@ -147,8 +147,6 @@ export function EventEntry({
   onReverted: () => void;
 }) {
   const view = describeEvent(event, ctx);
-  // Where a card moved or how big it became is never shown as numbers; the sentence says "moved" or "resized".
-  const changes = view.changes.filter((change) => change.field !== "position" && change.field !== "size");
   const revert = useRevert((confirm) => api.revertEvent(event.id, confirm), onReverted);
   const run = event.run_id ? extras.runs.get(event.run_id) : undefined;
   const sources = (event.source_capture_ids ?? []).flatMap((id) => {
@@ -166,7 +164,7 @@ export function EventEntry({
         </span>
       </div>
       {event.reverts_event_id !== null && <p className="muted small">Undoes an earlier change.</p>}
-      <ChangeList changes={changes} />
+      <ChangeList changes={view.changes} />
       {event.actor_kind === "claude" && onRunClick && event.run_id !== null && (
         <p className="run-tag">
           <span className="run-label">Run:</span>{" "}

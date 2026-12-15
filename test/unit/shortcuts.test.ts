@@ -71,6 +71,21 @@ describe("the shortcuts table", () => {
       "In Lanes, pick up the focused card, and drop it",
       "In Lanes, move a picked-up card up, down or to another lane",
       "In Lanes, cancel moving a card",
+      "In Lanes, move between cards: up and down in a lane, left and right to the next lane",
+      "In Lanes, go to the previous or next step of the chain",
+      "In Lanes, start the focused task, or take it back to Ready",
+      "In Lanes, tick the focused task off",
+      "In Lanes, clear the chain",
+      "In Lanes, jump to a task or note by its title",
     ]);
+  });
+
+  it("leaves the Lanes keys to the Lanes board, not the canvas", () => {
+    for (const key of ["d", "x", "[", "]", "/", "k"]) expect(resolveShortcut(press({ key })), key).toBeNull();
+  });
+
+  it("has no description twice, so the dialog's rows have unique keys", () => {
+    const descriptions = SHORTCUTS.map((row) => row.description);
+    expect(new Set(descriptions).size).toBe(descriptions.length);
   });
 });

@@ -6,6 +6,9 @@ export type BoardView = "lanes" | "sequence" | "map";
 /** The name of the address parameter that keeps the board view. */
 export const VIEW_PARAM = "view";
 
+/** The name of the address parameter that asks the Map to centre on an item (kind:id). */
+export const FOCUS_PARAM = "focus";
+
 export const BOARD_VIEWS: readonly { id: BoardView; label: string }[] = [
   { id: "lanes", label: "Lanes" },
   { id: "sequence", label: "Sequence" },

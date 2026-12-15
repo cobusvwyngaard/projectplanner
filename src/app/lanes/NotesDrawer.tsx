@@ -8,7 +8,7 @@ import { EmptyState } from "../components/ui";
 import { useModalFocus } from "../hooks";
 import { noteTitle } from "../lib/items";
 import { linkedTaskCounts } from "../lib/lanes";
-import { openItem } from "../router";
+import { openItem, showInMap } from "../router";
 import { usePlanner } from "../store";
 
 export function NotesButton({ onClick }: { onClick: () => void }) {
@@ -51,23 +51,35 @@ export function NotesDrawer({ onClose }: { onClose: () => void }) {
               const colour = label?.colour_hex;
               const linked = counts.get(note.id) ?? 0;
               return (
-                <li className="row" key={note.id}>
-                  <span className={`row-swatch${colour ? "" : " row-swatch--plain"}`} style={colour ? { background: colour } : undefined} aria-hidden="true" />
+                <li className="lane-note" key={note.id}>
+                  <div className="row">
+                    <span className={`row-swatch${colour ? "" : " row-swatch--plain"}`} style={colour ? { background: colour } : undefined} aria-hidden="true" />
+                    <button
+                      type="button"
+                      className="row-main"
+                      onClick={() => {
+                        onClose();
+                        openItem({ type: "note", id: note.id });
+                      }}
+                    >
+                      <span className="row-body">
+                        <span className="row-title">{noteTitle(note)}</span>
+                        <span className="row-meta">
+                          {label && <span>{label.name}</span>}
+                          <span>{linked === 0 ? "No linked tasks" : linked === 1 ? "1 linked task" : `${linked} linked tasks`}</span>
+                        </span>
+                      </span>
+                    </button>
+                  </div>
                   <button
                     type="button"
-                    className="row-main"
+                    className="button button--quiet jump-map"
                     onClick={() => {
                       onClose();
-                      openItem({ type: "note", id: note.id });
+                      showInMap({ type: "note", id: note.id });
                     }}
                   >
-                    <span className="row-body">
-                      <span className="row-title">{noteTitle(note)}</span>
-                      <span className="row-meta">
-                        {label && <span>{label.name}</span>}
-                        <span>{linked === 0 ? "No linked tasks" : linked === 1 ? "1 linked task" : `${linked} linked tasks`}</span>
-                      </span>
-                    </span>
+                    Show in Map<span className="visually-hidden">: {noteTitle(note)}</span>
                   </button>
                 </li>
               );

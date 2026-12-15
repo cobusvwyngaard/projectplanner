@@ -79,6 +79,7 @@ export const NoteIcon = (p: IconProps = {}) => <Icon {...p}><path d="M5 4h14v10l
 export const TaskIcon = (p: IconProps = {}) => <Icon {...p}><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9"/></Icon>;
 export const PinIcon = (p: IconProps = {}) => <Icon {...p}><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></Icon>;
 export const UpIcon = (p: IconProps = {}) => <Icon {...p}><path d="M6 15l6-6 6 6" /></Icon>;
+export const MapIcon = (p: IconProps = {}) => <Icon {...p}><path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></Icon>;
 export const TopIcon = (p: IconProps = {}) => <Icon {...p}><path d="M5 4h14M12 20V9M7 13.5l5-5 5 5"/></Icon>;
 
 /** Claude's mark in the planner: a filled four-point star, always purple

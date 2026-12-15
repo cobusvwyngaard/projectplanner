@@ -13,6 +13,8 @@ import { isTypingTarget } from "./board/shortcuts";
 import { NotificationPrompt } from "./components/NotificationPrompt";
 import { Avatar } from "./components/ui";
 import { useIsPhone } from "./hooks";
+import { parseItemKey } from "./lib/items";
+import { recordVisit } from "./lib/jump";
 import { memberSummary } from "./lib/members";
 import { ListView } from "./list/ListView";
 import { useLock } from "./lock/LockGate";
@@ -97,6 +99,12 @@ function Shell() {
   useEffect(() => {
     if (path === "/") navigate((phone ? "/list" : "/board") + window.location.search, { replace: true });
   }, [path, phone]);
+
+  // Opened items are what Jump lists as Recent (their keys only, never their titles).
+  useEffect(() => {
+    const ref = item === null ? null : parseItemKey(item);
+    if (ref) recordVisit(ref);
+  }, [item]);
 
   const routeLabel = ROUTES.find((r) => r.route === route)?.label;
   useEffect(() => {

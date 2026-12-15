@@ -2,9 +2,10 @@
 // this lane. data-lane marks the lane and data-row each list of cards, for a
 // drag layer.
 
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { TaskStage } from "../../shared/stage";
 import type { LaneRow } from "../lib/lanes";
+import { cardFocus, type LaneFocus } from "./focus";
 import { LaneCard, type CardHandlers } from "./LaneCard";
 import { RowHeading } from "./RowHeading";
 import { STAGE_INFO } from "./stages";
@@ -23,6 +24,11 @@ export function Lane({
   showOlder,
   onToggleOlder,
   drag,
+  focus,
+  readyOnly,
+  onShowAll,
+  onOpen,
+  onShowChain,
   onPointerDown,
   onKeyDown,
 }: {
@@ -42,6 +48,13 @@ export function Lane({
   onToggleOlder: () => void;
   /** The card being dragged, or null */
   drag: DragView | null;
+  /** The selected task and its chain */
+  focus: LaneFocus;
+  /** "Ready now" is on: only the Ready lane shows tasks */
+  readyOnly: boolean;
+  onShowAll: () => void;
+  onOpen: ComponentProps<typeof LaneCard>["onOpen"];
+  onShowChain: ComponentProps<typeof LaneCard>["onShowChain"];
   onPointerDown: CardHandlers["onPointerDown"];
   onKeyDown: CardHandlers["onKeyDown"];
 }) {
@@ -68,7 +81,19 @@ export function Lane({
             {drag.hint}
           </p>
         )}
-        {count === 0 && !gap && <p className="lane-empty">{empty}</p>}
+        {count === 0 && !gap && (
+          <p className="lane-empty">
+            {readyOnly && stage !== "ready" ? "Hidden while Ready now is on." : empty}
+            {readyOnly && stage === "ready" && (
+              <>
+                {" "}
+                <button type="button" className="button button--quiet" onClick={onShowAll}>
+                  Show all lanes
+                </button>
+              </>
+            )}
+          </p>
+        )}
         {rows.map((row) => {
           const tasks = row.lanes[stage].tasks;
           const mine = gap && row.key === drag.rowKey;
@@ -82,10 +107,16 @@ export function Lane({
             const lifted = drag?.taskId === item.task.id;
             if (mine && !lifted && seen === drag.index) cards.push(gapHere());
             if (!lifted) seen += 1;
+            const look = cardFocus(focus, item.task.id);
             cards.push(
               <LaneCard
                 key={item.task.id}
                 item={item}
+                focus={look.state}
+                step={look.number}
+                chainable={focus.linked.has(item.task.id)}
+                onOpen={onOpen}
+                onShowChain={onShowChain}
                 order={order}
                 showProject={!grouped}
                 rowKey={row.key}

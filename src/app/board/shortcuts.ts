@@ -62,6 +62,35 @@ export const SHORTCUTS: readonly ShortcutRow[] = [
     description: "In Lanes, move a picked-up card up, down or to another lane",
   },
   { keys: [{ event: "Escape", label: "Esc" }], action: null, description: "In Lanes, cancel moving a card" },
+  {
+    keys: [
+      { event: "ArrowUp", label: "↑" },
+      { event: "ArrowDown", label: "↓" },
+      { event: "ArrowLeft", label: "←" },
+      { event: "ArrowRight", label: "→" },
+    ],
+    action: null,
+    description: "In Lanes, move between cards: up and down in a lane, left and right to the next lane",
+  },
+  {
+    keys: [
+      { event: "[", label: "[" },
+      { event: "]", label: "]" },
+    ],
+    action: null,
+    description: "In Lanes, go to the previous or next step of the chain",
+  },
+  { keys: [{ event: "d", label: "D" }], action: null, description: "In Lanes, start the focused task, or take it back to Ready" },
+  { keys: [{ event: "x", label: "X" }], action: null, description: "In Lanes, tick the focused task off" },
+  { keys: [{ event: "Escape", label: "Esc" }], action: null, description: "In Lanes, clear the chain" },
+  {
+    keys: [
+      { event: "/", label: "/" },
+      { event: "k", label: "Ctrl+K" },
+    ],
+    action: null,
+    description: "In Lanes, jump to a task or note by its title",
+  },
 ];
 
 /** Everything a key press carries, as the board sees it. */

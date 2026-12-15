@@ -104,11 +104,16 @@ export function goTo(route: Route): void {
   navigate(keep ? `${path}?${PROJECT_PARAM}=${encodeURIComponent(filter)}` : path);
 }
 
-/** Put the project filter in the address (a replaced entry, so Back does not step through filters). */
-export function setProjectFilter(filter: string): void {
+/** Set (or, with null, remove) one address parameter, keeping the others; a replaced entry. */
+export function setParam(name: string, value: string | null): void {
   const params = new URLSearchParams(window.location.search);
-  if (filter === "all") params.delete(PROJECT_PARAM);
-  else params.set(PROJECT_PARAM, filter);
+  if (value === null) params.delete(name);
+  else params.set(name, value);
   const query = params.toString();
   navigate(window.location.pathname + (query ? `?${query}` : ""), { replace: true, state: window.history.state });
+}
+
+/** Put the project filter in the address (a replaced entry, so Back does not step through filters). */
+export function setProjectFilter(filter: string): void {
+  setParam(PROJECT_PARAM, filter === "all" ? null : filter);
 }

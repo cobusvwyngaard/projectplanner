@@ -5,7 +5,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { MutationResponse } from "../src/shared/api";
 import type { NoteView, TaskView } from "../src/shared/types";
-import { api, freeBoardPoint, history, moves, signIn, unique } from "./helpers";
+import { api, freeBoardPoint, history, mapPath, moves, signIn, unique } from "./helpers";
 
 /** Double-click the empty board to make a note there, give it a title and close the panel. */
 async function noteOnFreeSpot(page: Page, title: string): Promise<NoteView> {
@@ -26,7 +26,7 @@ async function noteOnFreeSpot(page: Page, title: string): Promise<NoteView> {
 
 test.beforeEach(async ({ page }) => {
   await signIn(page, 1);
-  await page.goto("/board");
+  await page.goto(mapPath());
   await expect(page.locator(".react-flow__pane")).toBeVisible();
 });
 
@@ -125,7 +125,7 @@ test("+ Note twice in a row puts the second note beside the first, not on top of
 test("a task card's handles and remove button show only when it is hovered, focused or selected", async ({ page }) => {
   const title = unique("Quiet card");
   const task = (await api<MutationResponse<TaskView>>(page, "POST", "/api/tasks", { title, x: 1800, y: -900 })).row;
-  await page.goto("/board");
+  await page.goto(mapPath());
   const card = page.locator(`.react-flow__node[data-id="task:${task.id}"]`);
   const remove = card.getByRole("button", { name: `Remove “${title}” from the board` });
   const handle = card.locator(".react-flow__handle.source");

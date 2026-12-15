@@ -4,7 +4,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { MutationResponse } from "../src/shared/api";
 import type { TaskView } from "../src/shared/types";
-import { api, bootstrap, history, signIn, signedInPage, unique } from "./helpers";
+import { api, bootstrap, history, mapPath, signedInPage, signIn, unique } from "./helpers";
 
 const panel = (page: Page) => page.locator(".panel");
 
@@ -162,7 +162,7 @@ test.describe("closing the panel", () => {
 
   test("returns focus to the card that opened it on the board", async ({ page }) => {
     const task = await newTask(page, { x: 40, y: 40 });
-    await page.goto("/board");
+    await page.goto(mapPath());
     const card = page.locator(`.react-flow__node[data-id="task:${task.id}"]`);
     await card.focus();
     await page.keyboard.press("Enter");
@@ -177,7 +177,7 @@ test("a done task taken off the board is not sent to the tray", async ({ page })
   await signIn(page, 1);
   const task = await newTask(page, { x: 40, y: 360 });
   await api(page, "POST", `/api/tasks/${task.id}/complete`);
-  await page.goto("/board");
+  await page.goto(mapPath());
   await page.getByRole("button", { name: `Remove “${task.title}” from the board` }).click();
   await expect(page.locator(`.react-flow__node[data-id="task:${task.id}"]`)).toHaveCount(0);
   await expect(page.locator(".tray-item").filter({ hasText: task.title })).toHaveCount(0);

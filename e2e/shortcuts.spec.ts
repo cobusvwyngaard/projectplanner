@@ -2,11 +2,11 @@
 // board, never while typing in a field.
 
 import { expect, test } from "@playwright/test";
-import { freeBoardPoint, signIn, unique } from "./helpers";
+import { freeBoardPoint, mapPath, signIn, unique } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await signIn(page, 1);
-  await page.goto("/board");
+  await page.goto(mapPath());
   await expect(page.locator(".react-flow__pane")).toBeVisible();
   // Cards left by earlier tests can sit at the centre; click empty board so
   // the pane keeps focus and no item panel opens.

@@ -4,7 +4,7 @@
 import { useMemo, useState } from "react";
 import type { ItemRef, Link } from "../../shared/types";
 import { createDependency, linkItems, makeDependency, makeRelated, unlink } from "../actions";
-import { NoteIcon, TaskIcon } from "../components/icons";
+import { LinkIcon, NoteIcon, TaskIcon } from "../components/icons";
 import { itemKey, linksOf, liveTitle, searchItems } from "../lib/items";
 import { taskDependencies } from "../lib/dependencies";
 import { openItem } from "../router";
@@ -182,7 +182,9 @@ export function LinksSection({
 
   return (
     <section className="panel-section" aria-labelledby="links-heading">
-      <h3 id="links-heading">Linked items</h3>
+      <h3 id="links-heading" className="eyebrow">
+        Linked
+      </h3>
       {linked.length === 0 && <p className="muted small">Nothing linked yet.</p>}
       {deps.waitsFor.length > 0 && (
         <>
@@ -242,7 +244,8 @@ export function LinksSection({
         (picking ? (
           <LinkPicker item={item} exclude={exclude} onDone={() => setPicking(false)} />
         ) : (
-          <button type="button" className="button" onClick={() => setPicking(true)}>
+          <button type="button" className="button button--quiet link-add" onClick={() => setPicking(true)}>
+            <LinkIcon size={18} />
             Link to…
           </button>
         ))}

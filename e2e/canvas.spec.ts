@@ -121,3 +121,18 @@ test("+ Note twice in a row puts the second note beside the first, not on top of
   expect(apart).toBe(true);
   for (const title of titles) await expect(page.locator(".react-flow__node-note").filter({ hasText: title })).toBeVisible();
 });
+
+test("a task card's handles and remove button show only when it is hovered, focused or selected", async ({ page }) => {
+  const title = unique("Quiet card");
+  const task = (await api<MutationResponse<TaskView>>(page, "POST", "/api/tasks", { title, x: 1800, y: -900 })).row;
+  await page.goto("/board");
+  const card = page.locator(`.react-flow__node[data-id="task:${task.id}"]`);
+  const remove = card.getByRole("button", { name: `Remove “${title}” from the board` });
+  const handle = card.locator(".react-flow__handle.source");
+  await page.mouse.move(100, 600); // over the sidebar, away from every card
+  await expect(remove).toHaveCSS("opacity", "0");
+  await expect(handle).toHaveCSS("opacity", "0");
+  await card.hover();
+  await expect(remove).toHaveCSS("opacity", "1");
+  await expect(handle).toHaveCSS("opacity", "1");
+});

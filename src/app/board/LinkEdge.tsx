@@ -33,14 +33,15 @@ export const LinkEdgeView = memo(function LinkEdgeView({ id, source, target, dat
         <defs>
           <marker
             id={`${id}-arrow`}
-            markerWidth="12"
-            markerHeight="8"
-            refX="10"
-            refY="4"
+            viewBox="0 0 10 10"
+            markerWidth="7"
+            markerHeight="7"
+            refX="8"
+            refY="5"
             orient="auto"
             markerUnits="strokeWidth"
           >
-            <path d="M0,0 L12,4 L0,8 z" className="edge-arrowhead" />
+            <path d="M1 1L9 5L1 9z" className="edge-arrowhead" />
           </marker>
         </defs>
       </svg>
@@ -62,20 +63,20 @@ export const LinkEdgeView = memo(function LinkEdgeView({ id, source, target, dat
             {rel !== undefined && rel !== "related" && (
               <button
                 type="button"
-                className="edge-action"
+                className="button button--small button--quiet"
                 onClick={() => void makeDependency(link.id, rel.after, rel.before)}
               >
                 Reverse
               </button>
             )}
             {depends ? (
-              <button type="button" className="edge-action" onClick={() => void makeRelated(link.id)}>
+              <button type="button" className="button button--small button--quiet" onClick={() => void makeRelated(link.id)}>
                 Make related
               </button>
             ) : (
               <button
                 type="button"
-                className="edge-action"
+                className="button button--small button--quiet"
                 onClick={() => {
                   const aRef = nodeItem(from);
                   const bRef = nodeItem(to);
@@ -85,7 +86,7 @@ export const LinkEdgeView = memo(function LinkEdgeView({ id, source, target, dat
                 Make dependency
               </button>
             )}
-            <button type="button" className="edge-action edge-action--danger" onClick={() => void unlink(link.id)}>
+            <button type="button" className="button button--small button--danger" onClick={() => void unlink(link.id)}>
               Remove
             </button>
           </div>

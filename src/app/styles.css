@@ -193,9 +193,8 @@ h3 {
   line-height: 1.25;
 }
 
-/* Page and panel titles. */
-h1,
-.panel-header h2 {
+/* Page titles. */
+h1 {
   font: var(--weight-bold) var(--text-xl) var(--font-display);
   letter-spacing: -0.01em;
 }
@@ -750,6 +749,8 @@ textarea {
 .input--large {
   font-size: 1.125rem;
   font-weight: var(--weight-semibold);
+  resize: none;
+  overflow: hidden;
 }
 
 .input--date,
@@ -997,6 +998,26 @@ textarea {
   color: var(--claude);
 }
 
+/* A surface filled with a label's colour (a sticky note, the note panel's
+   header). Labels store one light colour: in the dark theme it is mixed down
+   into the dark background and the text is the theme's own ink. */
+.label-fill {
+  background: var(--fill);
+  color: var(--fill-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .label-fill {
+    background: color-mix(in srgb, var(--fill) 38%, #1a1418);
+    color: var(--ink);
+  }
+}
+
+:root[data-theme="dark"] .label-fill {
+  background: color-mix(in srgb, var(--fill) 38%, #1a1418);
+  color: var(--ink);
+}
+
 /* A due date reads as plain text; soon and overdue get a soft fill so colour is not the only signal. */
 .due-chip {
   display: inline-block;
@@ -1211,9 +1232,7 @@ textarea {
   cursor: pointer;
 }
 
-.row-check input,
-.task-check input,
-.check-row input {
+.row-check input {
   width: 20px;
   height: 20px;
   margin: 0;
@@ -1286,19 +1305,37 @@ textarea {
 
 /* --- Item panel ------------------------------------------------------- */
 
+.eyebrow {
+  margin: 0;
+  color: var(--ink-3);
+  font: var(--weight-semibold) 12px/16px var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* On a wide screen the panel sits beside the page, which makes room for it. */
 .panel {
   position: fixed;
   top: var(--header-h);
   right: 0;
   bottom: 0;
-  width: min(460px, 100vw);
+  width: min(var(--panel), 100vw);
   display: flex;
   flex-direction: column;
   background: var(--surface);
   border-left: 1px solid var(--border);
-  box-shadow: var(--shadow-lg);
   z-index: 30;
-  animation: panel-in 0.16s ease-out;
+  animation: panel-in var(--dur-base) var(--ease-out);
+}
+
+@media (min-width: 768px) {
+  .app--panel .app-main {
+    margin-right: var(--panel);
+  }
+}
+
+.panel-backdrop {
+  display: none;
 }
 
 @keyframes panel-in {
@@ -1311,40 +1348,117 @@ textarea {
 .panel-header {
   flex: none;
   display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 12px 8px 20px;
+}
+
+.panel-header--note {
+  padding-bottom: 16px;
+}
+
+.panel-header--paper {
+  background: var(--note-default);
+  color: var(--note-default-text);
+}
+
+.panel-bar {
+  display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
+  min-height: 36px;
 }
 
-.panel-header h2 {
+.panel-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
-  font-size: 1rem;
+  color: var(--ink-3);
+  font: var(--weight-semibold) 12px/16px var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.panel-header h2:focus {
+.panel-eyebrow:focus {
   outline: none;
+}
+
+.panel-header--note .panel-eyebrow,
+.panel-header--note .icon-button {
+  color: inherit;
+}
+
+.panel-close {
+  margin-left: auto;
+}
+
+/* The title reads as a heading and is a field: its box shows on hover and focus. */
+.panel-header > .field {
+  padding-right: 8px;
+}
+
+.panel-header .input--large {
+  min-height: 40px;
+  margin-left: -8px;
+  width: calc(100% + 8px);
+  padding: 4px 8px;
+  border-color: transparent;
+  background: transparent;
+  color: inherit;
+  font: var(--weight-bold) var(--text-xl) var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.panel-header .input--large::placeholder {
+  color: inherit;
+  opacity: 0.6;
+}
+
+.panel-header .input--large:hover:not(:disabled) {
+  border-color: var(--border);
+}
+
+.panel-header .input--large:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
 .panel-body {
   flex: 1;
+  min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 16px 20px 40px;
-  padding-bottom: max(40px, env(safe-area-inset-bottom));
-}
-
-.panel-section h3 {
-  margin: 0 0 10px;
-  font-size: 0.9375rem;
+  gap: 20px;
+  padding: 12px 20px 24px;
 }
 
 .panel-footer {
-  padding-top: 16px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px max(10px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
+}
+
+.panel-archive {
+  padding: 0 8px;
+}
+
+.save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--success-ink);
+  font: var(--text-xs) var(--font-sans);
+}
+
+.save-state--saving {
+  color: var(--ink-3);
 }
 
 .banner {
@@ -1360,33 +1474,57 @@ textarea {
   font: var(--weight-semibold) 14px/20px var(--font-sans);
 }
 
-.fields {
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.panel-done-note {
+  color: var(--ink-2);
+  font: var(--text-sm) var(--font-sans);
+}
+
+/* Label column of 96 px, then the control; empty values read as quiet actions. */
+.panel-grid {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.check-row {
-  display: flex;
-  align-items: center;
   gap: 12px;
-  min-height: 48px;
-  padding: 10px 12px;
-  border-radius: var(--radius);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  font-weight: 600;
-  cursor: pointer;
 }
 
-.chip-picker {
-  flex-direction: row;
+.panel-grid > .field {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.panel-grid > .field > .field-error {
+  grid-column: 2;
+}
+
+.panel-grid p {
+  margin: 0;
+}
+
+.panel-grid .select,
+.panel-grid .input--date {
+  justify-self: start;
+}
+
+.panel-grid > .chip-picker {
+  align-items: start;
+}
+
+.chip-picker > .field-label {
+  padding-top: 6px;
+}
+
+.chip-options {
+  display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-
-.chip-picker legend {
-  margin-bottom: 6px;
 }
 
 .chip-option {
@@ -1409,6 +1547,10 @@ textarea {
 
 .option-input:disabled {
   cursor: not-allowed;
+}
+
+.option-input:disabled + * {
+  opacity: 0.6;
 }
 
 .chip-option .label-chip,
@@ -1443,6 +1585,13 @@ textarea {
   border-style: dashed;
   color: var(--ink-3);
 }
+
+.chip--claude {
+  border-color: transparent;
+  background: var(--claude-soft);
+  color: var(--claude-ink);
+}
+
 .chip-option input:checked + .chip {
   border-color: var(--accent);
   background: var(--accent-soft);
@@ -1458,23 +1607,23 @@ textarea {
   outline-offset: 2px;
 }
 
-fieldset:disabled .chip-option {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
 .linked-list {
   list-style: none;
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .linked-list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--border);
+  gap: 4px 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
 }
 
 .linked-list li > :nth-child(2) {
@@ -1483,22 +1632,30 @@ fieldset:disabled .chip-option {
 }
 
 .panel-subheading {
-  margin: 12px 0 4px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--muted);
+  margin: 12px 0 6px;
+  color: var(--ink-3);
+  font: var(--weight-semibold) 12px/16px var(--font-sans);
+}
+
+.panel-section > .eyebrow {
+  margin-bottom: 10px;
 }
 
 .link-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
   justify-content: flex-end;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.link-add {
+  margin-left: -8px;
 }
 
 .type-icon {
   display: inline-flex;
-  color: var(--muted);
+  color: var(--ink-3);
   flex: none;
 }
 
@@ -1564,6 +1721,51 @@ fieldset:disabled .chip-option {
 
 .picker-result:hover:not(:disabled) {
   background: var(--surface-hover);
+}
+
+/* History in the panel: who, in plain words, and when. */
+.panel .provenance--detailed {
+  font-size: 0.8125rem;
+}
+
+.panel .timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panel .event {
+  padding: 0;
+  border: 0;
+  font: var(--text-sm) var(--font-sans);
+}
+
+.panel .event--avatar {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  column-gap: 10px;
+}
+
+.panel .event--avatar > :not(.avatar) {
+  grid-column: 2;
+}
+
+.panel .event--avatar > .avatar {
+  grid-row: 1;
+}
+
+.panel .event-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0 8px;
+}
+
+.panel .badge--claude {
+  padding: 0;
+  background: none;
+  color: var(--claude-ink);
 }
 
 /* --- Events (history and activity) ------------------------------------ */
@@ -2316,21 +2518,71 @@ fieldset:disabled .chip-option {
     padding: 5px 9px;
   }
 
+  /* The item panel is a bottom sheet: a grab bar, the board dimmed behind it. */
+  .panel-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: var(--overlay);
+  }
+
   .panel {
-    top: 0;
+    top: auto;
+    left: 0;
     width: 100%;
+    max-height: 88dvh;
     border-left: 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
     z-index: 40;
     animation-name: sheet-in;
   }
 
+  .panel::before {
+    content: "";
+    flex: none;
+    width: 36px;
+    height: 5px;
+    margin: 8px auto 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface-3);
+  }
+
   .panel-header {
-    min-height: var(--header-h);
-    padding-top: max(8px, env(safe-area-inset-top));
+    padding: 4px 8px 8px 16px;
   }
 
   .panel-body {
-    padding: 16px 16px 40px;
+    padding: 8px 16px 16px;
+  }
+
+  .panel-footer {
+    padding-inline: 16px;
+  }
+
+  /* Mark done is the primary action on a phone, and the fields are 52 px rows. */
+  .panel-done--open {
+    flex: 1 1 100%;
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
+    color: var(--on-accent);
+  }
+
+  .panel-done--open:hover:not(:disabled) {
+    border-color: var(--accent-hover);
+    background: var(--accent-hover);
+  }
+
+  .panel-grid {
+    gap: 0;
+  }
+
+  .panel-grid > .field {
+    min-height: 52px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
   }
 
   .button,

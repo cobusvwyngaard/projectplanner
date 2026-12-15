@@ -3,10 +3,9 @@
 
 import { Handle, NodeResizer, Position, type NodeProps } from "@xyflow/react";
 import { memo, type MouseEvent } from "react";
-import { textColourFor } from "../../shared/colour";
 import { NOTE_SIZE, resizeNote, setTaskDone, unplaceTask } from "../actions";
-import { CloseIcon } from "../components/icons";
-import { ActorAvatar, AssigneeChip, ClaudeMark, DueChip, FromOutsideNote, TaskProject } from "../components/ui";
+import { CheckIcon, ClaudeIcon, CloseIcon } from "../components/icons";
+import { ActorAvatar, AssigneeChip, ClaudeMark, DueChip, FromOutsideNote, ItemLabel, TaskProject, WaitingNote, labelFillStyle } from "../components/ui";
 import type { NoteNode, TaskNode } from "../lib/board";
 import { noteTitle, taskTitle } from "../lib/items";
 import { waitingForText } from "../lib/dependencies";
@@ -30,7 +29,7 @@ export const NoteCard = memo(function NoteCard({ data, selected }: NodeProps<Not
   const note = usePlanner((s) => s.notes.get(data.id));
   const label = usePlanner((s) => (note?.label_id ? s.labels.get(note.label_id) : undefined));
   if (!note) return null;
-  const colours = label ? { background: label.colour_hex, color: textColourFor(label.colour_hex) } : undefined;
+  const byClaude = note.prov?.created_by.kind === "claude";
   return (
     <>
       <NodeResizer
@@ -44,10 +43,19 @@ export const NoteCard = memo(function NoteCard({ data, selected }: NodeProps<Not
         onResizeEnd={(_event, params) => void resizeNote(note.id, params)}
       />
       <Handles />
-      <article className={`note-card${label ? "" : " note-card--plain"}`} style={colours}>
+      <article
+        className={`note-card${label ? " label-fill" : " note-card--plain"}${byClaude ? " note-card--claude" : ""}`}
+        style={label ? labelFillStyle(label.colour_hex) : undefined}
+      >
         <h3 className="note-title">{noteTitle(note)}</h3>
         {note.body && note.title.trim() !== "" && <p className="note-body">{note.body.slice(0, BODY_EXCERPT)}</p>}
         <footer className="card-footer">
+          {byClaude && (
+            <span className="note-claude">
+              <ClaudeIcon size={12} />
+              <span className="visually-hidden">Created by </span>Claude
+            </span>
+          )}
           {label && <span className="card-label">{label.name}</span>}
           {note.prov && <ActorAvatar actor={note.prov.created_by} prefix="Created by " />}
         </footer>
@@ -58,7 +66,6 @@ export const NoteCard = memo(function NoteCard({ data, selected }: NodeProps<Not
 
 export const TaskCard = memo(function TaskCard({ data }: NodeProps<TaskNode>) {
   const task = usePlanner((s) => s.tasks.get(data.id));
-  const label = usePlanner((s) => (task?.label_id ? s.labels.get(task.label_id) : undefined));
   const links = usePlanner((s) => s.links);
   const tasks = usePlanner((s) => s.tasks);
   if (!task) return null;
@@ -68,28 +75,30 @@ export const TaskCard = memo(function TaskCard({ data }: NodeProps<TaskNode>) {
   return (
     <>
       <Handles />
-      <article
-        className={`task-card${done ? " task-card--done" : ""}`}
-        style={label ? { borderLeftColor: label.colour_hex } : undefined}
-      >
-        <label className="task-check nodrag" onClick={stop} title={done ? "Reopen" : "Tick off"}>
-          <input
-            type="checkbox"
-            checked={done}
-            aria-label={done ? `Reopen “${title}”` : `Tick off “${title}”`}
-            onChange={(e) => void setTaskDone(task.id, e.target.checked)}
-          />
-        </label>
-        <div className="task-main">
+      <article className={`task-card${done ? " task-card--done" : ""}`}>
+        <div className="task-head">
+          <label className="task-check nodrag" onClick={stop} title={done ? "Reopen" : "Tick off"}>
+            <input
+              type="checkbox"
+              checked={done}
+              aria-label={done ? `Reopen “${title}”` : `Tick off “${title}”`}
+              onChange={(e) => void setTaskDone(task.id, e.target.checked)}
+            />
+            <CheckIcon size={14} className="task-check-tick" />
+          </label>
           <h3 className="task-title">{title}</h3>
-          {waiting && <p className="task-waiting muted small">{waiting}</p>}
-          {task.from_outside !== null && <FromOutsideNote kind={task.from_outside} />}
-          <div className="card-meta">
-            <AssigneeChip userId={task.assignee_id} />
-            <ClaudeMark prov={task.prov} />
-            <DueChip due={task.due_date} done={done} />
-            {label && <span className="card-label">{label.name}</span>}
+        </div>
+        {task.from_outside !== null && <FromOutsideNote kind={task.from_outside} />}
+        <div className="card-meta">
+          <div className="card-meta-info">
+            {waiting && <WaitingNote text={waiting} />}
+            <DueChip due={task.due_date} done={done} withIcon />
+            <ItemLabel labelId={task.label_id} small />
             <TaskProject projectId={task.project_id} />
+          </div>
+          <div className="card-meta-who">
+            <ClaudeMark prov={task.prov} />
+            <AssigneeChip userId={task.assignee_id} />
           </div>
         </div>
         <button

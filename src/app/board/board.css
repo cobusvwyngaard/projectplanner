@@ -13,44 +13,24 @@
 }
 
 .board .react-flow {
-  --xy-background-color: #f6e9ee;
-  --xy-background-pattern-color: #e2c6d1;
-  --xy-edge-stroke: #9c7d89;
-  --xy-edge-stroke-width: 2;
+  --xy-background-color: var(--canvas);
+  --xy-background-pattern-color: var(--canvas-dot);
+  --xy-edge-stroke: var(--ink-3);
+  --xy-edge-stroke-width: 1.75;
   --xy-edge-stroke-selected: var(--accent);
   --xy-connectionline-stroke: var(--accent);
   --xy-connectionline-stroke-width: 2;
   --xy-handle-background-color: var(--surface);
   --xy-handle-border-color: var(--accent);
-  --xy-selection-background-color: rgba(176, 48, 106, 0.08);
+  --xy-selection-background-color: color-mix(in srgb, var(--accent) 8%, transparent);
   --xy-selection-border: 1px dashed var(--accent);
-  --xy-controls-button-background-color: var(--surface);
-  --xy-controls-button-background-color-hover: var(--surface-hover);
-  --xy-controls-button-color: var(--text);
-  --xy-controls-button-color-hover: var(--text);
-  --xy-controls-button-border-color: var(--border);
-  --xy-controls-box-shadow: var(--shadow-md);
   --xy-resize-background-color: var(--accent);
-  font-family: var(--font);
-}
-
-@media (prefers-color-scheme: dark) {
-  .board .react-flow {
-    --xy-background-color: #140f12;
-    --xy-background-pattern-color: #3a2d34;
-    --xy-edge-stroke: #94808a;
-    --xy-selection-background-color: rgba(242, 140, 184, 0.08);
-  }
-}
-
-.board .react-flow__controls {
-  border-radius: 10px;
-  overflow: hidden;
+  font-family: var(--font-sans);
 }
 
 /* Cards bring their own look; React Flow's wrapper only positions them. */
 .board .react-flow__node {
-  border-radius: 6px;
+  border-radius: 12px;
 }
 
 .board .react-flow__node:focus-visible {
@@ -58,41 +38,115 @@
   outline-offset: 2px;
 }
 
-/* --- Toolbar ---------------------------------------------------------- */
+/* --- Floating bars: toolbar, zoom, legend ------------------------------ */
 
-.board-toolbar {
+.board .react-flow__panel.board-toolbar,
+.board .react-flow__panel.board-zoom,
+.board .react-flow__panel.board-legend {
+  margin: 16px;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  max-width: calc(100% - 30px);
-}
-
-.board-toolbar > .button {
-  box-shadow: var(--shadow-sm);
-}
-
-.board-toolbar .inline-form {
-  padding: 4px;
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-md);
 }
 
-.board-toolbar .inline-form .input {
-  width: 220px;
+.board .react-flow__panel.board-toolbar {
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  max-width: calc(100% - 32px);
+}
+
+.board-toolbar-divider {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  background: var(--border);
 }
 
 .board-toolbar .count {
   margin-left: 2px;
 }
 
+.board-toolbar .inline-form {
+  flex-wrap: wrap;
+  padding: 0 0 0 4px;
+}
+
+.board-toolbar .inline-form .input {
+  width: 220px;
+}
+
+/* The project filter: a quiet select with the filter icon. */
+.board-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 10px;
+  color: var(--ink-2);
+}
+
+/* A narrowed board marks the filter. */
+.board-filter--on {
+  color: var(--accent-ink);
+}
+
+.board-filter .inline-label > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.board-filter .select {
+  min-height: var(--control);
+  padding: 0 8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-2);
+  font: var(--weight-semibold) 14px/20px var(--font-sans);
+  cursor: pointer;
+}
+
+.board-filter .select:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.board .react-flow__panel.board-zoom {
+  gap: 2px;
+  padding: 4px;
+}
+
+.board-zoom-level {
+  width: 44px;
+  color: var(--ink-2);
+  font: var(--weight-semibold) 13px/18px var(--font-sans);
+  text-align: center;
+}
+
+.board .react-flow__panel.board-legend {
+  gap: 14px;
+  padding: 8px 12px;
+  color: var(--ink-3);
+  font: 12px/16px var(--font-sans);
+}
+
+.board-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .board-empty {
   margin-top: 72px;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--surface);
-  color: var(--muted);
+  color: var(--ink-2);
   box-shadow: var(--shadow-md);
   text-align: center;
 }
@@ -104,10 +158,10 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding: 12px 14px 10px;
-  border-radius: 3px 3px 16px 3px;
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08), 0 6px 14px rgba(40, 32, 10, 0.14);
+  border-radius: var(--radius-sticky);
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
   cursor: pointer;
 }
@@ -117,15 +171,20 @@
   color: var(--note-default-text);
 }
 
-.react-flow__node.selected .note-card {
-  box-shadow: 0 0 0 2px var(--accent), 0 8px 22px rgba(40, 32, 10, 0.2);
+/* A note Claude made has a purple ring and says so. */
+.note-card--claude {
+  box-shadow: 0 0 0 1.5px var(--claude), var(--shadow-sm);
+}
+
+.react-flow__node.selected .note-card,
+.react-flow__node.selected .task-card {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .note-title {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.3;
+  font: var(--weight-medium) 14px/20px var(--font-sans);
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -134,12 +193,16 @@
   flex: none;
 }
 
+.note-title:has(+ .note-body) {
+  font-weight: var(--weight-bold);
+}
+
 .note-body {
   flex: 1 1 auto;
   min-height: 0;
   margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 20px;
   white-space: pre-line;
   overflow: hidden;
   overflow-wrap: anywhere;
@@ -151,18 +214,33 @@
   flex: none;
   margin-top: auto;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 2px 8px;
-  font-size: 0.75rem;
+  gap: 8px;
+  font: 12px/16px var(--font-sans);
+}
+
+.card-footer .avatar {
+  margin-left: auto;
 }
 
 .card-label {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  opacity: 0.85;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-claude {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--claude-soft);
+  color: var(--claude-ink);
+  font: var(--weight-semibold) 12px/16px var(--font-sans);
 }
 
 /* --- Task cards (220 px wide, as shared/placement.ts assumes) --------- */
@@ -170,93 +248,171 @@
 .task-card {
   position: relative;
   width: 220px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 8px;
-  padding: 10px 10px 10px 10px;
-  border: 1px solid var(--border);
-  border-left: 5px solid var(--border-strong);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-md);
-  cursor: pointer;
-}
-
-.react-flow__node.selected .task-card {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent), var(--shadow-md);
-}
-
-.task-check {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  margin: -2px 0 0 -2px;
-  cursor: pointer;
-}
-
-.task-main {
-  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
+  padding: 12px 12px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.task-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* A round tick box; the checkbox stays the real, focusable control. */
+.task-check {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+}
+
+.task-check input {
+  appearance: none;
+  grid-area: 1 / 1;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1.75px solid var(--border-input);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.task-check input:checked {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.task-check-tick {
+  grid-area: 1 / 1;
+  color: var(--surface);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.task-check input:checked + .task-check-tick {
+  opacity: 1;
 }
 
 .task-title {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 650;
-  line-height: 1.3;
+  padding-right: 18px; /* room for the remove button */
+  font: var(--weight-semibold) 14px/20px var(--font-sans);
   overflow-wrap: anywhere;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-/* Room for the remove button in the top corner. */
-.task-title {
-  padding-right: 18px;
-}
-
 .task-card--done .task-title {
-  color: var(--muted);
+  color: var(--ink-3);
+  font-weight: var(--weight-medium);
   text-decoration: line-through;
 }
 
 .card-meta {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 6px;
+  gap: 8px;
+  padding-left: 30px;
 }
 
-.task-card .card-label {
-  color: var(--muted);
+.card-meta:not(:has(> :not(:empty))) {
+  display: none;
+}
+
+.card-meta-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.card-meta-who {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.card-meta-info:empty,
+.card-meta-who:empty {
+  display: none;
 }
 
 .task-card .due-chip {
-  line-height: 1.5;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
+.task-card .due-chip--overdue {
+  padding: 0;
+  background: none;
+  color: var(--danger-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.task-waiting {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+  color: var(--ink-3);
+  font: var(--weight-medium) 12px/16px var(--font-sans);
+}
+
+.task-waiting svg,
+.task-card .due-chip svg {
+  flex: none;
+}
+
+.task-waiting svg {
+  margin-top: 1px;
+}
+
+.task-waiting-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* The remove button shows when the card is hovered, focused or selected. */
 .card-remove {
   position: absolute;
-  top: 5px;
-  right: 4px;
+  top: 8px;
+  right: 8px;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 7px;
   background: none;
-  color: var(--muted);
-  opacity: 0.6;
+  color: var(--ink-3);
+  opacity: 0;
   cursor: pointer;
+  transition: opacity var(--dur-fast);
 }
 
 .card-remove svg {
@@ -264,26 +420,34 @@
   height: 16px;
 }
 
+.board .react-flow__node:hover .card-remove,
+.board .react-flow__node:focus-within .card-remove,
+.board .react-flow__node.selected .card-remove {
+  opacity: 1;
+}
+
 .card-remove:hover,
 .card-remove:focus-visible {
-  opacity: 1;
-  background: var(--surface-hover);
-  color: var(--text);
+  background: var(--surface-2);
+  color: var(--ink);
 }
 
 /* --- Handles, resizing, links ----------------------------------------- */
 
 .board .react-flow__handle.handle {
-  width: 14px;
-  height: 14px;
-  border-width: 2px;
+  width: 10px;
+  height: 10px;
+  min-width: 0;
+  min-height: 0;
+  border: 2px solid var(--accent);
+  background: var(--surface);
   opacity: 0;
-  transition: opacity 0.12s;
+  transition: opacity var(--dur-fast);
 }
 
 .board .react-flow__node:hover .react-flow__handle,
 .board .react-flow__node.selected .react-flow__handle,
-.board .react-flow__node:focus-visible .react-flow__handle,
+.board .react-flow__node:focus-within .react-flow__handle,
 .board .react-flow.connecting .react-flow__handle,
 .board .react-flow__handle.connectingfrom {
   opacity: 1;
@@ -293,25 +457,28 @@
   .board .react-flow__handle.handle {
     width: 20px;
     height: 20px;
-    opacity: 1;
+  }
+
+  /* No hover on a touch screen: the unseen button must not take a stray tap. */
+  .board .react-flow__node:not(.selected) .card-remove {
+    pointer-events: none;
   }
 
   .task-check {
-    width: 40px;
-    height: 40px;
-    margin: -8px -4px -8px -8px;
+    width: 44px;
+    height: 44px;
+    margin: -12px;
   }
 
   .card-remove {
     top: 0;
     right: 0;
-    width: 40px;
-    height: 40px;
-    opacity: 0.8;
+    width: 44px;
+    height: 44px;
   }
 
   .task-title {
-    padding-right: 28px;
+    padding-right: 24px;
   }
 }
 
@@ -327,24 +494,29 @@
   border-color: var(--accent);
 }
 
+/* A plain link is dotted with no head; a dependency is solid with an arrowhead. */
 .board .link-edge {
-  stroke: var(--xy-edge-stroke);
-  stroke-width: 2.5;
+  stroke: var(--border-input);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
 }
 
 .board .link-edge--dependency {
-  stroke: var(--text);
-  stroke-width: 3;
+  stroke: var(--ink-3);
+  stroke-width: 1.75;
+  stroke-dasharray: none;
+  stroke-linecap: butt;
 }
 
 .board .link-edge--selected,
 .board .react-flow__edge.selected .link-edge {
   stroke: var(--accent);
-  stroke-width: 3.5;
+  stroke-width: 2.25;
 }
 
 .board .edge-arrowhead {
-  fill: var(--text);
+  fill: var(--ink-3);
 }
 
 .board .react-flow__edge.selected .edge-arrowhead {
@@ -361,53 +533,13 @@
   pointer-events: all;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
-  padding: 0.25rem 0.375rem;
-  background: var(--surface);
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
   border: 1px solid var(--border);
-  border-radius: 0.375rem;
-  box-shadow: var(--shadow-md);
-}
-
-.edge-action {
-  font-size: 0.75rem;
-  padding: 0.125rem 0.375rem;
-  background: transparent;
-  border: none;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.edge-action:hover {
-  background: var(--surface-hover);
-  border-radius: 0.25rem;
-}
-
-.edge-action--danger {
-  color: var(--danger-text);
-}
-
-.edge-unlink {
-  position: absolute;
-  pointer-events: all;
-  padding: 4px 10px;
-  border: 1px solid var(--danger);
-  border-radius: 999px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
-  color: var(--danger-text);
-  font-size: 0.8125rem;
-  font-weight: 650;
   box-shadow: var(--shadow-md);
-  cursor: pointer;
-}
-
-.edge-unlink:hover {
-  background: var(--danger);
-  color: #ffffff;
-}
-
-.task-waiting {
-  margin: 0;
 }
 
 /* --- Tray ------------------------------------------------------------- */
@@ -427,18 +559,21 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 8px 8px 16px;
-  border-bottom: 1px solid var(--border);
+  padding: 12px 12px 8px 16px;
 }
 
 .tray-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  font-size: 0.9375rem;
+  font: var(--weight-bold) 16px/22px var(--font-display);
 }
 
 .tray-hint {
   margin: 0;
-  padding: 10px 16px 4px;
+  padding: 0 16px 8px;
+  color: var(--ink-3);
 }
 
 .tray-list {
@@ -446,7 +581,7 @@
   overflow: auto;
   list-style: none;
   margin: 0;
-  padding: 6px 10px 16px;
+  padding: 4px 12px 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -455,12 +590,12 @@
 .tray-item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 12px 12px 10px;
   border: 1px solid var(--border);
-  border-left: 4px solid var(--border-strong);
-  border-radius: 10px;
-  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
   cursor: grab;
 }
 
@@ -469,7 +604,12 @@
 }
 
 .tray-title {
-  color: var(--text);
+  color: var(--ink);
+  font: var(--weight-semibold) 14px/20px var(--font-sans);
+}
+
+.tray-item .card-meta {
+  padding-left: 0;
 }
 
 .tray-place {
@@ -489,6 +629,48 @@
 
   .board-toolbar .inline-form .input {
     width: 150px;
+  }
+
+  .board .react-flow__panel.board-toolbar {
+    margin: 12px;
+    max-width: calc(100% - 24px);
+  }
+
+  /* The zoom group is a vertical stack at the bottom right; the legend and the keyboard help are for a desktop. */
+  .board .react-flow__panel.board-zoom {
+    flex-direction: column;
+    margin: 12px;
+    padding: 2px;
+  }
+
+  .board-zoom .board-zoom-in {
+    order: -1;
+  }
+
+  /* The filter is an icon button on a phone; the real select lies over it, unseen. */
+  .board-filter {
+    position: relative;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .board-filter .inline-label {
+    display: contents;
+  }
+
+  .board-filter .select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+  }
+
+  .board-zoom-level,
+  .board-zoom .board-shortcuts,
+  .board .react-flow__panel.board-legend {
+    display: none;
   }
 }
 
@@ -539,3 +721,4 @@ dialog.shortcuts kbd {
   font: 0.75rem/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
   text-align: center;
 }
+

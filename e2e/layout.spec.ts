@@ -4,7 +4,7 @@
 import { expect, test, type Locator } from "@playwright/test";
 import type { MutationResponse } from "../src/shared/api";
 import type { TaskView } from "../src/shared/types";
-import { PERSON_1, api, names, signedInPage, unique } from "./helpers";
+import { api, mapPath, names, PERSON_1, signedInPage, unique } from "./helpers";
 
 /** True when everything inside the element is shown (nothing clipped or cut off with "…"). */
 function fullyShown(element: Locator): Promise<boolean> {
@@ -19,7 +19,7 @@ test("a task card shows only the assignee's avatar, in full; who changed it is i
   await api(two.page, "PATCH", `/api/tasks/${task.id}`, { detail: "Two coats" });
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     await one.page.setViewportSize(viewport);
-    await one.page.goto("/board");
+    await one.page.goto(mapPath());
     const card = one.page.locator(`.react-flow__node[data-id="task:${task.id}"]`);
     await card.scrollIntoViewIfNeeded();
     await expect(card.locator(".provenance")).toHaveCount(0);

@@ -8,7 +8,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { MutationResponse } from "../src/shared/api";
 import type { Project, TaskView } from "../src/shared/types";
-import { api, bootstrap, signIn, unique } from "./helpers";
+import { api, bootstrap, mapPath, signIn, unique } from "./helpers";
 
 const SHOTS = "test-results/projects-shots";
 
@@ -115,7 +115,7 @@ test("the Board and the List can be filtered by project, and the filter stays in
   const loose = await newTask(page, unique("Water the plants"), { x: 960, y: 140, assignee_id: "00000000000000000000000001" });
 
   // The Board.
-  await page.goto("/board");
+  await page.goto(mapPath());
   for (const task of [inProject, elsewhere, loose]) await expect(card(page, task)).toBeVisible();
   await expect(card(page, inProject).locator(".project-chip")).toContainText(mine.name);
   const filter = page.getByLabel("Project", { exact: true });

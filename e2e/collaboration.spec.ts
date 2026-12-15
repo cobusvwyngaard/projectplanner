@@ -8,7 +8,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { addDays, localToday } from "../src/shared/dates";
 import { formatDate } from "../src/shared/format";
 import type { TaskView } from "../src/shared/types";
-import { PERSON_2, api, bootstrap, names, signedInPage, unique } from "./helpers";
+import { api, bootstrap, mapPath, names, PERSON_2, signedInPage, unique } from "./helpers";
 
 test.describe.configure({ timeout: 180_000 });
 
@@ -41,11 +41,11 @@ test("two people plan together and every change is attributed", async ({ browser
   const due = addDays(localToday(), 1);
 
   // Person 2 is looking at the board before anything happens.
-  await p2.goto("/board");
+  await p2.goto(mapPath());
   await expect(p2.getByRole("button", { name: "Note", exact: true })).toBeVisible();
 
   await test.step("Person 1 creates a note", async () => {
-    await p1.goto("/board");
+    await p1.goto(mapPath());
     await p1.getByRole("button", { name: "Note", exact: true }).click();
     await expect(panel(p1).getByRole("heading", { name: "Note" })).toBeVisible();
     await edit(panel(p1).getByLabel("Title"), noteTitle);

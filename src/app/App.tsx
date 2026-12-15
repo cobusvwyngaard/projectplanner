@@ -1,11 +1,13 @@
 // The app shell: header with the navigation (a bottom tab bar on phones), the
 // current view, the item panel over it and the toasts.
 
-import { Suspense, lazy, useEffect, useRef, useState, type JSX, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef, useState, type JSX, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ActivityView } from "./activity/ActivityView";
 import { ActivityIcon, BoardIcon, FeedbackIcon, InboxIcon, ListIcon, LockIcon, LogoMark, MicIcon, PlusIcon, ProjectsIcon, SettingsIcon, WifiOffIcon } from "./components/icons";
 import { CaptureSheet } from "./capture/CaptureSheet";
 import { FeedbackSheet } from "./capture/FeedbackSheet";
+import { BoardPage } from "./board/BoardPage";
+import { HEADER_NOTE_ID } from "./lanes/LanesView";
 import { InboxView } from "./inbox/InboxView";
 import { isTypingTarget } from "./board/shortcuts";
 import { NotificationPrompt } from "./components/NotificationPrompt";
@@ -22,9 +24,6 @@ import { api } from "./api";
 import { store, useLoadStatus, usePlanner, useSyncTrouble } from "./store";
 import { Toasts } from "./toast";
 import { WhatsNewHost } from "./whatsnew/WhatsNewHost";
-
-// React Flow is the largest part of the app; phones open the list first.
-const BoardView = lazy(() => import("./board/BoardView"));
 
 const ICONS: Record<Route, (props: { size?: number }) => JSX.Element> = {
   board: BoardIcon,
@@ -127,6 +126,7 @@ function Shell() {
       <div className="app-column">
         <header className="app-header">
           {routeLabel !== undefined && <h1 className="app-title">{routeLabel}</h1>}
+          {route === "board" && <span className="app-header-note" id={HEADER_NOTE_ID} />}
           {phone && <AvatarMenu current={route} onFeedback={() => setFeedbackOpen(true)} />}
         </header>
         {trouble && (
@@ -172,19 +172,7 @@ function Shell() {
 function View({ route, onCapture }: { route: Route | null; onCapture: () => void }) {
   switch (route) {
     case "board":
-      return (
-        <Suspense
-          fallback={
-            <div className="skeleton-card view-skeleton" role="status" aria-label="Loading the board">
-              <div className="skeleton skeleton--line" />
-              <div className="skeleton skeleton--line skeleton--medium" />
-              <div className="skeleton skeleton--line skeleton--short" />
-            </div>
-          }
-        >
-          <BoardView />
-        </Suspense>
-      );
+      return <BoardPage />;
     case "list":
       return <ListView />;
     case "projects":

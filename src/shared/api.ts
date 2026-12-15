@@ -129,6 +129,10 @@ export interface CreateTaskRequest {
 /** PATCH /api/tasks/:id — status changes are recorded as complete/reopen */
 export interface UpdateTaskRequest extends Partial<CreateTaskRequest> {
   status?: "open" | "done";
+  /** True starts the task (the Doing stage), false takes it back; the server stamps the time */
+  doing?: boolean;
+  /** The task's order inside a lane; null puts it back among the unranked */
+  rank?: number | null;
 }
 
 // POST /api/notes/:id/archive, /unarchive

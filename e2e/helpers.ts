@@ -324,6 +324,11 @@ export async function mcpToolStatus(baseURL: string, token: string, name: string
   return response.status;
 }
 
+/** The Map view of the Board (the free canvas), with any extra address parameters such as item=task:<id>. */
+export function mapPath(extra = ""): string {
+  return extra === "" ? "/board?view=map" : `/board?view=map&${extra}`;
+}
+
 /** A point on the canvas where a double-click or drop lands on the empty board. */
 export async function freeBoardPoint(page: Page): Promise<{ x: number; y: number }> {
   const point = await page.evaluate(() => {

@@ -73,6 +73,25 @@ export function setTaskDone(id: Id, done: boolean): Promise<TaskView | undefined
   );
 }
 
+/**
+ * Start a task (Doing) or take it back to Ready or Waiting. Starting a task that
+ * still waits for something is never refused; the server's warning is shown.
+ */
+export function setDoing(id: Id, doing: boolean): Promise<TaskView | undefined> {
+  return attempt(() =>
+    store.change("task", id, { doing_at: doing ? new Date().toISOString() : null }, async () => {
+      const response = await api.updateTask(id, { doing });
+      for (const warning of response.warnings ?? []) showToast(warning, "info");
+      return response;
+    }),
+  );
+}
+
+/** Put a task at a place in its lane (null: back among the unranked). */
+export function setRank(id: Id, rank: number | null): Promise<TaskView | undefined> {
+  return attempt(() => store.change("task", id, { rank }, () => api.updateTask(id, { rank })));
+}
+
 export interface Move {
   ref: ItemRef;
   x: number;

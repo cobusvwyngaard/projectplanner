@@ -4,11 +4,11 @@
 import { expect, test } from "@playwright/test";
 import type { MutationResponse } from "../src/shared/api";
 import type { TaskView } from "../src/shared/types";
-import { api, bootstrap, names, signIn, signedInPage, unique } from "./helpers";
+import { api, bootstrap, mapPath, names, signIn, signedInPage, unique } from "./helpers";
 
 test("the sidebar names the members and the signed-in person, and C opens the capture sheet", async ({ page }) => {
   await signIn(page, 1);
-  await page.goto("/board");
+  await page.goto(mapPath());
   const { p1, p2 } = await names(page);
   const me = (await bootstrap(page)).me;
   const sidebar = page.locator(".sidebar");

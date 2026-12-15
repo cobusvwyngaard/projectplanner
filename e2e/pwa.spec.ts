@@ -3,7 +3,7 @@
 // of answering from a cache.
 
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { mapPath, signIn } from "./helpers";
 
 test("once signed in, the manifest is linked and the service worker is ready", async ({ page }) => {
   await signIn(page, 1);
@@ -14,7 +14,7 @@ test("once signed in, the manifest is linked and the service worker is ready", a
 
 test("offline, the board says so and the API is never answered from a cache", async ({ page, context }) => {
   await signIn(page, 1);
-  await page.goto("/board");
+  await page.goto(mapPath());
   await expect(page.locator(".react-flow__pane")).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   // The worker claims the open pages on activation, so it controls this one.

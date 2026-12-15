@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type APIResponse, type Page } from "@playwright/test";
 import type { CapturesResponse } from "../src/shared/api";
 import type { Capture } from "../src/shared/types";
-import { McpClient, PERSON_1, api, connectClaude, signIn, unique } from "./helpers";
+import { api, connectClaude, mapPath, McpClient, PERSON_1, signIn, unique } from "./helpers";
 
 /** Where `wrangler dev` accepts a message for the Worker's email() handler. */
 const EMAIL_HANDLER = "/cdn-cgi/handler/email";
@@ -223,7 +223,7 @@ test("a task made from an outside email is marked and sits last in the tray", as
 
   // Board: both tasks are in the tray; the outside one is last, in red, with
   // the words that say why.
-  await page.goto("/board");
+  await page.goto(mapPath());
   const trayItem = page.locator(".tray-item").filter({ hasText: outsideTitle });
   await expect(trayItem).toBeVisible();
   const note = trayItem.locator(".from-outside");

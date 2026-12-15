@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { MutationResponse } from "../src/shared/api";
 import type { Link, TaskView } from "../src/shared/types";
 import { linkRelation } from "../src/app/lib/dependencies";
-import { api, bootstrap, signIn, unique } from "./helpers";
+import { api, bootstrap, mapPath, signIn, unique } from "./helpers";
 
 const panel = (page: Page) => page.locator(".panel");
 const card = (page: Page, task: TaskView) => page.locator(`.react-flow__node[data-id="task:${task.id}"]`);
@@ -39,7 +39,7 @@ test.beforeEach(async ({ page }) => {
 
 test("drawing from one task to another makes the target wait for the source", async ({ page }) => {
   const [first, second] = [await newTask(page, 80, 140), await newTask(page, 520, 140)];
-  await page.goto("/board");
+  await page.goto(mapPath());
   const from = card(page, first).locator(".react-flow__handle.source");
   const to = card(page, second).locator(".react-flow__handle.target");
   await expect(from).toBeVisible();
@@ -69,7 +69,7 @@ test("drawing from one task to another makes the target wait for the source", as
 test("the panel groups a task's dependencies and reverses one", async ({ page }) => {
   const [first, second] = [await newTask(page, 80, 140), await newTask(page, 520, 140)];
   await depend(page, first, second);
-  await page.goto(`/board?item=task:${second.id}`);
+  await page.goto(mapPath(`item=task:${second.id}`));
   await expect(panel(page).getByRole("heading", { name: "Task" })).toBeVisible();
   await expect(panel(page).getByRole("heading", { name: "Waits for" })).toBeVisible();
   const waiting = panel(page).locator(".linked-list").filter({ hasText: first.title });
@@ -84,7 +84,7 @@ test("the panel groups a task's dependencies and reverses one", async ({ page })
 test("ticking off a waiting task warns about its open prerequisite but still ticks it off", async ({ page }) => {
   const [first, second] = [await newTask(page, 80, 140), await newTask(page, 520, 140)];
   await depend(page, first, second);
-  await page.goto("/board");
+  await page.goto(mapPath());
   await card(page, second).getByRole("checkbox", { name: `Tick off “${second.title}”` }).click();
   const toast = page.locator(".toast").filter({ hasText: "Waits for" });
   await expect(toast).toContainText(`Done. Waits for "${first.title}", which is not done yet.`);

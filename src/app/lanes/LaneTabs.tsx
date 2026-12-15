@@ -9,10 +9,13 @@ export function LaneTabs({
   counts,
   active,
   onSelect,
+  dropOn,
 }: {
   counts: Readonly<Record<TaskStage, number>>;
   active: TaskStage;
   onSelect: (stage: TaskStage) => void;
+  /** The tab a lifted card is over */
+  dropOn: TaskStage | null;
 }) {
   return (
     <div className="lane-tabs" role="tablist" aria-label="Lanes">
@@ -27,7 +30,7 @@ export function LaneTabs({
             aria-selected={active === stage}
             aria-controls={`lane-${stage}`}
             data-lane-tab={stage}
-            className={`lane-tab lane-tab--${stage}${active === stage ? " lane-tab--active" : ""}`}
+            className={`lane-tab lane-tab--${stage}${active === stage ? " lane-tab--active" : ""}${dropOn === stage ? " lane-tab--drop" : ""}`}
             onClick={() => onSelect(stage)}
           >
             <Icon size={18} />

@@ -5,6 +5,7 @@
 import type { TaskView } from "../../shared/types";
 import { setDoing, setRank, setTaskDone } from "../actions";
 import { taskTitle } from "../lib/items";
+import type { DropPlan } from "../lib/dragMath";
 import { planMove, type MoveKind, type RankChange } from "../lib/lanes";
 import { showToast } from "../toast";
 
@@ -41,6 +42,28 @@ const MOVED: Record<MoveKind, string> = { up: "up", down: "down", top: "to the t
 async function saveRanks(changes: readonly RankChange[], pick: (change: RankChange) => number | null): Promise<boolean> {
   for (const change of changes) if (!(await setRank(change.id, pick(change)))) return false;
   return true;
+}
+
+/**
+ * A card dropped in a lane: the stage change (if any) and then the ranks, each
+ * through its own action so the server's warnings show, then one Undo toast. When
+ * the ranks cannot be saved the stage change is taken back, so the card returns.
+ */
+export async function dropTask(task: TaskView, plan: DropPlan): Promise<void> {
+  const { rule, ranks } = plan;
+  if (rule.kind === "finish") return finishTask(task);
+  if (rule.kind === "refuse") return;
+  const doing = rule.kind === "start" ? true : rule.kind === "stop" ? false : null;
+  if (doing !== null && !(await setDoing(task.id, doing))) return;
+  if (!(await saveRanks(ranks, (c) => c.rank))) {
+    if (doing !== null) await setDoing(task.id, !doing);
+    return;
+  }
+  const where = doing === null ? "" : doing ? " to Doing" : " to Ready";
+  undoable(`Moved ${quoted(task)}${where}.`, async () => {
+    await saveRanks([...ranks].reverse(), (c) => c.previous);
+    if (doing !== null) await setDoing(task.id, !doing);
+  });
 }
 
 /** Move a task up, down or to the top of the tasks shown with it (its lane and row). */

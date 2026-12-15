@@ -64,6 +64,13 @@ describe("the shortcuts table", () => {
 
   it("lists the keys that stay with React Flow", () => {
     const held = SHORTCUTS.filter((row) => row.action === null).map((row) => row.description);
-    expect(held).toEqual(["Open the focused card", "Move the selected card", "Unlink the selected links"]);
+    expect(held).toEqual([
+      "Open the focused card",
+      "Move the selected card",
+      "Unlink the selected links",
+      "In Lanes, pick up the focused card, and drop it",
+      "In Lanes, move a picked-up card up, down or to another lane",
+      "In Lanes, cancel moving a card",
+    ]);
   });
 });

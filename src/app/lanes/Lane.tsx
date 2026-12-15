@@ -2,11 +2,13 @@
 // this lane. data-lane marks the lane and data-row each list of cards, for a
 // drag layer.
 
+import type { ReactNode } from "react";
 import type { TaskStage } from "../../shared/stage";
 import type { LaneRow } from "../lib/lanes";
-import { LaneCard } from "./LaneCard";
+import { LaneCard, type CardHandlers } from "./LaneCard";
 import { RowHeading } from "./RowHeading";
 import { STAGE_INFO } from "./stages";
+import type { DragView } from "./useCardDrag";
 
 export function Lane({
   stage,
@@ -20,6 +22,9 @@ export function Lane({
   olderDone,
   showOlder,
   onToggleOlder,
+  drag,
+  onPointerDown,
+  onKeyDown,
 }: {
   stage: TaskStage;
   rows: readonly LaneRow[];
@@ -35,12 +40,18 @@ export function Lane({
   olderDone: number;
   showOlder: boolean;
   onToggleOlder: () => void;
+  /** The card being dragged, or null */
+  drag: DragView | null;
+  onPointerDown: CardHandlers["onPointerDown"];
+  onKeyDown: CardHandlers["onKeyDown"];
 }) {
   const { label, Icon, empty } = STAGE_INFO[stage];
   const headingId = `lane-heading-${stage}`;
+  const over = drag !== null && drag.stage === stage;
+  const gap = over && drag.placeholder;
   return (
     <section
-      className={`lane lane--${stage}`}
+      className={`lane lane--${stage}${over ? (drag.refused ? " lane--refuse" : " lane--drop") : ""}`}
       id={`lane-${stage}`}
       data-lane={stage}
       aria-labelledby={headingId}
@@ -52,20 +63,45 @@ export function Lane({
         <span className="count">{count}</span>
       </header>
       <div className="lane-body">
-        {count === 0 && <p className="lane-empty">{empty}</p>}
+        {over && drag.hint && (
+          <p className="lane-hint" role="note">
+            {drag.hint}
+          </p>
+        )}
+        {count === 0 && !gap && <p className="lane-empty">{empty}</p>}
         {rows.map((row) => {
           const tasks = row.lanes[stage].tasks;
-          if (tasks.length === 0) return null;
+          const mine = gap && row.key === drag.rowKey;
+          if (tasks.length === 0 && !mine) return null;
           const folded = grouped && collapsed.has(row.key);
           const order = tasks.map((t) => t.task);
+          const cards: ReactNode[] = [];
+          let seen = 0;
+          const gapHere = () => <li key="gap" className="lane-placeholder" aria-hidden="true" style={{ height: drag?.height }} />;
+          for (const item of tasks) {
+            const lifted = drag?.taskId === item.task.id;
+            if (mine && !lifted && seen === drag.index) cards.push(gapHere());
+            if (!lifted) seen += 1;
+            cards.push(
+              <LaneCard
+                key={item.task.id}
+                item={item}
+                order={order}
+                showProject={!grouped}
+                rowKey={row.key}
+                drag={lifted ? (drag.keyboard ? "picked" : "hidden") : null}
+                onPointerDown={onPointerDown}
+                onKeyDown={onKeyDown}
+              />,
+            );
+          }
+          if (mine && seen <= drag.index) cards.push(gapHere());
           return (
             <div className="lane-row" key={row.key}>
               {grouped && <RowHeading row={row} shown={tasks.length} collapsed={folded} onToggle={() => onToggleRow(row.key)} />}
               {!folded && (
                 <ul className="lane-list" data-row={row.key}>
-                  {tasks.map((item) => (
-                    <LaneCard key={item.task.id} item={item} order={order} showProject={!grouped} />
-                  ))}
+                  {cards}
                 </ul>
               )}
             </div>

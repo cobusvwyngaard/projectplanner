@@ -2,7 +2,7 @@
 // visible tasks sorted into rows (projects) and lanes (stages), in the order
 // each lane shows them. Pure, so it is unit tested; the view only draws it.
 
-import { RANK_MIN_GAP, RANK_STEP, countOpenPrerequisites, rankBetween, taskStage, type TaskStage } from "../../shared/stage";
+import { RANK_STEP, countOpenPrerequisites, needsRenormalise, rankBetween, taskStage, type TaskStage } from "../../shared/stage";
 import type { Id, Link, NoteView, Project, TaskView, User } from "../../shared/types";
 import { linkEnds, taskDependencies } from "./dependencies";
 import { activeProjectList, archivedProjectList, projectMatches, type ProjectFilter } from "./projects";
@@ -256,8 +256,22 @@ export function planMove(order: readonly Pick<TaskView, "id" | "rank">[], id: Id
   const to = how === "top" ? 0 : how === "up" ? from - 1 : from + 1;
   const moved = order[from];
   if (from < 0 || !moved || to < 0 || to >= order.length || to === from) return [];
-  const original = new Map(order.map((t) => [t.id, t.rank]));
-  const next = order.filter((t) => t.id !== id);
+  return planPlacement(
+    order.filter((t) => t.id !== id),
+    moved,
+    to,
+  );
+}
+
+/**
+ * The ranks to save so `moved` sits at index `to` among `others` (the order
+ * shown, without `moved`). Same rules as planMove: everything above the new
+ * place is ranked first, and the whole order is renumbered when two ranks
+ * would end up too close together.
+ */
+export function planPlacement(others: readonly Pick<TaskView, "id" | "rank">[], moved: Pick<TaskView, "id" | "rank">, to: number): RankChange[] {
+  const original = new Map([...others, moved].map((t) => [t.id, t.rank]));
+  const next = [...others];
   next.splice(to, 0, moved);
 
   const change = (taskId: Id, rank: number): RankChange => ({ id: taskId, rank, previous: original.get(taskId) ?? null });
@@ -272,10 +286,11 @@ export function planMove(order: readonly Pick<TaskView, "id" | "rank">[], id: Id
     before = rank;
   }
   const after = next[to + 1]?.rank ?? null;
-  if (before !== null && after !== null && after - before < RANK_MIN_GAP * 2) {
+  const rank = rankBetween(before, after);
+  if (needsRenormalise([before, rank, after].filter((r) => r !== null))) {
     return next.flatMap((t, i) => ((i + 1) * RANK_STEP === t.rank ? [] : [change(t.id, (i + 1) * RANK_STEP)]));
   }
-  changes.push(change(id, rankBetween(before, after)));
+  changes.push(change(moved.id, rank));
   return changes;
 }
 

@@ -1,8 +1,9 @@
 // A task card in a lane: tick box, title, what it waits for and what needs it,
 // due date, notes, who. Tapping it opens the item panel; the ⋯ menu moves it.
-// Stable hooks for a drag layer: data-task-id on the card.
+// Stable hooks for the drag: data-task-id on the card. Space picks a card up (see useCardDrag).
 
-import { memo } from "react";
+import { memo, type KeyboardEvent, type PointerEvent } from "react";
+import type { TaskStage } from "../../shared/stage";
 import type { TaskView } from "../../shared/types";
 import { ArrowRightIcon, BackIcon, CheckIcon, DownIcon, EyeIcon, NoteIcon, PlayIcon, TopIcon, UndoIcon, UpIcon } from "../components/icons";
 import { AssigneeChip, ClaudeMark, DueChip, FromOutsideNote, TaskProject, WaitingNote } from "../components/ui";
@@ -15,15 +16,29 @@ import { usePlanner } from "../store";
 import { CardMenu, type MenuAction } from "./CardMenu";
 import { finishTask, moveTask, reopenTask, startTask, stopTask } from "./moves";
 
+/** What starts a drag from a card: a press (finger, pen, mouse) or a key. */
+export interface CardHandlers {
+  onPointerDown: (e: PointerEvent<HTMLElement>, task: TaskView, stage: TaskStage, rowKey: string) => void;
+  onKeyDown: (e: KeyboardEvent<HTMLElement>, task: TaskView, stage: TaskStage, rowKey: string) => void;
+}
+
 export const LaneCard = memo(function LaneCard({
   item,
   order,
   showProject,
-}: {
+  rowKey,
+  drag,
+  onPointerDown,
+  onKeyDown,
+}: CardHandlers & {
   item: LaneTask;
   /** The tasks shown with this one, in order: its lane and row */
   order: readonly TaskView[];
   showProject: boolean;
+  /** The row (project) the card sits in; a card is only dropped in its own row */
+  rowKey: string;
+  /** Lifted by a pointer (hidden, a clone follows it) or by the keyboard (stays, keeps focus) */
+  drag: "hidden" | "picked" | null;
 }) {
   const { task, stage } = item;
   const links = usePlanner((s) => s.links);
@@ -50,7 +65,13 @@ export const LaneCard = memo(function LaneCard({
   actions.push({ id: "open", label: "Open", icon: <EyeIcon size={18} />, run: () => openItem({ type: "task", id: task.id }) });
 
   return (
-    <li className={`lane-card lane-card--${stage}${waiting ? " lane-card--waiting" : ""}`} data-task-id={task.id} data-stage={stage}>
+    <li
+      className={`lane-card lane-card--${stage}${waiting ? " lane-card--waiting" : ""}${drag ? ` lane-card--${drag}` : ""}`}
+      data-task-id={task.id}
+      data-stage={stage}
+      tabIndex={done ? undefined : 0}
+      {...(!done && { onPointerDown: (e: PointerEvent<HTMLElement>) => onPointerDown(e, task, stage, rowKey), onKeyDown: (e: KeyboardEvent<HTMLElement>) => onKeyDown(e, task, stage, rowKey) })}
+    >
       <label className="task-check lane-check" title={done ? "Reopen" : "Tick off"}>
         <input
           type="checkbox"

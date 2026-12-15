@@ -50,6 +50,18 @@ export const SHORTCUTS: readonly ShortcutRow[] = [
     action: null,
     description: "Unlink the selected links",
   },
+  { keys: [{ event: " ", label: "Space" }], action: null, description: "In Lanes, pick up the focused card, and drop it" },
+  {
+    keys: [
+      { event: "ArrowUp", label: "↑" },
+      { event: "ArrowDown", label: "↓" },
+      { event: "ArrowLeft", label: "←" },
+      { event: "ArrowRight", label: "→" },
+    ],
+    action: null,
+    description: "In Lanes, move a picked-up card up, down or to another lane",
+  },
+  { keys: [{ event: "Escape", label: "Esc" }], action: null, description: "In Lanes, cancel moving a card" },
 ];
 
 /** Everything a key press carries, as the board sees it. */

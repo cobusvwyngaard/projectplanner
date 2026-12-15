@@ -49,6 +49,11 @@
       "new_sqlite_classes": ["PlannerMcp"]
     }
   ],
+  // Public values only. Secrets (login phrases, VAPID_PRIVATE_KEY, APP_LOCK_CODE,
+  // ELEVENLABS_API_KEY) are set in Cloudflare with `wrangler secret put`.
+  "vars": {
+    "VAPID_PUBLIC_KEY": "BHHLCP6Pd2wAYdELaWBQAMlFJmdgPUfFbqBT3j5fvMuAMExL4i0QWO7neKVo_2RMIVzAasDiR1yL9vf4R4NwyPw"
+  },
   "triggers": {
     // Retry pending or failed transcriptions and close abandoned Claude runs.
     "crons": ["*/10 * * * *"]

@@ -236,6 +236,8 @@ export function LanesView({ switcher }: { switcher: ReactNode }) {
 
   const refocus = (id: Id) => {
     window.requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
       const card = cardOf(track.current, id);
       if (card && !card.closest("[inert]")) card.focus({ preventScroll: true });
     });

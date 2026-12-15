@@ -451,6 +451,28 @@ at the bottom of each section.
   ticking a task off while it still waits for an open task says so ("Waits
   for \"Book plumber\", which is not done yet."). The task is written as
   asked either way.
+- **Doing is its own column, not a third status (board redesign, 2026-12-15).**
+  `tasks.doing_at` is a nullable timestamp beside `status`, so the
+  `status IN ('open','done')` CHECK stays and nothing has to be rebuilt:
+  SQLite cannot change a CHECK in place, so widening it means copying the
+  whole table, with its links, events and foreign keys. A timestamp also says
+  when the task was started, and "not started" is simply null. Done clears
+  it in the same change, so the two cannot disagree.
+- **Lane order is a fractional `rank`.** Dropping a card between two others
+  writes one number (the midpoint), so one drag is one task, one event, one
+  revert. Integer positions would renumber every card below the drop and
+  record an event for each. Null means unranked and sorts after ranked tasks
+  by the rules in `docs/board-redesign.md`. If neighbours ever get closer than
+  1e-6 the app renumbers; the server does not need to.
+- **The stage is derived and shared, not stored.** Waiting and Ready come
+  from the dependency links, so they cannot be set by hand or go stale;
+  `taskStage` is one pure function the app and the Worker both use.
+- **Claude cannot set `doing_at` or `rank`.** Starting a task says a person is
+  working on it, and a person's order is theirs; SPEC section 5 keeps Claude
+  from changing a person's working state. The two fields are left out of
+  Claude's writable list, so the refusal does not depend on the tool schemas
+  alone. Claude reads the stage in `get_board`, and ticking a task off still
+  clears Doing.
 
 ## Front end
 

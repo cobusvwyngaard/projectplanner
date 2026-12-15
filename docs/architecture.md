@@ -253,6 +253,36 @@ and `nearestFreeSpot` live in `src/shared/placement.ts`; the app uses the
 latter to put cards added from the toolbar or the tray beside, not on top
 of, the cards in the middle of the view.
 
+## Task stage and lane order
+
+The Lanes board (`docs/board-redesign.md`) needs two stored task fields:
+`doing_at` (set when a person starts a task) and `rank` (a fractional order
+inside a lane). Migration `0010_task_doing_rank.sql` adds both as nullable
+columns. They are ordinary task fields in `ENTITIES.task`, so they go through
+`mutate()`, appear in event diffs and are restored by revert like `due_date`.
+Only the `human` actor may write them (`TASK_BOARD_FIELDS` in
+`src/worker/mutate/entities.ts`); Claude's writable list leaves them out, so
+`update_task` and `create_task` refuse them twice over: the zod schemas are
+strict, and mutate() refuses the fields.
+
+- `PATCH /api/tasks/:id` accepts `doing` (boolean; the server stamps `doing_at`
+  with the time, keeps the first time when a started task is started again, and
+  clears it on `false`) and `rank` (a finite number, or null, within
+  ±1 000 000 like a coordinate). The app sends one rank per move; there is no
+  batch endpoint and no renumbering on the server.
+- In `prepareChange`, a task that becomes done has `doing_at` cleared in the
+  same change (one event, `before` carries the old `doing_at`), a task that is
+  done cannot be started, and reopening leaves `doing_at` null. Archiving does
+  not touch it. A revert may restore any value.
+- Starting a task that still waits for an open task is allowed and returns the
+  same non-blocking warning as ticking one off (`prerequisiteWarnings`).
+- The stage is never stored. `taskStage` in `src/shared/stage.ts` works it out
+  (done, then doing, then waiting, then ready) from the task and the number of
+  its open, non-archived prerequisites (`countOpenPrerequisites`), and the app
+  and the Worker both import it. `get_board` adds it as a read-only `stage` on
+  each task, counted over every open task so a filter never changes it.
+  `rankBetween` and `needsRenormalise` in the same file are for the app.
+
 ## Provenance
 
 Badges ("Cobus", "Claude (via Cobus)") come from the first and last event of

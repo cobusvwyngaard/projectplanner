@@ -211,6 +211,12 @@ Run in this order; each OpenCode prompt starts from the latest `main`.
 5. Done 2026-12-14: Prompts E (projects, merged in 54c0440), F (feedback, f2c2bb1) and G (push, 70525a0). The agents were run from this Claude Code session through `claude -p` in separate worktrees, and each branch was reviewed and its four checks rerun before merging. Still to do by the owner after G is live: set `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY` (SETUP.md), then switch notifications on per device.
 6. **Prompt H: "What's new" window** (findings item 11, release notes for the app), requested 2026-12-14; run after Prompt D, because both use the e2e server's port.
 7. **DONE locally 2026-12-15, not yet pushed: the design pass (findings item 10):** Claude Design's result is in `docs/design/` (screens, reference HTML, tokens, icons, notes) with the coding prompt `docs/PROMPT.md`, which the project manager updated on 2026-12-14 with everything built since the design was drawn (dependencies, projects, feedback, notifications, names from the users list, the phone bar). Run it in the four parts it names, each as its own OpenCode-style task with the RULES block, one part per new chat, after Prompt H is merged so the What's new dialog is included; review each part with screenshots against `docs/design/screens/`. The original export copy `docs/design/PROMPT.md` is not maintained.
+   **Board redesign** (owner request 2026-12-15; brief `docs/board-redesign.md`, build plan in its section 5), five phases, each its own branch, reviewed and checked before the next:
+   - Phase 1, data and server (`doing_at`, `rank`, `taskStage`, `get_board.stage`): built on branch `opencode/board-1`, awaiting review and merge.
+   - Phase 2, Lanes view: not started.
+   - Phase 3, chains and navigation: not started.
+   - Phase 4, Sequence view: not started.
+   - Phase 5, polish and docs: not started.
 8. **The project manager writes HANDOFF.md and FEATURES.md** (not
    OpenCode): HANDOFF.md says what was built, what is verified live and what
    is not (claude.ai menu names, iPhone home-screen sign-in, CPU limits on

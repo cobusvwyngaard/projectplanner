@@ -544,6 +544,27 @@ at the bottom of each section.
 - **Smoke tests** run `wrangler dev` on port 8788 with a fresh database in
   `.wrangler/e2e` (`scripts/e2e-server.mjs`) and sign in with the phrases
   from `.dev.vars`; see `e2e/README.md`.
+- **The redesign was applied in four parts** (shell and tokens; board and
+  item panel; list, inbox, activity and projects; settings, sheets, sign-in
+  and states), each merged on its own. The design tokens live in
+  `src/app/styles.css` as CSS variables (the sign-in page carries its own
+  copy of them, since the worker renders it and it loads nothing external).
+- **Claude is a purple star, never a letter.** Wherever Claude acts or is
+  assigned, the star icon (with a visually hidden "Claude") stands in. Yellow
+  is kept for "needs attention" and purple for Claude, so neither is offered
+  as a label or project colour; existing labels and projects keep theirs and
+  custom colours still work.
+- **Sheets trap focus.** The capture, feedback and notification sheets keep
+  Tab inside, close on Escape (the capture and feedback sheets only when
+  nothing is typed) and give focus back, through `useModalFocus`.
+- **The notification prompt asks once.** It appears only when someone else
+  has just added something, the server has push keys, the browser supports
+  push, permission is still "default" and this device is not subscribed.
+  "Not now", the cross and Escape are remembered per device in
+  `localStorage` and it never asks again; Settings stays the way back.
+- **The offline banner keeps its wording.** The design promised that changes
+  "sync when you're back", which SPEC 6.1 rules out for version 1, so only
+  its look changed.
 
 ## Capture and transcription
 

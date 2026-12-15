@@ -3350,6 +3350,10 @@ textarea {
 }
 
 /* Capture sheet and inbox (phase 2) */
+.modal-backdrop:focus {
+  outline: none;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;

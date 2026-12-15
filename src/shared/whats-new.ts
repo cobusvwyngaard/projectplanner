@@ -14,6 +14,18 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: "2026-12-15",
+    date: "2026-12-15",
+    title: "A new look",
+    points: [
+      "The planner has a new look, in both light and dark.",
+      "On a computer the menu is a sidebar, and on a phone it is the bar at the bottom. On a phone, Projects, Settings and Feedback are now in the menu on your picture.",
+      "Capture now opens a sheet, where you can record, type or add a file.",
+      "The date of the last update is now at the bottom of Settings.",
+      "The board shows only who a note or task is assigned to, and a small purple star when the planner's AI helper is involved. Who changed what is shown in the item and in Activity.",
+    ],
+  },
+  {
     id: "2026-12-14",
     date: "2026-12-14",
     title: "Arrows, projects, feedback and notifications",

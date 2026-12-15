@@ -6,8 +6,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { PushStateResponse } from "../../shared/api";
-import type { Id } from "../../shared/types";
+import type { Id, User } from "../../shared/types";
 import { api } from "../api";
+import { useModalFocus } from "../hooks";
 import { adderOfNewItem, mayAskForNotifications, pushSupported } from "../lib/push";
 import { promptAnswered, rememberPromptAnswered, storedDeviceId, subscribeThisDevice } from "../push-device";
 import { usePlanner } from "../store";
@@ -64,15 +65,6 @@ export function NotificationPrompt({ blocked }: { blocked: boolean }) {
     setAnswered(true);
   };
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") dismiss();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
   if (!open || adder === undefined || publicKey === null) return null;
 
   const turnOn = async () => {
@@ -83,11 +75,31 @@ export function NotificationPrompt({ blocked }: { blocked: boolean }) {
     if (device) showToast("Notifications are on for this device.");
   };
 
+  return <PromptSheet adder={adder} me={me} busy={busy} onTurnOn={() => void turnOn()} onDismiss={dismiss} />;
+}
+
+interface PromptSheetProps {
+  adder: User;
+  me: User;
+  busy: boolean;
+  onTurnOn: () => void;
+  onDismiss: () => void;
+}
+
+function PromptSheet({ adder, me, busy, onTurnOn, onDismiss }: PromptSheetProps) {
+  const dialogRef = useModalFocus(onDismiss);
   const name = adder.display_name;
   return (
-    <div className="modal-backdrop sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="prompt-title">
+    <div
+      ref={dialogRef}
+      tabIndex={-1}
+      className="modal-backdrop sheet-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="prompt-title"
+    >
       <div className="modal prompt-sheet">
-        <button type="button" className="icon-button prompt-close" aria-label="Close" onClick={dismiss}>
+        <button type="button" className="icon-button prompt-close" aria-label="Close" onClick={onDismiss}>
           <CloseIcon />
         </button>
         <div className="prompt-art" aria-hidden="true">
@@ -125,10 +137,10 @@ export function NotificationPrompt({ blocked }: { blocked: boolean }) {
           </li>
         </ul>
         <div className="prompt-actions">
-          <button type="button" className="button button--primary button--large" autoFocus disabled={busy} onClick={() => void turnOn()}>
+          <button type="button" className="button button--primary button--large" autoFocus disabled={busy} onClick={onTurnOn}>
             Turn on notifications
           </button>
-          <button type="button" className="button button--large" disabled={busy} onClick={dismiss}>
+          <button type="button" className="button button--large" disabled={busy} onClick={onDismiss}>
             Not now
           </button>
         </div>

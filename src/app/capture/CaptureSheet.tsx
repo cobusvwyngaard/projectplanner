@@ -6,6 +6,7 @@ import { api, errorMessage } from "../api";
 import { store } from "../store";
 import { reportError, showToast } from "../toast";
 import { BackIcon, ChevronRightIcon, CloseIcon, FeedbackIcon, MicIcon, TypeIcon, UploadIcon } from "../components/icons";
+import { useModalFocus } from "../hooks";
 
 interface Props {
   autoStart: boolean;
@@ -77,6 +78,11 @@ export function CaptureSheet({ autoStart, onClose, onFeedback }: Props) {
   // Text state.
   const [text, setText] = useState("");
   const [textSaving, setTextSaving] = useState(false);
+
+  // Escape closes the sheet, unless there is typing in it that would be lost.
+  const dialogRef = useModalFocus(() => {
+    if (text.trim() === "") onClose();
+  });
 
   const stopTracks = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -376,7 +382,7 @@ export function CaptureSheet({ autoStart, onClose, onFeedback }: Props) {
   };
 
   return (
-    <div className="modal-backdrop sheet-backdrop" role="dialog" aria-modal="true" aria-label="Capture">
+    <div ref={dialogRef} tabIndex={-1} className="modal-backdrop sheet-backdrop" role="dialog" aria-modal="true" aria-label="Capture">
       <div className="modal capture-sheet">
         <header className="modal-head">
           {mode !== "record" && (

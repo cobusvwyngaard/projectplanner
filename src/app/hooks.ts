@@ -1,6 +1,6 @@
 // Small browser hooks shared by the views.
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 
 /** Phones get the list by default, a bottom tab bar and full-screen sheets. */
 export const PHONE_QUERY = "(max-width: 767px)";
@@ -171,4 +171,57 @@ export function useDraft(value: string, save: (next: string) => Promise<boolean>
   };
 
   return { draft, change, commit, cancel, saving, error };
+}
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Keyboard behaviour of a modal sheet: focus moves into it when it opens (to
+ * the sheet itself, unless a control inside already took it), Tab and
+ * Shift+Tab stay inside it, Escape calls onEscape, and focus goes back to
+ * where it was when it closes. Put the returned ref and tabIndex={-1} on the
+ * element that has role="dialog".
+ */
+export function useModalFocus(onEscape: () => void): RefObject<HTMLDivElement | null> {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const escape = useRef(onEscape);
+  escape.current = onEscape;
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!dialog.contains(document.activeElement)) dialog.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        escape.current();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const stops = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (!first || !last) {
+        e.preventDefault();
+        return;
+      }
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === dialog)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    dialog.addEventListener("keydown", onKey);
+    return () => {
+      dialog.removeEventListener("keydown", onKey);
+      if (before?.isConnected) before.focus();
+    };
+  }, []);
+
+  return ref;
 }

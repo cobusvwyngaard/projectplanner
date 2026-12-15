@@ -200,3 +200,21 @@ function buildWav(): Buffer {
   header.writeUInt32LE(samples, 40);
   return Buffer.concat([header, Buffer.alloc(samples, 128)]);
 }
+
+test("Tab stays inside the capture sheet and Escape closes it", async ({ page }) => {
+  await signIn(page, 1);
+  await page.goto("/board");
+  await recordButton(page).click();
+  const sheet = page.getByRole("dialog", { name: "Capture" });
+  await expect(sheet).toBeVisible();
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Tab");
+    await expect(sheet.locator(":focus")).toHaveCount(1);
+  }
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Shift+Tab");
+    await expect(sheet.locator(":focus")).toHaveCount(1);
+  }
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+});

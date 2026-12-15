@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { api, errorMessage } from "../api";
 import { BackIcon, CloseIcon } from "../components/icons";
+import { useModalFocus } from "../hooks";
 import { showToast } from "../toast";
 
 interface Props {
@@ -44,6 +45,11 @@ export function FeedbackSheet({ page, onClose, onBack }: Props) {
   const [sending, setSending] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+
+  // Escape closes the sheet, unless there is typing in it that would be lost.
+  const dialogRef = useModalFocus(() => {
+    if (text.trim() === "" && !recording) onClose();
+  });
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -153,7 +159,7 @@ export function FeedbackSheet({ page, onClose, onBack }: Props) {
   };
 
   return (
-    <div className="modal-backdrop sheet-backdrop" role="dialog" aria-modal="true" aria-label="Feedback">
+    <div ref={dialogRef} tabIndex={-1} className="modal-backdrop sheet-backdrop" role="dialog" aria-modal="true" aria-label="Feedback">
       <div className="modal capture-sheet feedback-sheet">
         <header className="modal-head">
           <button type="button" className="icon-button" aria-label="Back to Capture" disabled={recording} onClick={onBack}>

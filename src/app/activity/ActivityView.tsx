@@ -8,7 +8,10 @@ import { actorLabel } from "../../shared/actors";
 import { formatDateTime } from "../../shared/format";
 import type { Id, ItemRef, PlannerEvent } from "../../shared/types";
 import { api, errorMessage } from "../api";
-import { EventEntry, RevertButton, RevertConflicts, useRevert } from "../components/events";
+import { addDays } from "../../shared/dates";
+import { CalendarIcon, ClaudeIcon, DownIcon } from "../components/icons";
+import { EventEntry, MovesEntry, RevertButton, RevertConflicts, useRevert } from "../components/events";
+import { Avatar } from "../components/ui";
 import type { DescribeContext } from "../lib/events";
 import {
   NO_FILTERS,
@@ -16,9 +19,14 @@ import {
   WHO_FILTERS,
   appendPage,
   appendRuns,
+  dateRangeLabel,
   eventsQuery,
+  feedEntries,
   feedFrom,
+  groupByDay,
   hasFilters,
+  personOptionIsSelected,
+  personOptions,
   rangeProblem,
   refreshFeed,
   type ActivityFilters,
@@ -50,7 +58,7 @@ export function ActivityView() {
   return (
     <div className="page activity">
       <header className="page-head">
-        <div className="segmented" role="tablist" aria-label="Activity">
+        <div className="list-tabs" role="tablist" aria-label="Activity">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -59,7 +67,7 @@ export function ActivityView() {
               id={`activity-tab-${t.id}`}
               aria-selected={tab === t.id}
               aria-controls="activity-panel"
-              className="segment"
+              className={`list-tab${tab === t.id ? " list-tab--active" : ""}`}
               onClick={() => setTab(t.id)}
             >
               {t.label}
@@ -165,35 +173,78 @@ function ChangesFeed({
   const ctx = useDescribeContext(feed?.titles ?? NO_TITLES);
   const runIntent = filters.runId !== null ? feed?.runs.get(filters.runId)?.intent : undefined;
   const set = (patch: Partial<ActivityFilters>) => onFilters({ ...filters, ...patch });
+  const userList = useMemo(() => [...users.values()], [users]);
+  const options = useMemo(() => personOptions(userList), [userList]);
+  const today = usePlanner((s) => s.today);
+  const [datesOpen, setDatesOpen] = useState(filters.from !== "" || filters.to !== "");
+  const days = useMemo(() => (feed ? groupByDay(feedEntries(feed.events), today) : []), [feed, today]);
 
   return (
     <>
       <div className="filters" role="group" aria-label="Filters">
-        <div className="segmented" role="group" aria-label="Who made the change">
-          {WHO_FILTERS.map((w) => (
-            <button
-              key={w.id}
-              type="button"
-              className="segment"
-              aria-pressed={filters.who === w.id}
-              onClick={() => set({ who: w.id })}
-            >
-              {w.label}
-            </button>
-          ))}
-        </div>
-        <label className="inline-label">
-          <span>Person</span>
-          <select className="input select" aria-label="Person" value={filters.userId ?? ""} onChange={(e) => set({ userId: e.target.value || null })}>
-            <option value="">Everyone</option>
-            {[...users.values()].map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.display_name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="date-range">
+        {options ? (
+          <div className="segmented" role="group" aria-label="Who made the change">
+            {options.map((option) => {
+              const user = option.kind === "person" ? users.get(option.userId ?? "") : undefined;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  className="segment segment--person"
+                  aria-pressed={personOptionIsSelected(option, filters)}
+                  onClick={() => set({ who: option.who, userId: option.userId })}
+                >
+                  {user && <Avatar user={user} decorative />}
+                  {option.kind === "claude" && (
+                    <span className="avatar avatar--claude" aria-hidden="true">
+                      <ClaudeIcon size={12} />
+                    </span>
+                  )}
+                  {option.kind === "everyone" ? "Everyone" : option.kind === "claude" ? "Claude" : user?.display_name}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <>
+            <div className="segmented" role="group" aria-label="Who made the change">
+              {WHO_FILTERS.map((w) => (
+                <button
+                  key={w.id}
+                  type="button"
+                  className="segment"
+                  aria-pressed={filters.who === w.id}
+                  onClick={() => set({ who: w.id })}
+                >
+                  {w.label}
+                </button>
+              ))}
+            </div>
+            <label className="inline-label">
+              <span>Person</span>
+              <select className="input select" aria-label="Person" value={filters.userId ?? ""} onChange={(e) => set({ userId: e.target.value || null })}>
+                <option value="">Everyone</option>
+                {userList.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.display_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
+        <button
+          type="button"
+          className="button date-button"
+          aria-expanded={datesOpen || problem !== null}
+          aria-controls="date-range"
+          onClick={() => setDatesOpen((open) => !open)}
+        >
+          <CalendarIcon size={16} />
+          {dateRangeLabel(filters, today)}
+          <DownIcon size={16} />
+        </button>
+        <div className="date-range" id="date-range" hidden={!datesOpen && problem === null}>
           <label className="inline-label">
             <span>From</span>
             <input
@@ -216,6 +267,9 @@ function ChangesFeed({
               onChange={(e) => set({ to: e.target.value })}
             />
           </label>
+          <button type="button" className="button button--quiet" onClick={() => set({ from: addDays(today, -6), to: today })}>
+            Last 7 days
+          </button>
         </div>
         {filters.runId !== null && (
           <span className="filter-chip">
@@ -241,24 +295,42 @@ function ChangesFeed({
           {error}
         </p>
       )}
-      {!problem && !error && feed === null && <p className="muted">Loading the activity…</p>}
+      {!problem && !error && feed === null && (
+        <div className="skeleton-card" role="status" aria-label="Loading the activity">
+          <div className="skeleton skeleton--line skeleton--short" />
+          <div className="skeleton skeleton--line" />
+          <div className="skeleton skeleton--line skeleton--medium" />
+        </div>
+      )}
       {feed && feed.events.length === 0 && (
         <p className="empty">{hasFilters(filters) ? "No changes match these filters." : "Nothing has happened yet."}</p>
       )}
       {feed && feed.events.length > 0 && (
-        <ol className="feed" aria-label="Changes, newest first">
-          {feed.events.map((event) => (
-            <EventEntry
-              key={event.id}
-              event={event}
-              ctx={ctx}
-              extras={feed}
-              open={opens(event)}
-              onRunClick={onShowRun}
-              onReverted={refresh}
-            />
+        <div className="feed-days" role="group" aria-label="Changes, newest first">
+          {days.map((group) => (
+            <section key={group.day} className="feed-day" aria-label={group.heading}>
+              <h2 className="feed-day-heading">{group.heading}</h2>
+              <ol className="feed">
+                {group.entries.map((entry) =>
+                  entry.kind === "event" ? (
+                    <EventEntry
+                      key={entry.event.id}
+                      event={entry.event}
+                      ctx={ctx}
+                      extras={feed}
+                      open={opens(entry.event)}
+                      onRunClick={onShowRun}
+                      avatar
+                      onReverted={refresh}
+                    />
+                  ) : (
+                    <MovesEntry key={entry.events[0]?.id} entry={entry} ctx={ctx} />
+                  ),
+                )}
+              </ol>
+            </section>
           ))}
-        </ol>
+        </div>
       )}
       {feed && feed.next !== null && (
         <div className="load-more">

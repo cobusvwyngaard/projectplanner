@@ -2,17 +2,18 @@
 // see what each holds. A project is a grouping, like a label with a due date;
 // which tasks belong to it is chosen on the task.
 
-import { useId, useMemo, useState, type FormEvent } from "react";
+import { useId, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
 import { PRESET_COLOURS } from "../../shared/colour";
 import { formatDue } from "../../shared/format";
 import type { Project } from "../../shared/types";
 import { createProject, setProjectArchived, updateProject } from "../actions";
+import { PlusIcon } from "../components/icons";
 import { DueChip, ProjectChip } from "../components/ui";
 import { useDraft } from "../hooks";
-import { activeProjectList, archivedProjectList, summariseProject } from "../lib/projects";
+import { PROJECT_PARAM, activeProjectList, archivedProjectList, summariseProject } from "../lib/projects";
 import { taskTitle } from "../lib/items";
 import { DueDateField } from "../panel/fields";
-import { openItem } from "../router";
+import { navigate, openItem } from "../router";
 import { ColourPicker } from "../settings/ColourPicker";
 import { usePlanner } from "../store";
 
@@ -25,22 +26,39 @@ export function ProjectsView() {
   const projects = usePlanner((s) => s.projects);
   const active = useMemo(() => activeProjectList(projects), [projects]);
   const archived = useMemo(() => archivedProjectList(projects), [projects]);
+  const form = useRef<HTMLFormElement>(null);
   return (
     <div className="page projects-view">
       <p className="muted">
         A project groups tasks, like a label does, and can have a due date. A task is in at most one project; choose it
         on the task.
       </p>
-      <NewProjectForm />
       {active.length === 0 ? (
-        <p className="empty">No projects yet. Create one above.</p>
+        <p className="empty">No projects yet. Create one below.</p>
       ) : (
         <ul className="project-list" aria-label="Projects">
           {active.map((project) => (
             <ProjectCard key={project.id} project={project} />
           ))}
+          <li className="project-new">
+            <button
+              type="button"
+              className="project-new-button"
+              onClick={() => {
+                form.current?.scrollIntoView({ block: "center" });
+                form.current?.querySelector("input")?.focus();
+              }}
+            >
+              <span className="project-new-plus" aria-hidden="true">
+                <PlusIcon size={20} />
+              </span>
+              <span className="project-new-title">New project</span>
+              <span className="project-new-hint">Give it a name and a colour</span>
+            </button>
+          </li>
         </ul>
       )}
+      <NewProjectForm formRef={form} />
       {archived.length > 0 && (
         <section className="archived-projects" aria-labelledby="archived-projects-heading">
           <h2 id="archived-projects-heading">Archived projects</h2>
@@ -56,7 +74,7 @@ export function ProjectsView() {
   );
 }
 
-function NewProjectForm() {
+function NewProjectForm({ formRef }: { formRef: RefObject<HTMLFormElement | null> }) {
   const nameId = useId();
   const [name, setName] = useState("");
   const [colour, setColour] = useState(FIRST_PRESET);
@@ -74,7 +92,7 @@ function NewProjectForm() {
   };
 
   return (
-    <form className="new-project" onSubmit={(e) => void submit(e)} aria-labelledby={`${nameId}-heading`}>
+    <form className="new-project" ref={formRef} onSubmit={(e) => void submit(e)} aria-labelledby={`${nameId}-heading`}>
       <h2 id={`${nameId}-heading`}>New project</h2>
       <div className="field">
         <label className="field-label" htmlFor={nameId}>
@@ -114,20 +132,28 @@ function ProjectCard({ project }: { project: Project }) {
     async (next) => (await updateProject(project.id, { description: next.trim() === "" ? null : next })) !== undefined,
   );
   const headingId = useId();
+  const total = summary.open + summary.done;
   return (
     <li className="project-card" aria-labelledby={headingId}>
       <div className="project-card-head">
-        <h2 className="project-card-title" id={headingId}>
-          <ProjectChip project={project} />
-        </h2>
-        <div className="project-card-actions">
-          <button type="button" className="button button--small" aria-expanded={editing} onClick={() => setEditing((open) => !open)}>
-            {editing ? "Done editing" : `Edit ${project.name}`}
-          </button>
-          <button type="button" className="button button--small button--quiet" onClick={() => void setProjectArchived(project.id, true)}>
-            Archive {project.name}
-          </button>
+        <ProgressRing done={summary.done} total={total} colour={project.colour_hex} />
+        <div className="project-card-name">
+          <h2 className="project-card-title" id={headingId}>
+            <span className="project-dot" style={{ background: project.colour_hex }} aria-hidden="true" />
+            {project.name}
+          </h2>
+          {project.description !== null && project.description !== "" && !editing && (
+            <p className="project-description">{project.description}</p>
+          )}
         </div>
+      </div>
+      <div className="project-card-actions">
+        <button type="button" className="button button--small" aria-expanded={editing} onClick={() => setEditing((open) => !open)}>
+          {editing ? "Done editing" : `Edit ${project.name}`}
+        </button>
+        <button type="button" className="button button--small button--quiet" onClick={() => void setProjectArchived(project.id, true)}>
+          Archive {project.name}
+        </button>
       </div>
       <p className="project-counts small">
         <span>{summary.open} open</span> · <span>{summary.done} done</span> ·{" "}
@@ -139,7 +165,6 @@ function ProjectCard({ project }: { project: Project }) {
           </>
         )}
       </p>
-      {project.description !== null && project.description !== "" && !editing && <p className="project-description">{project.description}</p>}
       {editing && (
         <div className="project-edit">
           <div className="field">
@@ -188,22 +213,67 @@ function ProjectCard({ project }: { project: Project }) {
         </div>
       )}
       {summary.openTasks.length === 0 ? (
-        <p className="muted small">No open tasks in this project.</p>
+        total === 0 ? (
+          <button type="button" className="project-first-task" onClick={() => navigate(`/list?${PROJECT_PARAM}=${encodeURIComponent(project.id)}`)}>
+            <PlusIcon size={16} />
+            Add the first task
+          </button>
+        ) : (
+          <p className="muted small">No open tasks in this project.</p>
+        )
       ) : (
-        <ul className="rows project-tasks" aria-label={`Open tasks in ${project.name}`}>
-          {summary.openTasks.map((task) => (
-            <li key={task.id} className="row">
-              <button type="button" className="row-main" onClick={() => openItem({ type: "task", id: task.id })}>
-                <span className="row-title">{taskTitle(task)}</span>
-                <span className="row-meta">
-                  <DueChip due={task.due_date} done={false} />
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="eyebrow">Next up</p>
+          <ul className="rows project-tasks" aria-label={`Open tasks in ${project.name}`}>
+            {summary.openTasks.map((task, index) => (
+              <li key={task.id} className={`row${index === 0 ? " row--next" : ""}`}>
+                <button type="button" className="row-main" onClick={() => openItem({ type: "task", id: task.id })}>
+                  <span className="row-body">
+                    <span className="row-title">{taskTitle(task)}</span>
+                    <span className="row-meta">
+                      <DueChip due={task.due_date} done={false} withIcon />
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
+      <div className="project-card-foot">
+        <button type="button" className="link-button" onClick={() => navigate(`/board?${PROJECT_PARAM}=${encodeURIComponent(project.id)}`)}>
+          Show on board
+        </button>
+      </div>
     </li>
+  );
+}
+
+/** Done tasks out of all of a project's tasks, as a ring in the project's colour with "3/5" inside. */
+function ProgressRing({ done, total, colour }: { done: number; total: number; colour: string }) {
+  const radius = 24;
+  const circumference = 2 * Math.PI * radius;
+  const share = total === 0 ? 0 : done / total;
+  return (
+    <span className="progress-ring" role="img" aria-label={`${done} of ${total} tasks done`}>
+      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+        <circle cx="28" cy="28" r={radius} className="progress-ring-track" />
+        {done > 0 && (
+          <circle
+            cx="28"
+            cy="28"
+            r={radius}
+            className="progress-ring-arc"
+            stroke={colour}
+            strokeDasharray={`${share * circumference} ${circumference}`}
+            transform="rotate(-90 28 28)"
+          />
+        )}
+      </svg>
+      <span className="progress-ring-text" aria-hidden="true">
+        {done}/{total}
+      </span>
+    </span>
   );
 }
 

@@ -2267,26 +2267,115 @@ textarea {
 
 /* --- Activity --------------------------------------------------------- */
 
+.activity {
+  max-width: 780px;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 10px 12px;
+  margin: 16px 0 12px;
+}
+
+.filters + .field-error {
+  margin: -4px 0 12px;
+}
+
+.segment--person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.date-button {
+  gap: 8px;
+}
+
+.date-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex-basis: 100%;
   gap: 10px 16px;
-  margin-bottom: 16px;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
 }
 
-.filters + .field-error {
-  margin: -8px 0 12px;
+.date-range[hidden] {
+  display: none;
 }
 
-.date-range {
+/* The feed: a heading for each day, and the day's changes in one card. */
+.feed-days {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px 16px;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.feed-day {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.feed-day-heading {
+  margin: 0;
+  color: var(--ink-3);
+  font: var(--weight-semibold) 12px/16px var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.feed .event--avatar {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  column-gap: 12px;
+}
+
+.feed .event--avatar > :not(.avatar) {
+  grid-column: 2;
+}
+
+.feed .event--avatar > .avatar {
+  grid-row: 1;
+}
+
+.feed .event-sentence .badge {
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.feed .event-sentence .badge--claude {
+  color: var(--claude-ink);
+}
+
+.event-detail {
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Revert is a quiet button: on a mouse it shows when the row is hovered or focused, on a touch screen always. */
+.feed .event-meta .button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.feed .event-meta .button:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .feed .event:not(:hover):not(:focus-within) .event-meta .button {
+    opacity: 0;
+  }
 }
 
 .filter-chip {
@@ -3014,12 +3103,6 @@ textarea {
     bottom: calc(var(--tab-bar-h) + 12px + env(safe-area-inset-bottom));
   }
 
-  .filters {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
-  }
-
   .filters .inline-label {
     justify-content: space-between;
   }
@@ -3057,12 +3140,13 @@ textarea {
   .filters .segmented {
     display: flex;
     flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .filters .segment {
-    flex: 1 1 0;
-    min-width: 0;
-    padding: 5px 4px;
+    flex: none;
   }
 
   .label-row-main {
@@ -3546,6 +3630,7 @@ dialog.whats-new .button-row { margin-top: 16px; }
   display: flex;
   flex-direction: column;
   gap: 16px;
+  max-width: 1080px;
 }
 
 .new-project,
@@ -3556,37 +3641,52 @@ dialog.whats-new .button-row { margin-top: 16px; }
   background: var(--surface);
 }
 
+.project-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-sm);
+}
+
+.new-project {
+  max-width: 640px;
+}
+
 .new-project h2,
 .archived-projects h2 {
   margin: 0 0 8px;
   font-size: 1.1875rem;
 }
 
+/* A grid of project cards that ends with the dashed "New project" card. */
 .project-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
 }
 
 .project-card-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 12px;
 }
 
-.project-card-title {
-  margin: 0;
-  font-size: 1rem;
+.project-card-name {
+  flex: 1;
   min-width: 0;
 }
 
-.project-card-title .project-chip {
-  font-size: 1.0625rem;
+.project-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: var(--weight-bold) 15px/22px var(--font-sans);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .project-card-actions {
@@ -3596,13 +3696,122 @@ dialog.whats-new .button-row { margin-top: 16px; }
 }
 
 .project-counts {
-  margin: 8px 0;
+  margin: 0;
   color: var(--muted);
 }
 
 .project-description {
-  margin: 0 0 8px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 18px;
   white-space: pre-wrap;
+}
+
+.progress-ring {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+}
+
+.progress-ring svg {
+  grid-area: 1 / 1;
+}
+
+.progress-ring-track,
+.progress-ring-arc {
+  fill: none;
+  stroke-width: 5;
+}
+
+.progress-ring-track {
+  stroke: var(--surface-3);
+}
+
+.progress-ring-arc {
+  stroke-linecap: round;
+}
+
+.progress-ring-text {
+  position: absolute;
+  font: var(--weight-bold) 13px/16px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.row--next {
+  background: var(--surface-2);
+}
+
+.project-first-task {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px dashed var(--border-input);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-2);
+  font: var(--weight-medium) 14px/20px var(--font-sans);
+  cursor: pointer;
+}
+
+.project-first-task:hover {
+  background: var(--surface-2);
+}
+
+.project-card-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+}
+
+.project-new {
+  display: flex;
+}
+
+.project-new-button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 160px;
+  padding: 16px;
+  border: 1px dashed var(--border-input);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.project-new-button:hover {
+  background: var(--surface-2);
+}
+
+.project-new-plus {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.project-new-title {
+  font: var(--weight-bold) 15px/22px var(--font-sans);
+}
+
+.project-new-hint {
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .project-edit {

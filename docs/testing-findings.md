@@ -97,6 +97,10 @@ result back as ordinary coding prompts.
 
 ## Done
 
+### 12. An app lock: a code at every open
+
+Done 2026-12-15 in the three commits App lock: server, screen and docs. At every open of the app, after the phrase sign-in, a code screen asks for the code the owner set as the Worker secret `APP_LOCK_CODE` (SETUP.md step 12). With no secret there is no lock. The code is checked on the server and throttled per person (5 wrong codes, then 60 seconds, doubling to 15 minutes); whether the app is unlocked is kept in memory only, so every reload, new tab and reopened Home Screen app asks again, and nothing of the planner loads behind the screen. A Lock button in the sidebar and in the phone's avatar menu locks it again at once. Details are in docs/architecture.md and DECISIONS.md.
+
 ### 11. A "What's new" window about developments in the app
 
 Done 2026-12-14 in f7ff2a0 (the seen marker on the server), 00bab01 (the entries and the logic), 74ef6e7 (the window, the opening rule and Settings) and the docs commit that follows. When a person opens the planner and has not seen the newest developments, a "What's new" window tells them in plain words, newest first, at most the latest three; a person who has seen nothing is shown only the latest entry. It waits while the capture sheet, the feedback sheet or an item panel is open, and "Got it" or Escape closes it. What each person has seen is kept per person on the server (the owner's decision), so it is not repeated on another device. Settings > What's new has a button that shows the whole history. The text is one hand-written file, src/shared/whats-new.ts, and adding an entry for every user-visible change is now a standing rule (docs/project-manager.md). Details are in docs/architecture.md and DECISIONS.md.

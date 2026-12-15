@@ -783,3 +783,27 @@ at the bottom of each section.
 - **A failed save is not an error.** If the request that stores "Got it" fails
   the window still closes and simply shows again next time: nagging with an error
   about a release note would be worse than showing it twice.
+
+## App lock
+
+- **A server-checked secret.** The code is the Worker secret `APP_LOCK_CODE`,
+  chosen by the owner and compared on the server, never sent to the browser. A
+  code written into the app would be readable by anyone who can load it, and a
+  code kept in the repository would be one more secret in Git. Without the
+  secret there is no lock, so the planner works as before until the owner opts in.
+- **In memory only.** Whether the app is unlocked is React state. The owner asked
+  for a code at every open, so a reload, a new tab and a reopened Home Screen app
+  must all ask again; anything kept in `localStorage`, `sessionStorage` or a
+  cookie would let a later open skip the screen. The planner data is not loaded
+  until the lock is open, so nothing is fetched or drawn behind it.
+- **Throttled per person.** A 4-digit code has only 10 000 possibilities, so
+  guesses are limited: after 5 wrong codes in a row, 60 seconds, doubling to at
+  most 15 minutes. The limit is per signed-in person (not per address, as the
+  phrase page is) because the attacker here already has a session; one person's
+  failures never lock the other out. The count is made before the comparison, in
+  one statement, so parallel guesses cannot get more than 5 comparisons a round.
+  Like `whats_new_seen` it is written outside `mutate()` and without events:
+  it is not a change to the planner.
+- **Limits, said plainly.** A short numeric code stops someone who picks up an
+  unlocked phone or laptop. It does not stop an attacker who has a person's
+  phrase and session; the phrase sign-in remains the real protection.

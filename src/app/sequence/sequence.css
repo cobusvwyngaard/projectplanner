@@ -28,7 +28,6 @@
 }
 
 .seq-project {
-  width: max-content;
   min-width: 100%;
 }
 
@@ -101,7 +100,11 @@
   height: var(--hit);
 }
 
-.seq-chain-button[aria-pressed="true"] {
+.icon-button.seq-chain-button {
+  border-radius: var(--radius-sm);
+}
+
+.icon-button.seq-chain-button[aria-pressed="true"] {
   background: var(--accent-soft);
   color: var(--accent-ink);
 }

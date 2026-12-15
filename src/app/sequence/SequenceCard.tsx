@@ -79,10 +79,13 @@ function TaskCard({ task, state, number, onSelect, onFold, style }: Omit<CardPro
         </span>
         {task.from_outside !== null && <FromOutsideNote kind={task.from_outside} />}
         <span className="lane-card-meta">
-          <span className="seq-stage">
-            <Icon size={14} />
-            {label}
-          </span>
+          {/* A waiting task says so (hourglass and "Waiting for") in its note, so the stage word is not repeated; a doing task that still waits shows both. */}
+          {stage !== "waiting" && (
+            <span className="seq-stage">
+              <Icon size={14} />
+              {label}
+            </span>
+          )}
           {waiting && <WaitingNote text={waiting} />}
           <DueChip due={task.due_date} done={done} withIcon />
         </span>

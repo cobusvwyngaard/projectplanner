@@ -10,7 +10,8 @@ import { describeEvent, fieldLabel, type DescribeContext, type FieldChange } fro
 import { followLink, itemHref, openItem } from "../router";
 import { store } from "../store";
 import { reportError, showToast } from "../toast";
-import { TimeAgo } from "./ui";
+import { eventActor } from "../../shared/actors";
+import { ActorAvatar, TimeAgo } from "./ui";
 import { CaptureAudio } from "../capture/AudioPlayer";
 
 export function ChangeList({ changes }: { changes: readonly FieldChange[] }) {
@@ -127,6 +128,7 @@ export function EventEntry({
   self = false,
   open,
   onRunClick,
+  avatar = false,
   onReverted,
 }: {
   event: PlannerEvent;
@@ -138,6 +140,8 @@ export function EventEntry({
   open?: ItemRef | undefined;
   /** Feed rows: show the run as a button that calls this */
   onRunClick?: ((runId: Id) => void) | undefined;
+  /** Draw who did it as an avatar before the sentence (the item panel's history) */
+  avatar?: boolean;
   onReverted: () => void;
 }) {
   const view = describeEvent(event, ctx);
@@ -148,7 +152,8 @@ export function EventEntry({
     return capture ? [capture] : [];
   });
   return (
-    <li className={`event event--${event.actor_kind}`}>
+    <li className={`event event--${event.actor_kind}${avatar ? " event--avatar" : ""}`}>
+      {avatar && <ActorAvatar actor={eventActor(event)} />}
       <div className="event-head">
         <EventSentence event={event} ctx={ctx} self={self} open={open} />
         <span className="event-meta">

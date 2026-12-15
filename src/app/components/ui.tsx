@@ -1,7 +1,7 @@
 // Small building blocks shared by the views: label and project chips, avatars, due-date
 // chips, provenance badges, times and a two-step confirm button.
 
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { actorLabel } from "../../shared/actors";
 import { textColourFor } from "../../shared/colour";
 import { dueState } from "../../shared/dates";
@@ -14,14 +14,16 @@ import { AlertIcon, CalendarIcon, ClaudeIcon, SettingsIcon, WaitIcon } from "./i
 
 export function LabelChip({ label, small = false }: { label: Pick<Label, "name" | "colour_hex" | "archived_at">; small?: boolean }) {
   return (
-    <span
-      className={`label-chip${small ? " label-chip--small" : ""}`}
-      style={{ background: label.colour_hex, color: textColourFor(label.colour_hex) }}
-    >
+    <span className={`label-chip label-fill${small ? " label-chip--small" : ""}`} style={labelFillStyle(label.colour_hex)}>
       {label.name || "Untitled label"}
       {label.archived_at !== null && <span className="visually-hidden"> (archived)</span>}
     </span>
   );
+}
+
+/** The style that fills a sticky or a panel header with a label's colour (see .label-fill in styles.css). */
+export function labelFillStyle(hex: string): CSSProperties & { "--fill": string; "--fill-ink": string } {
+  return { "--fill": hex, "--fill-ink": textColourFor(hex) };
 }
 
 /** The label of an item, by id (archived labels included). */

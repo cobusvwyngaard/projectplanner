@@ -2,11 +2,10 @@
 // one item redraws one card; React Flow only sees ids and positions.
 
 import { Handle, NodeResizer, Position, type NodeProps } from "@xyflow/react";
-import { memo, type CSSProperties, type MouseEvent } from "react";
-import { textColourFor } from "../../shared/colour";
+import { memo, type MouseEvent } from "react";
 import { NOTE_SIZE, resizeNote, setTaskDone, unplaceTask } from "../actions";
 import { CheckIcon, ClaudeIcon, CloseIcon } from "../components/icons";
-import { ActorAvatar, AssigneeChip, ClaudeMark, DueChip, FromOutsideNote, ItemLabel, TaskProject, WaitingNote } from "../components/ui";
+import { ActorAvatar, AssigneeChip, ClaudeMark, DueChip, FromOutsideNote, ItemLabel, TaskProject, WaitingNote, labelFillStyle } from "../components/ui";
 import type { NoteNode, TaskNode } from "../lib/board";
 import { noteTitle, taskTitle } from "../lib/items";
 import { waitingForText } from "../lib/dependencies";
@@ -16,10 +15,6 @@ const stop = (e: MouseEvent) => e.stopPropagation();
 
 /** Characters of a note's text drawn on the card; the card clips what does not fit. */
 const BODY_EXCERPT = 600;
-
-/** The label's colour for the sticky; the light-mode text colour comes with it (dark mode mixes its own, see styles.css). */
-type FillStyle = CSSProperties & { "--fill": string; "--fill-ink": string };
-const fillStyle = (hex: string): FillStyle => ({ "--fill": hex, "--fill-ink": textColourFor(hex) });
 
 function Handles() {
   return (
@@ -50,7 +45,7 @@ export const NoteCard = memo(function NoteCard({ data, selected }: NodeProps<Not
       <Handles />
       <article
         className={`note-card${label ? " label-fill" : " note-card--plain"}${byClaude ? " note-card--claude" : ""}`}
-        style={label ? fillStyle(label.colour_hex) : undefined}
+        style={label ? labelFillStyle(label.colour_hex) : undefined}
       >
         <h3 className="note-title">{noteTitle(note)}</h3>
         {note.body && note.title.trim() !== "" && <p className="note-body">{note.body.slice(0, BODY_EXCERPT)}</p>}

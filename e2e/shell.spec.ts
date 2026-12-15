@@ -2,7 +2,9 @@
 // the C shortcut for the capture sheet.
 
 import { expect, test } from "@playwright/test";
-import { bootstrap, names, signIn, signedInPage } from "./helpers";
+import type { MutationResponse } from "../src/shared/api";
+import type { TaskView } from "../src/shared/types";
+import { api, bootstrap, names, signIn, signedInPage, unique } from "./helpers";
 
 test("the sidebar names the members and the signed-in person, and C opens the capture sheet", async ({ page }) => {
   await signIn(page, 1);
@@ -43,4 +45,15 @@ test("on a phone the avatar menu holds Projects, Settings and Feedback", async (
   await expect(menu).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await context.close();
+});
+
+test("C does not open the capture sheet while the item panel is open", async ({ page }) => {
+  await signIn(page, 1);
+  const task = (await api<MutationResponse<TaskView>>(page, "POST", "/api/tasks", { title: unique("Panel open"), x: 60, y: 60 })).row;
+  await page.goto(`/board?item=task:${task.id}`);
+  const panel = page.locator(".panel");
+  await expect(panel.getByRole("heading", { name: "Task" })).toBeFocused();
+  await page.keyboard.press("c");
+  await expect(page.getByRole("dialog", { name: "Capture" })).toHaveCount(0);
+  await expect(panel).toBeVisible();
 });

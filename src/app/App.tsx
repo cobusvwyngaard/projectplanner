@@ -117,7 +117,7 @@ function Shell() {
   }, [phone]);
 
   return (
-    <div className={`app app--${route ?? "missing"}`}>
+    <div className={`app app--${route ?? "missing"}${item !== null ? " app--panel" : ""}`}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>

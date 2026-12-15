@@ -1138,23 +1138,27 @@ textarea {
 /* --- List ------------------------------------------------------------- */
 
 .list-view {
-  max-width: 920px;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 0 16px 40px;
+  padding: 8px 32px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* One underlined tab row, with the filters as quiet buttons under it at the right. */
+.list-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .list-tabs {
   display: flex;
   gap: 4px;
-  margin: 0 -16px;
-  padding: 0 12px;
   overflow-x: auto;
   scrollbar-width: none;
   border-bottom: 1px solid var(--border);
-  background: var(--bg);
-  position: sticky;
-  top: 0;
-  z-index: 2;
 }
 
 .list-tabs::-webkit-scrollbar {
@@ -1190,18 +1194,309 @@ textarea {
   background: var(--danger-soft);
   color: var(--danger-ink);
 }
+
 .list-tools {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
-  padding: 12px 0;
+  gap: 4px;
 }
 
+/* The selects and the switch read as quiet buttons. */
+.list-tools .inline-label,
+.list-tools .list-group-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--ink-2);
+  font: var(--weight-semibold) 14px/20px var(--font-sans);
+  cursor: pointer;
+}
+
+.list-tools .inline-label:hover,
+.list-tools .list-group-toggle:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.list-tools .inline-label > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.list-tools .select {
+  width: auto;
+  min-height: 0;
+  height: 34px;
+  padding-left: 0;
+  border-color: transparent;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.list-tools .check-row {
+  gap: 8px;
+}
+
+/* The quick-add field: one bordered box with the add button as its plus. */
 .quick-add {
   display: flex;
+  align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
+  padding: 6px 6px 6px 8px;
+  border: 1px solid var(--border-input);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.quick-add:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.quick-add-input.input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+/* The project of the new task: a quiet select inside the field. */
+.quick-add .select {
+  height: 32px;
+  min-height: 0;
+  padding-block: 0;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.quick-add .select:hover {
+  background-color: var(--surface-2);
+}
+
+.quick-add-submit {
+  order: -1;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.quick-add-submit:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.quick-add-submit:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+
+.quick-add-hint {
+  flex: none;
+}
+
+.faint {
+  color: var(--ink-3);
+}
+
+.list-view > [role="tabpanel"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--list-gap, 20px);
+}
+
+/* A round tick box on the board and in the List; the checkbox stays the real, focusable control. */
+.task-check {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+}
+
+.task-check input {
+  appearance: none;
+  grid-area: 1 / 1;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1.75px solid var(--border-input);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.task-check input:checked {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.task-check-tick {
+  grid-area: 1 / 1;
+  color: var(--surface);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.task-check input:checked + .task-check-tick {
+  opacity: 1;
+}
+
+/* Desktop: one plain table per group. */
+.list-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: clip;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  table-layout: fixed;
+}
+
+.list-table th {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink-3);
+  font: var(--weight-semibold) 12px/16px var(--font-sans);
+  text-align: left;
+}
+
+.list-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  line-height: 20px;
+  vertical-align: middle;
+}
+
+.list-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.list-table tbody tr:hover td {
+  background: var(--surface-hover);
+}
+
+.list-col-task {
+  width: 38%;
+}
+
+.list-col-due {
+  width: 17%;
+}
+
+.list-col-who {
+  width: 8%;
+}
+
+.list-col-waits {
+  width: 17%;
+}
+
+.list-col-label {
+  width: 10%;
+}
+
+.list-col-changed {
+  width: 10%;
+}
+
+.list-task-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.list-task-title {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--weight-semibold) 14px/20px var(--font-sans);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.list-task-title:hover {
+  text-decoration: underline;
+}
+
+.row--done .list-task-title {
+  color: var(--ink-3);
+  font-weight: var(--weight-medium);
+  text-decoration: line-through;
+}
+
+/* Due dates and waiting notes are plain text with an icon, in the table and in the phone rows. */
+.list-table .due-chip,
+.row-meta .due-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: none;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.list-table .due-chip--overdue,
+.row-meta .due-chip--overdue {
+  color: var(--danger-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.list-table .due-chip--today,
+.list-table .due-chip--soon,
+.row-meta .due-chip--today,
+.row-meta .due-chip--soon {
+  color: var(--warning-ink);
+}
+
+.list-table .task-waiting,
+.row-meta .task-waiting {
+  align-items: center;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.list-changed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
 }
 
 .rows {
@@ -1214,39 +1509,37 @@ textarea {
   overflow: hidden;
 }
 
-.row {
+.rows .row {
   display: flex;
   align-items: stretch;
+  min-height: 56px;
   border-bottom: 1px solid var(--border);
 }
 
-.row:last-child {
+.rows .row:last-child {
   border-bottom: 0;
 }
 
+/* The tick box keeps its round look; its hit area is a 44 px square. */
 .row-check {
   display: grid;
   place-items: center;
-  min-width: 48px;
-  padding-left: 4px;
-  cursor: pointer;
+  flex: none;
 }
 
-.row-check input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
+.rows .row-check {
+  width: 48px;
+  height: auto;
+  padding-left: 4px;
 }
 
 .row-main {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 16px 12px 4px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px 10px 4px;
   border: 0;
   background: none;
   color: inherit;
@@ -1254,7 +1547,7 @@ textarea {
   cursor: pointer;
 }
 
-.row-main:hover {
+.rows .row:hover {
   background: var(--surface-hover);
 }
 
@@ -1262,13 +1555,21 @@ textarea {
   outline-offset: -3px;
 }
 
+.row-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .row-title {
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
 
 .row--done .row-title {
-  color: var(--muted);
+  color: var(--ink-3);
   text-decoration: line-through;
 }
 
@@ -2562,6 +2863,98 @@ textarea {
     padding-inline: 16px;
   }
 
+  /* The List: rows run edge to edge, the tab row scrolls sideways with a fade on the right. */
+  .list-view {
+    --list-gap: 12px;
+    padding: 0 0 24px;
+    gap: 12px;
+  }
+
+  .list-bar {
+    gap: 0;
+  }
+
+  .list-tabs {
+    padding-left: 4px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+
+  .list-tools {
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding: 4px 8px;
+    scrollbar-width: none;
+  }
+
+  .list-tools .inline-label,
+  .list-tools .list-group-toggle {
+    flex: none;
+    height: 44px;
+    white-space: nowrap;
+  }
+
+  .list-tools .select {
+    height: 44px;
+  }
+
+  .quick-add {
+    flex-wrap: wrap;
+    margin: 0 16px;
+    padding-left: 14px;
+    border-radius: 14px;
+  }
+
+  .quick-add-input.input {
+    flex: 1 1 0;
+  }
+
+  .quick-add .field {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  .quick-add-submit {
+    order: 0;
+    width: 44px;
+    height: 44px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+
+  .quick-add-input.input {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .quick-add-hint {
+    display: none;
+  }
+
+  .list-view .list-group {
+    gap: 0;
+  }
+
+  .list-view .list-group-head {
+    padding: 8px 16px 6px;
+  }
+
+  .list-view .list-group-heading {
+    color: var(--ink-3);
+    font: var(--weight-semibold) 12px/16px var(--font-sans);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .list-view .list-group-sub {
+    display: none;
+  }
+
+  .rows {
+    border-width: 1px 0;
+    border-radius: 0;
+  }
+
   /* Mark done is the primary action on a phone, and the fields are 52 px rows. */
   .panel-done--open {
     flex: 1 1 100%;
@@ -2904,25 +3297,38 @@ dialog.whats-new .button-row { margin-top: 16px; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.list-group-toggle {
-  margin: 0;
-  font-size: 0.875rem;
-}
-
-.list-tools {
-  flex-wrap: wrap;
-}
-
 .list-group {
-  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.list-group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.list-group-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.list-group-swatch--none {
+  border: 1.5px dashed var(--border-input);
 }
 
 .list-group-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 6px;
-  font-size: 1rem;
+  margin: 0;
+  font: var(--weight-bold) 15px/22px var(--font-sans);
+}
+
+.list-group-sub {
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .projects-view {
@@ -3003,8 +3409,7 @@ dialog.whats-new .button-row { margin-top: 16px; }
   background: var(--surface-2);
 }
 
-.board-toolbar .inline-form .field,
-.quick-add .field {
+.board-toolbar .inline-form .field {
   flex: none;
 }
 

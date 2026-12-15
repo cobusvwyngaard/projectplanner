@@ -6,8 +6,8 @@ test("inbox shows captures and filters", async ({ page }) => {
   await page.goto("/inbox");
   // Empty state possible; just ensure the view renders.
   await expect(page.getByRole("heading", { name: "Inbox" })).toBeVisible();
-  // The default filter is New, and the selected filter is marked.
-  await expect(page.getByRole("button", { name: "New", exact: true })).toHaveAttribute(
+  // The default filter is New, and the selected filter is marked. Its name carries the count of new captures when there are any.
+  await expect(page.getByRole("button", { name: /^New( \d+)?$/ })).toHaveAttribute(
     "aria-pressed",
     "true",
   );

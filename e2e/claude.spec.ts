@@ -80,6 +80,15 @@ test("a Claude connection runs, is reverted and is disconnected", async ({ page,
     await expect(card).toBeVisible();
     await expect(card.locator(".badge--claude")).toHaveText(`Claude (via ${who.p1})`);
 
+    // What Claude did: a row for each item it made, which opens that item, and the undo.
+    const did = card.getByRole("region", { name: "What Claude did" });
+    await expect(did).toContainText("Claude made 1 task and 1 note");
+    await expect(did.getByRole("button", { name: noteTitle })).toBeVisible();
+    await expect(did.getByRole("button", { name: "Undo what Claude did" })).toBeVisible();
+    await did.getByRole("button", { name: taskTitle }).click();
+    await expect(page.locator(".panel").getByLabel("Title")).toHaveValue(taskTitle);
+    await page.keyboard.press("Escape");
+
     await card.getByRole("button", { name: "View in Activity" }).click();
     await expect(page).toHaveURL(/\/activity\?run=/);
     await expect(page.locator(".filter-chip")).toContainText(intent);

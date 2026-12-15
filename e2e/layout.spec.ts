@@ -42,6 +42,8 @@ test("the Activity date filters fit a 390 px phone", async ({ browser }) => {
   await page.goto("/activity");
   const filters = page.getByRole("group", { name: "Filters" });
   await expect(filters).toBeVisible();
+  // The date range opens from the date button, which says "All dates" while nothing is chosen.
+  await page.getByRole("button", { name: "All dates" }).click();
   const card = await filters.boundingBox();
   if (!card) throw new Error("No filters.");
   for (const name of ["From", "To"]) {

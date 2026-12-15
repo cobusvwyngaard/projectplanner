@@ -128,19 +128,19 @@ test("two people plan together and every change is attributed", async ({ browser
     await expect(created).toBeVisible();
     await expect(ticked.first()).toBeVisible();
 
-    await p1.getByRole("button", { name: "Humans only" }).click();
-    await expect(p1.getByRole("button", { name: "Humans only" })).toHaveAttribute("aria-pressed", "true");
-    await expect(edited).toBeVisible();
-    await expect(created).toBeVisible();
+    // Everyone, each person and Claude are one segmented control; Everyone is on to begin with.
+    await expect(p1.getByRole("button", { name: "Everyone", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(p1.getByRole("button", { name: "Claude", exact: true })).toHaveAttribute("aria-pressed", "false");
 
-    await p1.getByLabel("Person", { exact: true }).selectOption({ label: who.p2 });
+    await p1.getByRole("button", { name: who.p2, exact: true }).click();
+    await expect(p1.getByRole("button", { name: who.p2, exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(edited).toBeVisible();
     await expect(created).toHaveCount(0);
     const actors = await rows.locator(".event-sentence > .badge").allTextContents();
     expect(actors.length).toBeGreaterThan(0);
     expect(new Set(actors)).toEqual(new Set([who.p2]));
 
-    await p1.getByLabel("Person", { exact: true }).selectOption({ label: who.p1 });
+    await p1.getByRole("button", { name: who.p1, exact: true }).click();
     await expect(created).toBeVisible();
     await expect(edited).toHaveCount(0);
 

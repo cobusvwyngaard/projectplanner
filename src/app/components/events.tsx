@@ -6,7 +6,9 @@ import { useState, type ReactNode } from "react";
 import type { RevertConflictView, RevertResponse } from "../../shared/api";
 import type { Capture, Id, ItemRef, PlannerEvent, Run } from "../../shared/types";
 import { api, revertConflicts } from "../api";
+import type { FeedEntry } from "../lib/activity";
 import { describeEvent, fieldLabel, type DescribeContext, type FieldChange } from "../lib/events";
+import { UndoIcon } from "./icons";
 import { followLink, itemHref, openItem } from "../router";
 import { store } from "../store";
 import { reportError, showToast } from "../toast";
@@ -106,7 +108,7 @@ function CaptureView({ capture, ctx }: { capture: Capture; ctx: DescribeContext 
           {capture.transcript_status === "pending" ? "Transcription in progress." : "No transcript."}
         </p>
       )}
-      {capture.r2_key && <CaptureAudio captureId={capture.id} />}
+      {capture.r2_key && <CaptureAudio captureId={capture.id} durationS={capture.duration_s} />}
     </figure>
   );
 }
@@ -158,7 +160,7 @@ export function EventEntry({
         <EventSentence event={event} ctx={ctx} self={self} open={open} />
         <span className="event-meta">
           <TimeAgo ts={event.ts} />
-          {view.revertible && <RevertButton revert={revert} label="Revert" title="Undo this change" />}
+          {view.revertible && <RevertButton revert={revert} label="Revert" title="Undo this change" icon={<UndoIcon size={16} />} />}
         </span>
       </div>
       {event.reverts_event_id !== null && <p className="muted small">Undoes an earlier change.</p>}
@@ -194,6 +196,45 @@ export function EventEntry({
         </div>
       )}
       <RevertConflicts revert={revert} ctx={ctx} self={self} />
+    </li>
+  );
+}
+
+/**
+ * Several card moves by one person in a row, as one entry: "Cobus moved 3 cards on the board", the
+ * first two titles and "and 1 more". It has no Revert: each move is reverted from its own card's history.
+ */
+export function MovesEntry({
+  entry,
+  ctx,
+  avatar = true,
+}: {
+  entry: Extract<FeedEntry, { kind: "moves" }>;
+  ctx: DescribeContext;
+  avatar?: boolean;
+}) {
+  const newest = entry.events[0];
+  if (!newest) return null;
+  const view = describeEvent(newest, ctx);
+  const titles = entry.cards.flatMap((card) => {
+    const title = ctx.titles[`${card.type}:${card.id}`];
+    return title === undefined ? [] : [`“${title}”`];
+  });
+  const shown = titles.slice(0, 2);
+  const more = entry.cards.length - shown.length;
+  const listed = more > 0 ? `${shown.join(", ")} and ${more} more` : shown.join(" and ");
+  return (
+    <li className={`event event--${newest.actor_kind}${avatar ? " event--avatar" : ""}`}>
+      {avatar && <ActorAvatar actor={eventActor(newest)} />}
+      <div className="event-head">
+        <span className="event-sentence">
+          <span className={`badge badge--${newest.actor_kind}`}>{view.actor}</span> moved {entry.cards.length} cards on the board
+        </span>
+        <span className="event-meta">
+          <TimeAgo ts={newest.ts} />
+        </span>
+      </div>
+      {shown.length > 0 && <p className="event-detail">{listed}</p>}
     </li>
   );
 }
@@ -273,7 +314,18 @@ export function useRevert(
   };
 }
 
-export function RevertButton({ revert, label, title }: { revert: Revert; label: string; title: string }) {
+export function RevertButton({
+  revert,
+  label,
+  title,
+  icon,
+}: {
+  revert: Revert;
+  label: string;
+  title: string;
+  icon?: ReactNode;
+}) {
+  const busy = revert.busy && revert.conflicts === null;
   return (
     <button
       type="button"
@@ -282,7 +334,8 @@ export function RevertButton({ revert, label, title }: { revert: Revert; label: 
       disabled={revert.busy || revert.conflicts !== null}
       onClick={revert.start}
     >
-      {revert.busy && revert.conflicts === null ? "Reverting…" : label}
+      {!busy && icon}
+      {busy ? "Reverting…" : label}
     </button>
   );
 }

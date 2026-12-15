@@ -266,45 +266,6 @@
   gap: 10px;
 }
 
-/* A round tick box; the checkbox stays the real, focusable control. */
-.task-check {
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  cursor: pointer;
-}
-
-.task-check input {
-  appearance: none;
-  grid-area: 1 / 1;
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  border: 1.75px solid var(--border-input);
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-}
-
-.task-check input:checked {
-  border-color: var(--success);
-  background: var(--success);
-}
-
-.task-check-tick {
-  grid-area: 1 / 1;
-  color: var(--surface);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.task-check input:checked + .task-check-tick {
-  opacity: 1;
-}
-
 .task-title {
   flex: 1;
   min-width: 0;

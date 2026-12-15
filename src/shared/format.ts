@@ -34,6 +34,11 @@ function localParts(timestamp: string): { date: string; time: string } | null {
   return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
 }
 
+/** "2026-10-14T06:30:00Z" → "2026-10-14": the local date in Africa/Johannesburg, or null if it is not a time. */
+export function localDate(timestamp: string): string | null {
+  return localParts(timestamp)?.date ?? null;
+}
+
 /** "2026-10-14T06:30:00Z" → "14 Oct 2026, 08:30" in Africa/Johannesburg. */
 export function formatDateTime(timestamp: string): string {
   const local = localParts(timestamp);

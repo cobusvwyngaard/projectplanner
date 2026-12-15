@@ -53,6 +53,8 @@ export interface LanesModel {
   olderDone: number;
   /** Tasks that can be started right now */
   readyNow: number;
+  /** The stage of every live task, also those a filter hides (for chains that cross filters) */
+  stages: ReadonlyMap<Id, TaskStage>;
 }
 
 export interface LanesInput {
@@ -68,6 +70,8 @@ export interface LanesInput {
   now: Date;
   /** Show done tasks older than the window too */
   showOlderDone: boolean;
+  /** Show only the tasks that can be started now ("Ready now") */
+  readyOnly?: boolean;
 }
 
 /** The first moment (as the stored timestamps are written) that counts as recent enough for Done. */
@@ -179,7 +183,11 @@ export function lanesModel(input: LanesInput): LanesModel {
     };
   };
 
-  const shown = live.filter((t) => projectMatches(t.project_id, input.project) && personMatches(t, input.person, input.me)).map(toLaneTask);
+  const everyTask = live.map(toLaneTask);
+  const stages = new Map(everyTask.map((t) => [t.task.id, t.stage]));
+  const wanted = everyTask.filter((t) => projectMatches(t.task.project_id, input.project) && personMatches(t.task, input.person, input.me));
+  const readyNow = wanted.filter((t) => t.stage === "ready").length;
+  const shown = input.readyOnly === true ? wanted.filter((t) => t.stage === "ready") : wanted;
 
   const projectOf = (t: TaskView): Id | null => (t.project_id !== null && input.projects.has(t.project_id) ? t.project_id : null);
   const rowSpecs: { key: string; project: Project | null; match: (t: TaskView) => boolean }[] = input.grouped
@@ -220,7 +228,7 @@ export function lanesModel(input: LanesInput): LanesModel {
       total: members.length,
     });
   }
-  return { rows, counts, olderDone, readyNow: counts.ready };
+  return { rows, counts, olderDone, readyNow, stages };
 }
 
 /** The name of the address parameter that keeps the person filter. */
@@ -228,6 +236,9 @@ export const PERSON_PARAM = "person";
 
 /** The name of the address parameter that switches rows off (group=off). */
 export const GROUP_PARAM = "group";
+
+/** The name of the address parameter for the "Ready now" filter (ready=now). */
+export const READY_PARAM = "ready";
 
 /** The person an address asks for: "mine", one of the other people, or everyone. */
 export function parsePerson(value: string | null, users: ReadonlyMap<Id, User>, me: Id): PersonFilter {

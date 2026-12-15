@@ -4,9 +4,9 @@
 import { expect, test } from "@playwright/test";
 import { signIn, signedInPage, unique } from "./helpers";
 
-/** The record button that opens the sheet (desktop header). */
+/** The Capture button that opens the sheet (desktop sidebar). */
 function recordButton(page: Parameters<typeof signIn>[0]) {
-  return page.getByRole("button", { name: "Record" }).first();
+  return page.getByRole("button", { name: "Capture", exact: true });
 }
 
 test("record about two seconds, stop and save, and see the transcript", async ({ page }) => {
@@ -137,7 +137,7 @@ test("the audio element's request answers 200 or 206", async ({ page }) => {
   expect([200, 206]).toContain(response.status());
 });
 
-test("a phone's bottom-bar Record button starts recording in one tap", async ({ browser }) => {
+test("a phone's bottom-bar Capture button starts recording in one tap", async ({ browser }) => {
   const { context, page } = await signedInPage(browser, 1, {
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -145,8 +145,9 @@ test("a phone's bottom-bar Record button starts recording in one tap", async ({ 
     deviceScaleFactor: 3,
   });
   await page.goto("/board");
-  await expect(page.locator(".record-button--bar")).toBeVisible();
-  await page.locator(".record-button--bar").click();
+  const capture = page.locator(".tab-bar").getByRole("button", { name: "Capture", exact: true });
+  await expect(capture).toBeVisible();
+  await capture.click();
   await expect(page.getByRole("button", { name: "Stop and save" })).toBeVisible({ timeout: 10_000 });
   await page.getByRole("button", { name: "Cancel" }).click();
   await context.close();

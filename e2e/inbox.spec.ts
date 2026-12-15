@@ -16,7 +16,7 @@ test("inbox shows captures and filters", async ({ page }) => {
 test("quick text capture appears in inbox", async ({ page }) => {
   await signIn(page, 1);
   await page.goto("/board");
-  await page.getByRole("button", { name: "Record" }).first().click();
+  await page.getByRole("button", { name: "Capture", exact: true }).click();
   await page.getByRole("button", { name: "Quick text" }).click();
   const text = unique("inbox quick text");
   await page.getByPlaceholder("Type a note…").fill(text);
@@ -28,7 +28,7 @@ test("quick text capture appears in inbox", async ({ page }) => {
 test("ignore then back to inbox", async ({ page }) => {
   await signIn(page, 1);
   await page.goto("/board");
-  await page.getByRole("button", { name: "Record" }).first().click();
+  await page.getByRole("button", { name: "Capture", exact: true }).click();
   await page.getByRole("button", { name: "Quick text" }).click();
   const text = unique("inbox ignore");
   await page.getByPlaceholder("Type a note…").fill(text);

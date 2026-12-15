@@ -8,14 +8,14 @@ import { bootstrap, signIn, signedInPage, unique } from "./helpers";
 const SENT = "Thank you. Your feedback was sent.";
 
 function feedbackButton(page: Page) {
-  return page.locator(".app-header").getByRole("button", { name: "Feedback" });
+  return page.locator(".sidebar").getByRole("button", { name: "Send feedback" });
 }
 
 function sheet(page: Page) {
   return page.getByRole("dialog", { name: "Feedback" });
 }
 
-test("send text feedback from the top bar; Activity says so without the text", async ({ page }) => {
+test("send text feedback from the sidebar; Activity says so without the text", async ({ page }) => {
   await signIn(page, 1);
   await page.goto("/board");
   await feedbackButton(page).click();
@@ -53,7 +53,7 @@ test("send voice feedback with the mock transcriber", async ({ page }) => {
   await expect(row).toContainText("/list");
 });
 
-test("on a phone the bottom bar has a Feedback button", async ({ browser }) => {
+test("on a phone Feedback is in the avatar menu, not in the bottom bar", async ({ browser }) => {
   const { context, page } = await signedInPage(browser, 1, {
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -62,7 +62,9 @@ test("on a phone the bottom bar has a Feedback button", async ({ browser }) => {
   });
   await page.goto("/list");
   await expect(feedbackButton(page)).toHaveCount(0);
-  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Feedback" }).click();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Feedback" })).toHaveCount(0);
+  await page.locator(".app-header").getByRole("button", { name: /^Signed in as/ }).click();
+  await page.getByRole("menuitem", { name: "Feedback" }).click();
   await expect(sheet(page)).toBeVisible();
   await sheet(page).getByLabel("Your feedback").fill(unique("Phone feedback"));
   await sheet(page).getByRole("button", { name: "Send" }).click();

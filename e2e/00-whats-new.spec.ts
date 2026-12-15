@@ -94,7 +94,7 @@ test("it waits while the feedback sheet is open, then Escape closes it and remem
     await route.continue();
   });
   await signInKeepingWhatsNew(page, 2);
-  await page.locator(".app-header").getByRole("button", { name: "Feedback" }).click();
+  await page.locator(".sidebar").getByRole("button", { name: "Send feedback" }).click();
   const sheet = page.getByRole("dialog", { name: "Feedback" });
   await expect(sheet).toBeVisible();
 

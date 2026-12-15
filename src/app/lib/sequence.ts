@@ -165,10 +165,18 @@ function straightRuns(order: readonly Id[], edges: readonly TaskEdge[]): Id[][] 
  * The Sequence of one set of tasks (one project, already filtered). `expanded`
  * holds the ids ("chain:" and the first task) of chains that stay open.
  */
-export function sequenceGroup(taskList: readonly TaskView[], links: Iterable<Link>, expanded: ReadonlySet<string> = new Set()): SequenceGroup {
+export function sequenceGroup(
+  taskList: readonly TaskView[],
+  links: Iterable<Link>,
+  expanded: ReadonlySet<string> = new Set(),
+  /** Every task the group can depend on, also in other projects or hidden by a filter; defaults to the group */
+  known: ReadonlyMap<Id, TaskView> = new Map(taskList.map((t) => [t.id, t])),
+): SequenceGroup {
   const tasks = new Map(taskList.filter((t) => t.archived_at === null).map((t) => [t.id, t]));
-  const taskEdges = dependencyEdges(tasks, links);
-  const linked = new Set(taskEdges.flatMap((e) => [e.before, e.after]));
+  const everyEdge = dependencyEdges(new Map([...known].filter(([, t]) => t.archived_at === null)), links);
+  // A task whose partner is out of sight still has a place in the steps (as an unconnected card), not in Independent.
+  const linked = new Set(everyEdge.flatMap((e) => [e.before, e.after]));
+  const taskEdges = everyEdge.filter((e) => tasks.has(e.before) && tasks.has(e.after));
   const ordered = [...tasks.values()].sort(compareTasks);
   const independent = ordered.filter((t) => t.status === "open" && !linked.has(t.id));
   const inSteps = ordered.filter((t) => linked.has(t.id));
@@ -294,7 +302,7 @@ export function sequenceModel(input: SequenceInput): SequenceProject[] {
   for (const spec of specs) {
     const members = live.filter((t) => (projectOf(t) ?? "none") === spec.key);
     const shown = members.filter((t) => projectMatches(t.project_id, input.project) && (wanted === null || t.assignee_id === wanted));
-    const group = sequenceGroup(shown, links, input.expanded);
+    const group = sequenceGroup(shown, links, input.expanded, input.tasks);
     if (group.independent.length === 0 && group.steps.length === 0) continue;
     out.push({ key: spec.key, project: spec.project, group, done: members.filter((t) => t.status === "done").length, total: members.length });
   }

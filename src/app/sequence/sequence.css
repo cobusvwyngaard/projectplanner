@@ -1,0 +1,284 @@
+/* The Sequence view. The cards are the Lanes cards (lanes.css); this file adds
+   the steps, the Independent group, the chain focus and the wide diagram.
+   Existing tokens only. */
+
+.seq-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.seq-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  container-type: inline-size;
+  padding: 8px 12px 32px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.seq-empty {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+
+.seq-project {
+  min-width: 100%;
+}
+
+.seq-project + .seq-project {
+  margin-top: 16px;
+}
+
+/* Headings and the Independent group stay in view when the diagram scrolls sideways. */
+.seq-sticky {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+  max-width: 100%;
+}
+
+.seq-project > .row-heading {
+  margin: 0 0 4px;
+}
+
+.seq-group-heading {
+  margin: 0;
+  font: inherit;
+}
+
+.seq-independent {
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.seq-independent-list {
+  margin-top: 6px;
+}
+
+/* --- Steps (the phone list) ---------------------------------------------- */
+
+.seq-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seq-step + .seq-step {
+  margin-top: 8px;
+}
+
+.seq-step-heading {
+  margin: 0 0 6px;
+  padding-left: 4px;
+  color: var(--ink-2);
+  font: var(--weight-bold) 13px/20px var(--font-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* --- The card ------------------------------------------------------------ */
+
+.seq-card .lane-card-main {
+  padding-left: 12px;
+}
+
+.seq-card-actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.seq-card-actions .icon-button {
+  width: var(--hit);
+  height: var(--hit);
+}
+
+.icon-button.seq-chain-button {
+  border-radius: var(--radius-sm);
+}
+
+.icon-button.seq-chain-button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.seq-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-2);
+  font: var(--weight-semibold) 12px/16px var(--font-sans);
+  white-space: nowrap;
+}
+
+.seq-chain-ends {
+  color: var(--ink-2);
+  font: var(--weight-medium) 12px/16px var(--font-sans);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.seq-card--folded {
+  border-style: solid;
+  background: var(--surface-2);
+}
+
+.seq-card.lane-card--done {
+  opacity: 0.75;
+}
+
+/* Chain focus: an accent outline and a number; the rest dims. */
+.seq-card--selected,
+.seq-card--chain {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.seq-card--selected {
+  box-shadow: var(--shadow-md);
+}
+
+.seq-card--dim {
+  opacity: 0.4;
+}
+
+.seq-number {
+  flex: none;
+  min-width: 22px;
+  height: 22px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: var(--weight-bold) 12px/16px var(--font-sans);
+}
+
+.seq-card-main:focus-visible,
+.seq-card .icon-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* --- The wide diagram ---------------------------------------------------- */
+
+.seq-diagram {
+  position: relative;
+}
+
+.seq-colheads {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 28px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.seq-colhead {
+  position: absolute;
+  top: 0;
+  margin: 0;
+  color: var(--ink-2);
+  font: var(--weight-bold) 12px/28px var(--font-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.seq-canvas {
+  position: relative;
+}
+
+.seq-arrows {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.seq-arrow {
+  color: var(--ink-3);
+}
+
+.seq-arrow-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.seq-arrow-head {
+  fill: currentColor;
+}
+
+.seq-arrow--long .seq-arrow-line {
+  stroke-dasharray: 5 3;
+}
+
+.seq-arrow--faint {
+  opacity: 0.18;
+}
+
+.seq-arrow--chain {
+  color: var(--accent);
+}
+
+.seq-arrow--chain .seq-arrow-line {
+  stroke-width: 2.5;
+}
+
+.seq-nodes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seq-nodes > .seq-card {
+  position: absolute;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.seq-nodes .lane-card-main {
+  min-height: 0;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.seq-nodes .lane-card-title {
+  -webkit-line-clamp: 2;
+}
+
+.seq-nodes .lane-card-meta {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.seq-nodes .task-waiting-text {
+  -webkit-line-clamp: 1;
+}
+
+@media (min-width: 768px) {
+  .seq-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.seq-body {
+    padding: 8px 24px 32px;
+  }
+}

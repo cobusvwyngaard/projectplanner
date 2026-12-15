@@ -4,6 +4,7 @@
 
 import { useSyncExternalStore, type MouseEvent } from "react";
 import type { ItemRef } from "../shared/types";
+import { FOCUS_PARAM, VIEW_PARAM } from "./lib/boardView";
 import { itemKey } from "./lib/items";
 import { PROJECT_PARAM } from "./lib/projects";
 
@@ -102,6 +103,11 @@ export function goTo(route: Route): void {
   const filter = new URLSearchParams(window.location.search).get(PROJECT_PARAM);
   const keep = (route === "board" || route === "list") && filter !== null;
   navigate(keep ? `${path}?${PROJECT_PARAM}=${encodeURIComponent(filter)}` : path);
+}
+
+/** Open the Map centred on an item (the panel and the filters are left behind). */
+export function showInMap(ref: ItemRef): void {
+  navigate(`/board?${VIEW_PARAM}=map&${FOCUS_PARAM}=${encodeURIComponent(itemKey(ref))}`);
 }
 
 /** Set (or, with null, remove) one address parameter, keeping the others; a replaced entry. */

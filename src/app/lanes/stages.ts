@@ -13,7 +13,7 @@ export const STAGE_INFO: Record<TaskStage, { label: string; Icon: (props: { size
   ready: {
     label: "Ready",
     Icon: ArrowRightIcon,
-    empty: "Nothing is ready. Start something from Waiting once its prerequisites are done.",
+    empty: "Nothing is ready. Open the Waiting lane to see what is holding things up.",
   },
   doing: {
     label: "Doing",

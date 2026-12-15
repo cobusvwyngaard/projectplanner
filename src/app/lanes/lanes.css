@@ -681,3 +681,312 @@ html.is-card-dragging .lane-card {
     transition: none;
   }
 }
+
+/* --- Chains and moving around (docs/board-redesign.md sections 2.5, 2.7) ---- */
+
+/* The lanes and the chain arrows that are drawn over them. */
+.lanes-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.chain-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font: var(--weight-medium) 13px/18px var(--font-sans);
+}
+
+.chain-bar-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chain-bar .button {
+  min-height: var(--hit);
+  color: inherit;
+}
+
+/* A task selected: the chain gets a 2 px accent outline and a number, the rest dims (never hidden). */
+.lane-card--selected,
+.lane-card--chain {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.lane-card--selected {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.lane-card--dim {
+  opacity: 0.4;
+}
+
+.lane-step {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  font: var(--weight-bold) 12px/16px var(--font-sans);
+}
+
+.lane-tab-counts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lane-tab .count--chain {
+  gap: 2px;
+  padding: 0 5px;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.lane-tab .count--none {
+  border-style: dashed;
+  background: transparent;
+}
+
+.chain-arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 3;
+  animation: chain-in var(--dur-base) var(--ease-out);
+}
+
+.chain-arrow-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.chain-arrow-head {
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+@keyframes chain-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The Chain sheet (phone): half the screen, the lanes above it stay in reach. */
+.sheet-backdrop.chain-backdrop {
+  background: transparent;
+  pointer-events: none;
+}
+
+.chain-backdrop .modal.chain-sheet {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  max-height: 50dvh;
+  box-shadow: var(--shadow-lg);
+}
+
+.chain-steps {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chain-step {
+  width: 100%;
+  min-height: var(--hit);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: var(--weight-medium) 15px/20px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.chain-step:hover {
+  background: var(--surface-2);
+}
+
+.chain-step--here {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+  font-weight: var(--weight-bold);
+}
+
+.chain-step-number {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  color: var(--ink);
+  font: var(--weight-bold) 12px/16px var(--font-sans);
+}
+
+.chain-step--here .chain-step-number {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+.chain-step-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chain-step-stage {
+  flex: none;
+  color: var(--ink-2);
+  font-weight: var(--weight-medium);
+  font-size: 13px;
+}
+
+.chain-step-here {
+  flex: none;
+  color: var(--accent);
+}
+
+.chain-sheet-actions {
+  flex: none;
+  margin-top: 12px;
+}
+
+.chain-sheet-actions .button {
+  flex: 1;
+}
+
+/* Jump */
+.modal.jump-sheet {
+  max-width: 560px;
+}
+
+.jump-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--ink-2);
+}
+
+.jump-search .input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--hit);
+}
+
+.jump-group h3 {
+  margin: 12px 0 6px;
+  color: var(--ink-2);
+  font: var(--weight-bold) 12px/16px var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.jump-group:first-child h3 {
+  margin-top: 0;
+}
+
+.jump-pick {
+  padding-left: 14px;
+  min-height: var(--hit);
+}
+
+.button.jump-map {
+  flex: none;
+  align-self: center;
+  min-height: var(--hit);
+  margin-right: 4px;
+}
+
+.jump-empty {
+  margin: 8px 0 0;
+  color: var(--ink-2);
+}
+
+/* "Ready now": a toggle chip with a tick when it is on, so colour is not the only sign. */
+.chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--weight-semibold) 13px/18px var(--font-sans);
+  cursor: pointer;
+}
+
+.chip-toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.chip-toggle[aria-pressed="true"]::before {
+  content: "✓";
+  font-weight: var(--weight-bold);
+}
+
+.lane-sheet .chip-toggle {
+  align-self: flex-start;
+  min-height: var(--hit);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chain-arrows {
+    animation: none;
+  }
+}
+/* A note in the Notes drawer: its row, and Show in Map beside it. */
+.rows .lane-note {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--border);
+}
+
+.rows .lane-note:last-child {
+  border-bottom: 0;
+}
+
+.rows .lane-note .row {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}

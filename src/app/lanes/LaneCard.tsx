@@ -5,15 +5,16 @@
 import { memo, type KeyboardEvent, type PointerEvent } from "react";
 import type { TaskStage } from "../../shared/stage";
 import type { TaskView } from "../../shared/types";
-import { ArrowRightIcon, BackIcon, CheckIcon, DownIcon, EyeIcon, NoteIcon, PlayIcon, TopIcon, UndoIcon, UpIcon } from "../components/icons";
+import { ArrowRightIcon, BackIcon, CheckIcon, DownIcon, EyeIcon, LinkIcon, MapIcon, NoteIcon, PlayIcon, TopIcon, UndoIcon, UpIcon } from "../components/icons";
 import { AssigneeChip, ClaudeMark, DueChip, FromOutsideNote, TaskProject, WaitingNote } from "../components/ui";
 import { setTaskDone } from "../actions";
 import { waitingForText } from "../lib/dependencies";
 import { taskTitle } from "../lib/items";
 import type { LaneTask } from "../lib/lanes";
-import { openItem } from "../router";
+import { openItem, showInMap } from "../router";
 import { usePlanner } from "../store";
 import { CardMenu, type MenuAction } from "./CardMenu";
+import type { CardFocus } from "./focus";
 import { finishTask, moveTask, reopenTask, startTask, stopTask } from "./moves";
 
 /** What starts a drag from a card: a press (finger, pen, mouse) or a key. */
@@ -28,10 +29,24 @@ export const LaneCard = memo(function LaneCard({
   showProject,
   rowKey,
   drag,
+  focus,
+  step,
+  chainable,
+  onOpen,
+  onShowChain,
   onPointerDown,
   onKeyDown,
 }: CardHandlers & {
   item: LaneTask;
+  /** How the card looks while a task is selected */
+  focus: CardFocus;
+  /** The card's number in the selected task's chain */
+  step: number | null;
+  /** The task has dependencies, so it has a chain to show */
+  chainable: boolean;
+  /** Select the task and open it in the panel */
+  onOpen: (task: TaskView) => void;
+  onShowChain: (task: TaskView) => void;
   /** The tasks shown with this one, in order: its lane and row */
   order: readonly TaskView[];
   showProject: boolean;
@@ -62,14 +77,18 @@ export const LaneCard = memo(function LaneCard({
   if (!done && at > 0) {
     actions.push({ id: "top", label: "Move to top", icon: <TopIcon size={18} />, run: () => void moveTask(order, task, "top") });
   }
+  if (chainable) actions.push({ id: "chain", label: "Show chain", icon: <LinkIcon size={18} />, run: () => onShowChain(task) });
   actions.push({ id: "open", label: "Open", icon: <EyeIcon size={18} />, run: () => openItem({ type: "task", id: task.id }) });
+  actions.push({ id: "map", label: "Show in Map", icon: <MapIcon size={18} />, run: () => showInMap({ type: "task", id: task.id }) });
 
   return (
     <li
-      className={`lane-card lane-card--${stage}${waiting ? " lane-card--waiting" : ""}${drag ? ` lane-card--${drag}` : ""}`}
+      className={`lane-card lane-card--${stage}${waiting ? " lane-card--waiting" : ""}${drag ? ` lane-card--${drag}` : ""}${focus === "plain" ? "" : ` lane-card--${focus}`}`}
       data-task-id={task.id}
       data-stage={stage}
-      tabIndex={done ? undefined : 0}
+      data-chain={focus === "plain" ? undefined : focus}
+      aria-current={focus === "selected" ? "true" : undefined}
+      tabIndex={done ? -1 : 0}
       {...(!done && { onPointerDown: (e: PointerEvent<HTMLElement>) => onPointerDown(e, task, stage, rowKey), onKeyDown: (e: KeyboardEvent<HTMLElement>) => onKeyDown(e, task, stage, rowKey) })}
     >
       <label className="task-check lane-check" title={done ? "Reopen" : "Tick off"}>
@@ -81,8 +100,14 @@ export const LaneCard = memo(function LaneCard({
         />
         <CheckIcon size={14} className="task-check-tick" />
       </label>
-      <button type="button" className="lane-card-main" onClick={() => openItem({ type: "task", id: task.id })}>
+      <button type="button" className="lane-card-main" onClick={() => onOpen(task)}>
         <span className="lane-card-head">
+          {step !== null && (
+            <span className="lane-step" data-step={step}>
+              <span aria-hidden="true">{step}</span>
+              <span className="visually-hidden">Step {step} of the chain: </span>
+            </span>
+          )}
           <span className="lane-card-title">{title}</span>
           <ClaudeMark prov={task.prov} />
           <AssigneeChip userId={task.assignee_id} />

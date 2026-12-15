@@ -13,6 +13,7 @@ import {
   ReactFlowProvider,
   applyEdgeChanges,
   applyNodeChanges,
+  useNodesInitialized,
   useReactFlow,
   useStore,
   type AriaLabelConfig,
@@ -32,12 +33,14 @@ import { FilterIcon, FitIcon, KeyboardIcon, MinusIcon, NoteIcon, PlusIcon, TaskI
 import { isBoolean, useIsPhone, useStoredState } from "../hooks";
 import { nearestFreeSpot, occupiedBoxes, TASK_CARD } from "../../shared/placement";
 import { boardEdges, boardNodes, mergeEdges, mergeNodes, nodeItem, type BoardNode, type LinkEdge } from "../lib/board";
+import { FOCUS_PARAM } from "../lib/boardView";
 import { parseItemKey } from "../lib/items";
 import { filterTasks, type ProjectFilter } from "../lib/projects";
 import { ProjectFilterSelect, ProjectSelect } from "../projects/selects";
 import { useProjectFilter } from "../projects/useProjectFilter";
-import { openItem } from "../router";
+import { openItem, setParam, useLocation } from "../router";
 import { usePlanner } from "../store";
+import { showToast } from "../toast";
 import { NoteCard, TaskCard } from "./cards";
 import { LinkEdgeView } from "./LinkEdge";
 import { ShortcutsDialog } from "./ShortcutsDialog";
@@ -51,6 +54,8 @@ const DELETE_KEYS = ["Delete", "Backspace"];
 const PRO_OPTIONS = { hideAttribution: true } as const;
 /** How long arrow-key moves rest before they are saved. */
 const KEY_MOVE_SAVE_MS = 600;
+/** Let the first fit-to-view finish before "Show in Map" centres on its item. */
+const FOCUS_DELAY_MS = 150;
 const FIT = { padding: 0.2, maxZoom: 1 } as const;
 /** On a phone, fitting never zooms out so far that cards cannot be read. */
 const FIT_PHONE = { padding: 0.1, maxZoom: 1, minZoom: 0.5 } as const;
@@ -173,6 +178,27 @@ function Board() {
   }, []);
 
   const onNodeClick = useCallback((_event: MouseEvent, node: BoardNode) => openItem(nodeItem(node)), []);
+
+  // "Show in Map" (?focus=kind:id): centre the canvas on the item and select it, then drop the
+  // parameter so a reload or Back does not centre again. A task still in the Tray has no place yet.
+  const focusKey = useLocation().search.get(FOCUS_PARAM);
+  const initialised = useNodesInitialized();
+  useEffect(() => {
+    if (focusKey === null || (!initialised && nodes.length > 0)) return;
+    const timer = window.setTimeout(() => {
+      const node = flow.getNode(focusKey);
+      if (node) {
+        const w = node.measured?.width ?? node.width ?? TASK_CARD.w;
+        const h = node.measured?.height ?? node.height ?? TASK_CARD.h;
+        void flow.setCenter(node.position.x + w / 2, node.position.y + h / 2, { zoom: 1, duration: 300 });
+        setNodes((shown) => shown.map((n) => (n.selected === (n.id === focusKey) ? n : { ...n, selected: n.id === focusKey })));
+      } else {
+        showToast("That task is not on the Map yet. It is in the Tray.");
+      }
+      setParam(FOCUS_PARAM, null);
+    }, FOCUS_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [focusKey, initialised, nodes.length, flow]);
 
   /** The board position at the middle of the visible canvas. */
   const viewCentre = useCallback((): XYPosition => {

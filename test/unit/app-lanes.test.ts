@@ -210,6 +210,25 @@ describe("filters", () => {
     expect(ids(model, "waiting")).toEqual(["A"]);
     expect(model.readyNow).toBe(0);
   });
+
+  it("shows only the ready tasks for Ready now, and still counts them", () => {
+    const model = build(
+      [task({ id: "P" }), task({ id: "W" }), task({ id: "R" }), task({ id: "D", doing_at: "2026-10-13T08:00:00.000Z" })],
+      { links: [dep("L1", "P", "W")], readyOnly: true },
+    );
+    expect(ids(model, "ready").sort()).toEqual(["P", "R"]);
+    expect([ids(model, "waiting"), ids(model, "doing"), ids(model, "done")]).toEqual([[], [], []]);
+    expect(model.counts).toEqual({ waiting: 0, ready: 2, doing: 0, done: 0 });
+    expect(model.readyNow).toBe(2);
+  });
+
+  it("gives the stage of every live task, also those a filter hides", () => {
+    const model = build([task({ id: "P", assignee_id: OTHER.id }), task({ id: "A", assignee_id: ME.id })], {
+      links: [dep("L1", "P", "A")],
+      person: "mine",
+    });
+    expect([...model.stages]).toEqual([["P", "ready"], ["A", "waiting"]]);
+  });
 });
 
 describe("rows", () => {

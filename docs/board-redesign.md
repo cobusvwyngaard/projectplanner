@@ -3,6 +3,7 @@
 Owner request: the free-flowing board is confusing. Keep flexibility, add structure, make dependencies clearly visible, and make it easy to move through things in a logical order.
 
 Owner decisions (15 Dec 2026):
+0. **The phone is the main interface.** Design and test the phone first; the desktop is the same design given more room. **Drag to reorder stays, including by touch.**
 1. The main Board becomes **lanes**. The free canvas stays, as a separate **Map** view for notes and loose thinking.
 2. Tasks get a **Doing** stage that a person sets by hand, in addition to stages worked out from dependencies.
 
@@ -22,6 +23,20 @@ Four research passes (structure and views, dependency display, navigation, an au
 - **Our own design, to be tested:** following a chain with previous/next, the numbered chain order, and dimming everything outside the chain.
 
 ## 2. The design
+
+### 2.0 Phone first
+
+- Every screen is designed at 390 px wide first, with one hand in mind: the things used most (lane tabs, the Jump button, the card menu, Done) sit in the lower two thirds of the screen; the view switcher and filters sit in a slim header. Touch targets are at least 44 px. The item panel is a bottom sheet.
+- The desktop shows more at once (all four lanes side by side, rows, a side panel), but it is the same components and the same behaviour.
+- Playwright tests for the Lanes board run with a phone viewport and touch emulation first, then at desktop width.
+- **Touch drag** (no new dependency; pointer events, written once and shared by phone and mouse):
+  - Press and hold a card for about 250 ms to pick it up (a short move before that scrolls the page as normal, so scrolling is never hijacked). The picked-up card lifts (shadow, slight scale), and the rest of the lane makes room as it moves.
+  - Drag up or down in the lane to reorder. The lane scrolls on its own when the finger is near its top or bottom edge.
+  - Drag to a **lane tab** at the top, or to the left or right edge of the screen, to move to that lane: hovering over a tab for about 400 ms switches the visible lane while still holding the card, and releasing drops it at the top of that lane. Dropping on Waiting is refused (it is derived) with the hint shown.
+  - Dropping on Done marks it done (the existing warning if it waits). Cancel by dropping outside or pressing Escape on a keyboard; an Undo toast follows every move.
+  - A short vibration on pick-up and drop where the device supports it (`navigator.vibrate`); never required.
+  - The same pointer code runs for a mouse on a desktop, with no hold delay.
+  - **Always an alternative to dragging** (accessibility and reliability): the card menu has Start / Back to Ready / Done, Move up, Move down, Move to top; and on a keyboard the arrow keys with a modifier move a picked card. Drag is never the only way.
 
 ### 2.1 Views
 
@@ -84,13 +99,14 @@ Same family as the redesigned task card, plus:
 - Arrows only between adjacent or nearby steps, drawn with orthogonal routing and a small gap; long linear chains of 4 or more can be collapsed to one "chain of N" node, expandable.
 - Done tasks are muted. The selected task highlights its chain here too.
 - Implemented with our own small layering function (no new dependency, 80 tasks at most), as pure tested code.
-- On a phone the Sequence view is a vertical list of steps ("Step 1", "Step 2", …) rather than a diagram.
+- On a phone the Sequence view is the main form: a vertical list of steps ("Step 1", "Step 2", …) per project, each task a card with its "waits for" text, tap to open. The left-to-right diagram is for wider screens.
 
 ### 2.7 Moving around
 
 - **Jump** (`/`, Ctrl/Cmd+K, and a button): search tasks and notes by title, with the last five visited items shown first as "Recent". Choosing a task scrolls its lane into view, selects it and opens its panel; choosing a note opens it and offers "Show in Map".
 - Fit and zoom controls stay on the Map. The Map also gains "Show on map" from any task card.
-- Phone: one lane at a time with a sticky lane tab strip (Waiting 3, Ready 5, Doing 2, Done), horizontal swipe between lanes (scroll-snap), the row headings stay. Cards have the menu for stage changes and Move up/down (drag is desktop-only).
+- Phone: one lane at a time with a sticky lane tab strip (Waiting 3, Ready 5, Doing 2, Done), horizontal swipe between lanes (scroll-snap), the row headings stay. Cards drag to reorder and to move between lanes (section 2.0), and have the menu as the alternative.
+- Phone chains: the chain arrows overlay is a desktop feature (one lane at a time leaves no room for it). On a phone, selecting a task shows a **Chain sheet** (a bottom sheet, half height): the steps in order as a vertical list ("1 Book the venue · Done", "2 Send invitations · Doing", "3 …"), the selected one marked, Previous and Next buttons, tap a step to jump to it. Cards of the chain in the visible lane get the accent outline and number; the lane tabs show how many chain members are in each lane ("Ready 2"), so you can swipe to them.
 
 ## 3. Data and server changes
 
@@ -114,15 +130,15 @@ The Map keeps every current behaviour and e2e hook (`.react-flow__*`, the depend
 
 ## 5. Build plan (each phase its own branch and agent, merged and checked before the next)
 
-1. **Data and server** (migration, mutate fields, PATCH, `taskStage`, `rankBetween`, `get_board.stage`, tests, SPEC and architecture docs).
-2. **Lanes view** (view switcher and URL, move the canvas under `view=map`, lanes and rows, card, menu, drag and Move up/down, phone lane strip, tests moved on purpose, styles in the design tokens).
-3. **Chains and navigation** (chain highlight and overlay, Previous/Next, keyboard, Jump and Recents, Ready-now counts, shortcuts dialog).
+1. **Data and server** (running; unaffected by the phone-first decision) (migration, mutate fields, PATCH, `taskStage`, `rankBetween`, `get_board.stage`, tests, SPEC and architecture docs).
+2. **Lanes view, phone first** (view switcher and URL, move the canvas under `view=map`, the shared pointer-drag code with hold-to-pick-up, auto-scroll and lane-tab drops, lanes and rows, card, menu, phone lane strip first and then the desktop layout, tests with touch emulation, tests moved on purpose, styles in the design tokens).
+3. **Chains and navigation** (chain highlight and the desktop overlay, the phone Chain sheet, Previous/Next, keyboard, Jump and Recents, Ready-now counts, shortcuts dialog).
 4. **Sequence view** (layering function, diagram, collapse, phone list, tests).
 5. **Polish and docs** (screenshots light and dark at 1440 and 390 px, accessibility pass, a What's new entry "A clearer board", DECISIONS, SETUP/architecture, the handover queue).
 
 ## 6. Open risks
 
-- Dragging on touch is not supported in the first release (menu and Move up/down instead).
+- Touch drag has to coexist with scrolling and with iOS and Android gestures (long-press text selection, pull to refresh, edge swipes). Mitigations: the 250 ms hold, `touch-action` set on the dragging card only after pick-up, the edge-swipe zone not used as a drop target on iOS, and the menu as a full alternative. Test on a real phone before relying on it; the emulated test proves the logic, not the feel.
 - Rank collisions from two people reordering at once: last write wins, then a renormalise; accepted.
 - The research found no measured threshold for when arrows become unreadable; the chain-only arrows and the Sequence view avoid depending on one.
 - The "chain mode" dimming, previous/next along a chain and numbering are our own design: watch how they are used and change them after the owner has tried them.

@@ -48,7 +48,8 @@ export const CalendarIcon = (p: IconProps = {}) => <Icon {...p}><rect x="3.5" y=
 export const ArrowRightIcon = (p: IconProps = {}) => <Icon {...p}><path d="M4 12h15M13 6l6 6-6 6"/></Icon>;
 export const LinkIcon = (p: IconProps = {}) => <Icon {...p}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></Icon>;
 export const PlayIcon = (p: IconProps = {}) => <Icon {...p}><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></Icon>;
-export const StopIcon = (p: IconProps = {}) => <Icon {...p}><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></Icon>;
+export const PauseIcon = (p: IconProps = {}) => <Icon {...p}><rect x="6.5" y="5" width="3.75" height="14" rx="1.25" fill="currentColor" stroke="none"/><rect x="13.75" y="5" width="3.75" height="14" rx="1.25" fill="currentColor" stroke="none"/></Icon>;
+export const StopIcon =(p: IconProps = {}) => <Icon {...p}><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></Icon>;
 export const TypeIcon = (p: IconProps = {}) => <Icon {...p}><path d="M5 7V5h14v2M12 5v14M9 19h6"/></Icon>;
 export const UploadIcon = (p: IconProps = {}) => <Icon {...p}><path d="M12 15V4M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></Icon>;
 export const PhotoIcon = (p: IconProps = {}) => <Icon {...p}><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5.5-5 4 3.5 2.5-2 4 3.5"/></Icon>;

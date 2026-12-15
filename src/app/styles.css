@@ -2230,8 +2230,7 @@ textarea {
   overflow-wrap: anywhere;
 }
 
-.capture audio {
-  width: 100%;
+.capture .player {
   margin-top: 4px;
 }
 
@@ -2814,11 +2813,6 @@ textarea {
     padding: 16px 16px 24px;
   }
 
-  /* Keep the inbox filter on one line at 390px. */
-  .inbox .segment {
-    padding: 5px 9px;
-  }
-
   /* The item panel is a bottom sheet: a grab bar, the board dimmed behind it. */
   .panel-backdrop {
     display: block;
@@ -3188,20 +3182,174 @@ dialog.whats-new .button-row { margin-top: 16px; }
   }
 }
 
-/* The inbox filter: one line, scrolling sideways when it must, with the
-   selected filter marked like the List view's active tab. */
-.inbox .segmented {
-  flex-wrap: nowrap;
-  max-width: 100%;
+/* The inbox filter: one underlined tab row, like the List's, scrolling sideways when it must. */
+.inbox {
+  max-width: 780px;
+}
+
+.inbox-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
   overflow-x: auto;
   scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
 }
-.inbox .segmented::-webkit-scrollbar {
+
+.inbox-tabs::-webkit-scrollbar {
   display: none;
 }
-.inbox .segment[aria-pressed="true"] {
-  color: var(--text);
-  border-bottom: 3px solid var(--accent);
+
+.inbox-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: -1px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-2);
+  font: var(--weight-semibold) 14px/20px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.inbox-tab:hover {
+  color: var(--ink);
+}
+
+.inbox-tab[aria-pressed="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+/* Loading: placeholder shapes where the cards will be. */
+.skeleton {
+  border-radius: 8px;
+  background: var(--surface-3);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton--tile {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.skeleton--line {
+  height: 14px;
+}
+
+.skeleton--short {
+  width: 30%;
+}
+
+.skeleton--medium {
+  width: 65%;
+}
+
+.skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* The recording player: a round play button, the seek bar and the time. */
+.player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.player audio {
+  display: none;
+}
+
+.player-button {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+
+.player-button:hover {
+  background: var(--accent-hover);
+}
+
+.player-seek {
+  --played: 0%;
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  appearance: none;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--accent-fill) var(--played), var(--surface-3) var(--played));
+  cursor: pointer;
+}
+
+.player-seek:disabled {
+  cursor: default;
+}
+
+.player-seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent-fill);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.player-seek::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--accent-fill);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.player-time {
+  flex: none;
+  min-width: 36px;
+  padding-right: 6px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-error {
+  flex: 1 1 100%;
+  color: var(--danger-ink);
+  font-size: 13px;
 }
 .capture-record { display: flex; flex-direction: column; gap: 12px; align-items: center; }
 .record-timer { font-size: 2rem; font-variant-numeric: tabular-nums; }
@@ -3227,26 +3375,89 @@ dialog.whats-new .button-row { margin-top: 16px; }
 .capture-upload, .capture-text { display: flex; flex-direction: column; gap: 12px; }
 .upload-meta { display: flex; flex-direction: column; gap: 4px; }
 .textarea { min-height: 120px; resize: vertical; }
-.capture-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.capture-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 16px; }
 .capture-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 12px;
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.capture-card-head { display: flex; gap: 12px; align-items: flex-start; }
+.capture-card-head > .chip { margin-left: auto; flex: none; }
+.capture-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.capture-heading { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.capture-title { margin: 0; font: var(--weight-bold) 15px/22px var(--font-sans); }
+.capture-by {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+.capture-address { overflow-wrap: anywhere; }
+.capture-author, .capture-kind { color: var(--ink-2); font-weight: var(--weight-semibold); }
+.capture-transcript { display: flex; flex-direction: column; gap: 6px; }
+.capture-transcript .textarea { min-height: 88px; color: var(--ink-2); }
+.capture-actions { align-items: center; }
+.capture-detail { background: var(--surface-2); border-radius: var(--radius); padding: 8px; }
+.capture-detail ul { margin: 0; padding-left: 16px; }
+
+/* What Claude did with a capture. */
+.capture-claude {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--claude-soft);
+  color: var(--ink);
 }
-.capture-card-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 0.9rem; }
-.capture-author { font-weight: 600; }
-.capture-kind, .capture-duration { color: var(--muted); font-size: 0.85rem; }
-.capture-transcript { display: flex; flex-direction: column; gap: 6px; }
-.capture-run { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
-.capture-detail { background: var(--surface-2); border-radius: var(--radius); padding: 8px; }
-.capture-detail ul { margin: 0; padding-left: 16px; }
+.capture-claude p { margin: 0; }
+.capture-claude-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--claude-ink);
+  font-weight: var(--weight-semibold);
+  font-size: 13px;
+}
+.capture-claude-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.capture-claude-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--weight-semibold) 14px/20px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.capture-claude-row:hover { background: var(--surface-2); }
+.capture-claude-row svg { color: var(--ink-3); flex: none; }
+.capture-claude-row-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 /* Email captures in the Inbox (SPEC 11): subject, sender, people, body and files. */
-.email-subject { margin: 0; font-size: 1.05rem; font-weight: 650; }
-.email-sender { margin: 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: baseline; }
+.email-subject { margin: 0; font: var(--weight-bold) 15px/22px var(--font-sans); overflow-wrap: anywhere; }
 .email-participants { display: flex; flex-direction: column; gap: 4px; }
 .email-participants-row { margin: 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .email-participants-label { color: var(--muted); font-size: 0.85rem; min-width: 26px; }

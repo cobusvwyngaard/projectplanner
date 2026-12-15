@@ -129,9 +129,10 @@ test("the audio element's request answers 200 or 206", async ({ page }) => {
   await expect(page.getByText("Saved to the Inbox")).toBeVisible({ timeout: 30_000 });
 
   await page.goto("/inbox");
-  const audio = page.locator(".capture-card audio").first();
-  await expect(audio).toBeVisible({ timeout: 30_000 });
-  const src = await audio.getAttribute("src");
+  // The recording has its own player: a Play button over the audio element, which carries the address.
+  const player = page.locator(".capture-card .player").first();
+  await expect(player.getByRole("button", { name: "Play", exact: true })).toBeVisible({ timeout: 30_000 });
+  const src = await player.locator("audio").getAttribute("src");
   expect(src).toBeTruthy();
   const response = await page.request.get(src ?? "");
   expect([200, 206]).toContain(response.status());

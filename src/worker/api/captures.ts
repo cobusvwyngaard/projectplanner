@@ -209,9 +209,9 @@ export const capturesRouter = new Hono<AppBindings>()
         .bind(...runIds);
       const events = await selectEvents(stmt);
       for (const ev of events) {
-        const key = `${ev.entity_type}:${ev.id}`;
+        const key = `${ev.entity_type}:${ev.entity_id}`;
         if (!itemsMap.has(key)) {
-          itemsMap.set(key, { type: ev.entity_type as "note" | "task" | "link", id: ev.id, actions: [] });
+          itemsMap.set(key, { type: ev.entity_type as "note" | "task" | "link", id: ev.entity_id, actions: [] });
         }
         itemsMap.get(key)!.actions.push(ev.action);
       }

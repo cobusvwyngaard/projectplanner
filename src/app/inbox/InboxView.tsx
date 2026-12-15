@@ -1,10 +1,12 @@
 // The Inbox: captures waiting to be processed, with editable transcripts.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Capture, EmailParticipant, Id, User } from "../../shared/types";
 import type { Run } from "../../shared/types";
-import type { CaptureDetailResponse, CapturesResponse } from "../../shared/api";
+import type { CaptureDetailResponse, CaptureItemRef, CapturesResponse } from "../../shared/api";
 import { api, captureAttachmentUrl, errorMessage } from "../api";
+import { RevertButton, RevertConflicts, useRevert } from "../components/events";
+import { ChevronRightIcon, ClaudeIcon, MailIcon, MicIcon, NoteIcon, TaskIcon, TypeIcon, UndoIcon, UploadIcon } from "../components/icons";
 import {
   attachmentKind,
   collapseBody,
@@ -18,7 +20,7 @@ import { useDraft } from "../hooks";
 import { navigate, openItem } from "../router";
 import { store, usePlanner } from "../store";
 import { reportError } from "../toast";
-import { TimeAgo } from "../components/ui";
+import { Avatar, TaskProject, TimeAgo } from "../components/ui";
 import { CaptureAudio } from "../capture/AudioPlayer";
 
 type StatusFilter = "new" | "claimed" | "processed" | "ignored" | "all";
@@ -31,23 +33,41 @@ const FILTERS: readonly { id: StatusFilter; label: string }[] = [
   { id: "all", label: "All" },
 ];
 
-function formatDuration(seconds: number | null): string {
-  if (seconds === null) return "";
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return `${m}:${s.toString().padStart(2, "0")}`;
+/** The title of a capture's card: what kind of thing it is. */
+function kindTitle(kind: Capture["kind"]): string {
+  if (kind === "voice") return "Voice note";
+  if (kind === "file") return "Audio upload";
+  if (kind === "email") return "Email";
+  return "Text note";
 }
 
-function kindLabel(kind: Capture["kind"]): string {
-  if (kind === "voice") return "Voice";
-  if (kind === "file") return "Upload";
-  if (kind === "email") return "Email";
-  return "Text";
+function KindIcon({ kind }: { kind: Capture["kind"] }) {
+  if (kind === "voice") return <MicIcon size={20} />;
+  if (kind === "file") return <UploadIcon size={20} />;
+  if (kind === "email") return <MailIcon size={20} />;
+  return <TypeIcon size={20} />;
+}
+
+/** "1 task and 2 notes": what a run made, counted from the items it created. */
+function madeSummary(items: readonly CaptureItemRef[]): string {
+  const created = items.filter((i) => i.actions.includes("create"));
+  const count = (type: CaptureItemRef["type"]) => created.filter((i) => i.type === type).length;
+  const parts = [
+    { n: count("task"), one: "task", many: "tasks" },
+    { n: count("note"), one: "note", many: "notes" },
+  ]
+    .filter((p) => p.n > 0)
+    .map((p) => `${p.n} ${p.n === 1 ? p.one : p.many}`);
+  if (parts.length > 0) return `Claude made ${parts.join(" and ")}`;
+  const changed = items.filter((i) => i.type !== "link").length;
+  if (changed > 0) return `Claude changed ${changed} ${changed === 1 ? "item" : "items"}`;
+  return "Claude went through this";
 }
 
 export function InboxView() {
   const users = usePlanner((s) => s.users);
   const capturesMap = usePlanner((s) => s.captures);
+  const newCount = useMemo(() => [...capturesMap.values()].filter((c) => c.inbox_status === "new").length, [capturesMap]);
 
   const [status, setStatus] = useState<StatusFilter>("new");
   const [captures, setCaptures] = useState<Capture[]>([]);
@@ -191,22 +211,30 @@ export function InboxView() {
         </p>
       )}
 
-      <div className="segmented" role="group" aria-label="Inbox filter">
+      <div className="inbox-tabs" role="group" aria-label="Inbox filter">
         {FILTERS.map((f) => (
           <button
             key={f.id}
             type="button"
-            className="segment"
+            className="inbox-tab"
             aria-pressed={status === f.id}
             onClick={() => setStatus(f.id)}
           >
             {f.label}
+            {f.id === "new" && newCount > 0 && <span className="count count--hot">{newCount}</span>}
           </button>
         ))}
       </div>
 
       {error && <p className="notice notice--error" role="alert">{error}</p>}
-      {loading && <p className="muted">Loading the inbox…</p>}
+      {loading && (
+        <div className="skeleton-card" role="status" aria-label="Loading the inbox">
+          <div className="skeleton skeleton--tile" />
+          <div className="skeleton skeleton--line skeleton--short" />
+          <div className="skeleton skeleton--line" />
+          <div className="skeleton skeleton--line skeleton--medium" />
+        </div>
+      )}
 
       {!loading && captures.length === 0 && (
         <p className="empty">Nothing in the inbox. Tap Record to capture something.</p>
@@ -224,6 +252,10 @@ export function InboxView() {
             onToggleExpand={() => void toggleExpand(capture.id)}
             onUpdate={(body) => void updateCapture(capture.id, body)}
             onLoadDetail={(id) => void loadDetail(id)}
+            onReverted={() => {
+              setDetails(new Map());
+              void load(status);
+            }}
           />
         ))}
       </ul>
@@ -249,21 +281,24 @@ interface CardProps {
   onUpdate: (body: { text?: string; inbox_status?: "new" | "ignored" | "processed" }) => void;
   /** Ask the Inbox for this capture's detail (attachments, runs, items) */
   onLoadDetail: (id: Id) => void;
+  /** A run was undone from this card: the Inbox loads everything again */
+  onReverted: () => void;
 }
 
-function CaptureCard({ capture, users, runs, expanded, detail, onToggleExpand, onUpdate, onLoadDetail }: CardProps) {
+function CaptureCard({ capture, users, runs, expanded, detail, onToggleExpand, onUpdate, onLoadDetail, onReverted }: CardProps) {
   const isEmail = capture.kind === "email";
-  const author = capture.author_user_id === null ? "Email" : users.get(capture.author_user_id)?.display_name ?? "Someone";
+  const author = capture.author_user_id === null ? null : users.get(capture.author_user_id) ?? null;
   const runId = capture.processed_by_run_id ?? capture.claimed_by_run_id;
   const run = runId ? runs.get(runId) ?? detail?.runs.find((r) => r.id === runId) : undefined;
   const actorName = run?.user_id ? users.get(run.user_id)?.display_name : undefined;
 
-  // An email card lists its attachments as soon as the email has been read.
+  // An email card lists its attachments as soon as the email has been read, and a card Claude
+  // worked on lists what Claude did.
   useEffect(() => {
-    if (capture.kind === "email" && capture.transcript_status === "done" && detail === undefined) {
-      onLoadDetail(capture.id);
-    }
-  }, [capture.kind, capture.transcript_status, capture.id, detail, onLoadDetail]);
+    const wantsDetail =
+      (capture.kind === "email" && capture.transcript_status === "done") || capture.processed_by_run_id !== null;
+    if (wantsDetail && detail === undefined) onLoadDetail(capture.id);
+  }, [capture.kind, capture.transcript_status, capture.processed_by_run_id, capture.id, detail, onLoadDetail]);
 
   const saveTranscript = useCallback(
     async (next: string) => {
@@ -303,19 +338,43 @@ function CaptureCard({ capture, users, runs, expanded, detail, onToggleExpand, o
   return (
     <li className="capture-card" data-capture-id={capture.id}>
       <div className="capture-card-head">
-        {!isEmail && <span className="capture-author">{author}</span>}
-        <TimeAgo ts={capture.created_at} />
-        <span className="capture-kind">{kindLabel(capture.kind)}</span>
-        {!isEmail && capture.duration_s !== null && (
-          <span className="capture-duration">{formatDuration(capture.duration_s)}</span>
+        <span className="capture-tile" aria-hidden="true">
+          <KindIcon kind={capture.kind} />
+        </span>
+        <div className="capture-heading">
+          {isEmail ? (
+            <h3 className="email-subject">{emailSubject(capture.email_subject)}</h3>
+          ) : (
+            <h3 className="capture-title">{kindTitle(capture.kind)}</h3>
+          )}
+          <p className="capture-by">
+            {isEmail ? (
+              <>
+                <span className="capture-kind">{kindTitle(capture.kind)}</span>
+                <span aria-hidden="true">·</span>
+                <EmailSender capture={capture} />
+              </>
+            ) : (
+              author && <Avatar user={author} decorative />
+            )}
+            {!isEmail && <span className="capture-author">{author?.display_name ?? "Someone"}</span>}
+            <span aria-hidden="true">·</span>
+            <TimeAgo ts={capture.created_at} />
+            {capture.email_sender_verified === 0 && <span className="badge badge--warning">Sender not verified</span>}
+          </p>
+        </div>
+        {capture.processed_by_run_id !== null && (
+          <span className="chip chip--claude">
+            <ClaudeIcon size={12} />
+            Claude filed this
+          </span>
         )}
-        {capture.email_sender_verified === 0 && <span className="badge badge--warning">Sender not verified</span>}
       </div>
 
-      {capture.kind === "email" && <EmailHead capture={capture} users={users} />}
+      {isEmail && <ParticipantChips participants={parseParticipants(capture.email_participants_json)} users={users} />}
 
       {(capture.kind === "voice" || capture.kind === "file") && capture.r2_key && (
-        <CaptureAudio captureId={capture.id} />
+        <CaptureAudio captureId={capture.id} durationS={capture.duration_s} />
       )}
 
       {isEmail && (
@@ -382,24 +441,16 @@ function CaptureCard({ capture, users, runs, expanded, detail, onToggleExpand, o
       )}
 
       {runId && (
-        <div className="capture-run">
-          <p>
-            <span className="badge badge--claude">Claude (via {actorName ?? "someone"})</span>
-          </p>
-          {run?.summary && <p className="run-summary">{run.summary}</p>}
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => {
-              if (runId) navigate(`/activity?run=${runId}`);
-            }}
-          >
-            View in Activity
-          </button>
-        </div>
+        <ClaudeBox
+          runId={runId}
+          summary={run?.summary ?? null}
+          actorName={actorName ?? "someone"}
+          detail={detail}
+          onReverted={onReverted}
+        />
       )}
 
-      <div className="button-row">
+      <div className="button-row capture-actions">
         {capture.inbox_status === "new" && (
           <>
             <button type="button" className="button button--small" onClick={() => onUpdate({ inbox_status: "ignored" })}>
@@ -450,20 +501,93 @@ function CaptureCard({ capture, users, runs, expanded, detail, onToggleExpand, o
   );
 }
 
-/** The subject, the sender and the people of an email capture (SPEC 11.3). */
-function EmailHead({ capture, users }: { capture: Capture; users: ReadonlyMap<Id, User> }) {
-  const participants = parseParticipants(capture.email_participants_json);
-  const sender = participants.find((person) => person.role === "from");
+/**
+ * What Claude did with a capture, from the run that claimed or processed it: the run's summary,
+ * a row for each note and task it made or changed (each opens that item), a link to the run in
+ * Activity and "Undo what Claude did", which reverts the whole run.
+ */
+function ClaudeBox({
+  runId,
+  summary,
+  actorName,
+  detail,
+  onReverted,
+}: {
+  runId: Id;
+  summary: string | null;
+  actorName: string;
+  detail: CaptureDetailResponse | undefined;
+  onReverted: () => void;
+}) {
+  const users = usePlanner((s) => s.users);
+  const labels = usePlanner((s) => s.labels);
+  const projects = usePlanner((s) => s.projects);
+  const revert = useRevert(
+    (confirm) => api.revertRun(runId, confirm),
+    onReverted,
+    () => api.run(runId).then((d) => d.titles),
+  );
+  const items = detail?.items ?? [];
+  const rows = items.filter((item): item is CaptureItemRef & { type: "note" | "task" } => item.type !== "link");
+  const ctx = useMemo(() => ({ users, labels, projects, titles: {} }), [users, labels, projects]);
+
+  return (
+    <section className="capture-claude" aria-label="What Claude did">
+      <p className="capture-claude-title">
+        <ClaudeIcon size={14} />
+        {detail ? madeSummary(items) : "Claude worked on this"}
+      </p>
+      <p className="capture-claude-by">
+        <span className="badge badge--claude">Claude (via {actorName})</span>
+      </p>
+      {summary && <p className="run-summary">{summary}</p>}
+      {rows.length > 0 && (
+        <ul className="capture-claude-items">
+          {rows.map((item) => (
+            <li key={`${item.type}:${item.id}`}>
+              <button type="button" className="capture-claude-row" onClick={() => openItem({ type: item.type, id: item.id })}>
+                {item.type === "task" ? <TaskIcon size={18} /> : <NoteIcon size={18} />}
+                <span className="capture-claude-row-title">{item.title}</span>
+                {item.type === "task" && <ClaudeRowProject taskId={item.id} />}
+                <ChevronRightIcon size={18} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="button-row">
+        <button type="button" className="button button--small" onClick={() => navigate(`/activity?run=${runId}`)}>
+          View in Activity
+        </button>
+        {items.length > 0 && (
+          <RevertButton
+            revert={revert}
+            label="Undo what Claude did"
+            title="Undo every change this run made"
+            icon={<UndoIcon size={16} />}
+          />
+        )}
+      </div>
+      <RevertConflicts revert={revert} ctx={ctx} />
+    </section>
+  );
+}
+
+/** The project chip of a task Claude made, when the task is still there. */
+function ClaudeRowProject({ taskId }: { taskId: Id }) {
+  const projectId = usePlanner((s) => s.tasks.get(taskId)?.project_id ?? null);
+  return <TaskProject projectId={projectId} />;
+}
+
+/** The sender of an email capture: the name and the address. */
+function EmailSender({ capture }: { capture: Capture }) {
+  const sender = parseParticipants(capture.email_participants_json).find((person) => person.role === "from");
   const senderName = sender?.name ?? "";
   const senderAddress = sender?.address ?? capture.email_from ?? "";
   return (
     <>
-      <h3 className="email-subject">{emailSubject(capture.email_subject)}</h3>
-      <p className="email-sender">
-        {senderName !== "" && <span className="capture-author">{senderName}</span>}
-        <span className="muted small">{senderAddress}</span>
-      </p>
-      <ParticipantChips participants={participants} users={users} />
+      {senderName !== "" && <span className="capture-author">{senderName}</span>}
+      <span className="capture-address">{senderAddress}</span>
     </>
   );
 }

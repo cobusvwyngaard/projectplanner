@@ -106,7 +106,7 @@ function CaptureView({ capture, ctx }: { capture: Capture; ctx: DescribeContext 
           {capture.transcript_status === "pending" ? "Transcription in progress." : "No transcript."}
         </p>
       )}
-      {capture.r2_key && <CaptureAudio captureId={capture.id} />}
+      {capture.r2_key && <CaptureAudio captureId={capture.id} durationS={capture.duration_s} />}
     </figure>
   );
 }
@@ -273,7 +273,18 @@ export function useRevert(
   };
 }
 
-export function RevertButton({ revert, label, title }: { revert: Revert; label: string; title: string }) {
+export function RevertButton({
+  revert,
+  label,
+  title,
+  icon,
+}: {
+  revert: Revert;
+  label: string;
+  title: string;
+  icon?: ReactNode;
+}) {
+  const busy = revert.busy && revert.conflicts === null;
   return (
     <button
       type="button"
@@ -282,7 +293,8 @@ export function RevertButton({ revert, label, title }: { revert: Revert; label: 
       disabled={revert.busy || revert.conflicts !== null}
       onClick={revert.start}
     >
-      {revert.busy && revert.conflicts === null ? "Reverting…" : label}
+      {!busy && icon}
+      {busy ? "Reverting…" : label}
     </button>
   );
 }

@@ -6,7 +6,7 @@ import type { Run } from "../../shared/types";
 import type { CaptureDetailResponse, CaptureItemRef, CapturesResponse } from "../../shared/api";
 import { api, captureAttachmentUrl, errorMessage } from "../api";
 import { RevertButton, RevertConflicts, useRevert } from "../components/events";
-import { ChevronRightIcon, ClaudeIcon, MailIcon, MicIcon, NoteIcon, TaskIcon, TypeIcon, UndoIcon, UploadIcon } from "../components/icons";
+import { AlertIcon, ChevronRightIcon, ClaudeIcon, InboxIcon, MailIcon, MicIcon, NoteIcon, TaskIcon, TypeIcon, UndoIcon, UploadIcon } from "../components/icons";
 import {
   attachmentKind,
   collapseBody,
@@ -20,7 +20,7 @@ import { useDraft } from "../hooks";
 import { navigate, openItem } from "../router";
 import { store, usePlanner } from "../store";
 import { reportError } from "../toast";
-import { Avatar, TaskProject, TimeAgo } from "../components/ui";
+import { Avatar, EmptyState, TaskProject, TimeAgo } from "../components/ui";
 import { CaptureAudio } from "../capture/AudioPlayer";
 
 type StatusFilter = "new" | "claimed" | "processed" | "ignored" | "all";
@@ -64,7 +64,7 @@ function madeSummary(items: readonly CaptureItemRef[]): string {
   return "Claude went through this";
 }
 
-export function InboxView() {
+export function InboxView({ onCapture }: { onCapture: () => void }) {
   const users = usePlanner((s) => s.users);
   const capturesMap = usePlanner((s) => s.captures);
   const newCount = useMemo(() => [...capturesMap.values()].filter((c) => c.inbox_status === "new").length, [capturesMap]);
@@ -236,9 +236,20 @@ export function InboxView() {
         </div>
       )}
 
-      {!loading && captures.length === 0 && (
-        <p className="empty">Nothing in the inbox. Tap Record to capture something.</p>
+      {!loading && captures.length === 0 && status === "new" && (
+        <EmptyState
+          icon={<InboxIcon size={28} />}
+          title="All caught up"
+          actions={
+            <button type="button" className="button button--primary button--large" onClick={onCapture}>
+              <MicIcon size={18} /> Record a voice note
+            </button>
+          }
+        >
+          New voice notes, emails and uploads land here. Claude files them and checks with you when unsure.
+        </EmptyState>
       )}
+      {!loading && captures.length === 0 && status !== "new" && <p className="empty">Nothing in the inbox here.</p>}
 
       <ul className="capture-list">
         {captures.map((capture) => (
@@ -381,7 +392,10 @@ function CaptureCard({ capture, users, runs, expanded, detail, onToggleExpand, o
         <div className="capture-transcript">
           {capture.transcript_status === "pending" && <p className="muted">Reading the email…</p>}
           {capture.transcript_status === "failed" && capture.transcript_error && (
-            <p className="notice notice--error" role="alert">{capture.transcript_error}</p>
+            <p className="capture-failed" role="alert">
+              <AlertIcon size={16} />
+              <span>{capture.transcript_error}</span>
+            </p>
           )}
           {capture.transcript_status === "done" && <EmailBody text={capture.text ?? ""} />}
         </div>
@@ -391,7 +405,10 @@ function CaptureCard({ capture, users, runs, expanded, detail, onToggleExpand, o
         <div className="capture-transcript">
           {capture.transcript_status === "pending" && <p className="muted">Transcribing…</p>}
           {capture.transcript_status === "failed" && capture.transcript_error && (
-            <p className="notice notice--error" role="alert">{capture.transcript_error}</p>
+            <p className="capture-failed" role="alert">
+              <AlertIcon size={16} />
+              <span>{capture.transcript_error}</span>
+            </p>
           )}
           <textarea
             className="input textarea"

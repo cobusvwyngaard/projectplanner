@@ -142,13 +142,41 @@
 }
 
 .board-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: min(420px, calc(100% - 32px));
   margin-top: 72px;
-  padding: 12px 16px;
-  border-radius: var(--radius-md);
+  padding: 20px 24px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   color: var(--ink-2);
   box-shadow: var(--shadow-md);
   text-align: center;
+}
+
+.board-empty h2 {
+  margin: 0;
+  color: var(--ink);
+  font: var(--weight-bold) 18px/26px var(--font-display);
+}
+
+.board-empty p {
+  margin: 0;
+  font: var(--text-sm) var(--font-sans);
+}
+
+.board-empty .button-row {
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.board-empty kbd {
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font: 11px/16px var(--font-mono);
 }
 
 /* --- Sticky notes ----------------------------------------------------- */

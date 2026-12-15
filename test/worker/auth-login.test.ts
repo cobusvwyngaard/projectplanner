@@ -60,6 +60,9 @@ describe("the phrase page", () => {
     expect(html).toContain(`<label for="phrase">Enter your phrase</label>`);
     expect(html).toMatch(/<input id="phrase" name="phrase" type="password" autocomplete="current-password"[^>]* autofocus/);
     expect(html).toContain(`<button type="submit">Sign in</button>`);
+    expect(html).toContain("Welcome back.");
+    expect(html).toContain("A private planner. Only its members can sign in.");
+    expect(html).toContain(`id="show-phrase"`);
     expect(html).toContain(`<input type="hidden" name="next" value="/">`);
     expect(html.match(/<input /g)).toHaveLength(2);
     expect(html.match(/<script[^>]*>/gi)).toEqual([`<script src="/login.js" defer>`]);
@@ -176,6 +179,16 @@ describe("failed sign-in", () => {
     await expectGenericFailure(await postLogin(""));
     expect(await db.prepare(`SELECT COUNT(*) AS n FROM sessions`).first<{ n: number }>()).toEqual({ n: 0 });
     expect(await allEvents()).toEqual([]);
+  });
+
+  it("marks the field invalid and shows the message as an alert above it", async () => {
+    const html = await (await record(await postLogin("wrong phrase guess"))).text();
+    expect(html).toMatch(/<input id="phrase"[^>]* aria-invalid="true"/);
+    expect(html.indexOf('role="alert"')).toBeGreaterThan(-1);
+    expect(html.indexOf('role="alert"')).toBeLessThan(html.indexOf('id="phrase"'));
+    const fresh = await (await record(await call("/login"))).text();
+    expect(fresh).not.toMatch(/<input id="phrase"[^>]* aria-invalid/);
+    expect(fresh).not.toContain('role="alert"');
   });
 
   it("keeps the next path through a failure", async () => {

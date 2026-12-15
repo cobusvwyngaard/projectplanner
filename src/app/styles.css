@@ -543,14 +543,18 @@ textarea {
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
+/* The "cannot reach the planner" banner: a warning bar with the wifi-off icon. */
 .sync-banner {
   flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   margin: 0;
-  padding: 6px 16px;
+  padding: 10px 16px;
   background: var(--warning-soft);
   color: var(--warning-ink);
-  font-size: 0.875rem;
-  text-align: center;
+  font: var(--text-sm) var(--font-sans);
 }
 
 .splash {
@@ -572,10 +576,8 @@ textarea {
   margin: 0;
 }
 
-.view-loading {
-  padding: 24px 16px;
-  color: var(--muted);
-  text-align: center;
+.view-skeleton {
+  margin: 24px 16px;
 }
 
 .page {
@@ -841,6 +843,75 @@ textarea {
   border-radius: var(--radius-lg);
   color: var(--ink-2);
   text-align: center;
+}
+
+/* An empty view with a next step: an icon on a soft tile, a title, a line of help and buttons. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: center;
+}
+
+.empty-state-tile {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 8px;
+  border-radius: var(--radius-sheet);
+}
+
+.empty-state-tile--accent {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.empty-state-tile--success {
+  background: var(--success-soft);
+  color: var(--success-ink);
+}
+
+.empty-state h2 {
+  margin: 0;
+  font: var(--weight-bold) 18px/26px var(--font-display);
+}
+
+.empty-state p {
+  max-width: 40ch;
+  margin: 0;
+  color: var(--ink-2);
+  font: var(--text-sm) var(--font-sans);
+}
+
+.empty-state-actions {
+  margin-top: 8px;
+}
+
+/* A capture whose transcription failed: one red line with the reason. */
+.capture-failed {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--danger-ink);
+  font: var(--weight-medium) 14px/20px var(--font-sans);
+}
+
+.capture-failed svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+@media (max-width: 767px) {
+  .board-empty-keys {
+    display: none;
+  }
 }
 .count {
   display: inline-flex;

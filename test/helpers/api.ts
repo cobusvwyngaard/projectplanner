@@ -7,7 +7,7 @@ import { Hono } from "hono";
 import type { ApiErrorBody } from "../../src/shared/api";
 import type { User } from "../../src/shared/types";
 import { apiRouter } from "../../src/worker/api/index";
-import type { AppBindings } from "../../src/worker/env";
+import type { AppBindings, AppEnv } from "../../src/worker/env";
 import { jsonError } from "../../src/worker/lib/http";
 
 export interface ApiResult<T> {
@@ -20,7 +20,11 @@ type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 export class TestApi {
   readonly app = new Hono<AppBindings>();
 
-  constructor(readonly userId: string) {
+  /** `overrides` replace bindings for this caller only, e.g. to switch the app lock off. */
+  constructor(
+    readonly userId: string,
+    private readonly overrides: Partial<AppEnv> = {},
+  ) {
     this.app.use(async (c, next) => {
       const user = await env.DB.prepare(`SELECT id, email, display_name, initials, created_at FROM users WHERE id = ?`)
         .bind(userId)
@@ -55,7 +59,7 @@ export class TestApi {
       },
       passThroughOnException: () => {},
     } as ExecutionContext;
-    const res = await this.app.request(path, init, env, executionCtx);
+    const res = await this.app.request(path, init, { ...env, ...this.overrides }, executionCtx);
     const text = await res.text();
     if (pending.length > 0) {
       await Promise.allSettled(pending);
@@ -80,8 +84,8 @@ export class TestApi {
   }
 }
 
-export function asUser(userId: string): TestApi {
-  return new TestApi(userId);
+export function asUser(userId: string, overrides: Partial<AppEnv> = {}): TestApi {
+  return new TestApi(userId, overrides);
 }
 
 /** The body of a successful response; fails with the error body otherwise. */

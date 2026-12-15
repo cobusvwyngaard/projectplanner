@@ -443,3 +443,18 @@ export interface WhatsNewSeenResponse {
 export interface WhatsNewSeenRequest {
   seen_id: string;
 }
+
+/** GET /api/lock: whether the app lock is on (never the code or its length). */
+export interface LockStatusResponse {
+  enabled: boolean;
+}
+
+/** POST /api/lock/unlock body. */
+export interface UnlockRequest {
+  code: string;
+}
+
+/** POST /api/lock/unlock: a wrong code is a 400, too many wrong codes a 429 with Retry-After. */
+export interface UnlockResponse {
+  ok: true;
+}

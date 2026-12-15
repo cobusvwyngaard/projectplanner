@@ -25,6 +25,8 @@ export default defineConfig(async () => {
                   LOGIN_PHRASE_2: "test   phrase two",
                   ELEVENLABS_API_KEY: "test-placeholder-key",
                   TRANSCRIBER: "mock",
+                  // A made-up app lock code for the lock tests only.
+                  APP_LOCK_CODE: "1234",
                 },
               },
             }),

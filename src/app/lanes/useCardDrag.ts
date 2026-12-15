@@ -100,6 +100,9 @@ interface StageBox {
 /** Drop slack (px) around a lane on a wide screen, so the gap between lanes still counts as a lane. */
 const LANE_SLACK = 10;
 
+/** How far (px) above a finger the lifted card floats. */
+const TOUCH_LIFT = 16;
+
 const boxOf = (el: Element): Box => {
   const r = el.getBoundingClientRect();
   return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
@@ -206,7 +209,13 @@ function createDrag(read: () => Options, show: (view: DragView | null) => void, 
   };
 
   const place = (session: Session) => {
-    if (session.clone) session.clone.style.transform = `translate3d(${session.x - session.grabX}px, ${session.y - session.grabY}px, 0)`;
+    const { clone } = session;
+    if (!clone) return;
+    // A mouse holds the card where it took it. A finger would hide it, so the card floats just above the
+    // finger (and the lane tabs stay in sight), kept inside the screen.
+    const left = session.touch ? Math.min(Math.max(8, session.x - clone.offsetWidth / 2), window.innerWidth - clone.offsetWidth - 8) : session.x - session.grabX;
+    const top = session.touch ? session.y - session.height - TOUCH_LIFT : session.y - session.grabY;
+    clone.style.transform = `translate3d(${left}px, ${top}px, 0)`;
   };
 
   /** Scroll the lane under the pointer when it is near the top or bottom edge, every frame. */

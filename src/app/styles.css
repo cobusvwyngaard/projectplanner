@@ -3307,7 +3307,147 @@ textarea {
   margin-bottom: 12px;
 }
 .modal-head h2 { margin: 0; font: var(--weight-bold) 18px/26px var(--font-display); }
+.modal-head { gap: 8px; }
+.modal-head h2 { flex: 1; min-width: 0; }
+.capture-sheet { max-width: 440px; }
 .capture-sheet .segmented { margin-bottom: 16px; }
+.capture-sheet .field { margin-bottom: 12px; }
+.capture-sheet form > .help { margin-bottom: 16px; }
+
+/* The first view: a big record button, the other ways to capture, and feedback. */
+.capture-record { gap: 16px; }
+.record-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.record-start-disc {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 10px var(--accent-soft);
+  transition: background var(--dur-fast);
+}
+.record-start:hover .record-start-disc { background: var(--accent-hover); }
+.record-start-label { font: var(--weight-bold) 18px/24px var(--font-display); }
+.capture-hint { margin: 0; max-width: 32ch; text-align: center; }
+.capture-tiles {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 12px;
+}
+.capture-tile-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 76px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--weight-semibold) 14px/20px var(--font-sans);
+  cursor: pointer;
+}
+.capture-tile-button:hover { background: var(--surface-2); }
+.capture-feedback-row {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: var(--weight-semibold) 15px/22px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.capture-feedback-row span { flex: 1; }
+.capture-feedback-row:hover { background: var(--surface-3); }
+.feedback-sheet .button--block { margin-top: 4px; }
+
+/* Wider buttons for the sheets' main actions. */
+.button--large { min-height: 44px; padding: 0 18px; border-radius: var(--radius-lg); font-size: 15px; }
+.button--block { display: flex; width: 100%; }
+
+/* The notification prompt. */
+.prompt-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.prompt-close { position: absolute; top: 8px; right: 8px; }
+.prompt-sheet h2 { margin: 0; font: var(--weight-bold) 22px/28px var(--font-display); }
+.prompt-sheet p { margin: 0; }
+.prompt-art { position: relative; width: 120px; height: 100px; margin-top: 12px; }
+.prompt-bell {
+  position: absolute;
+  inset: 8px 12px 0 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 28px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.prompt-avatar { position: absolute; }
+.prompt-avatar--adder { top: 0; left: 0; }
+.prompt-avatar--me { right: 0; bottom: 0; }
+.prompt-example {
+  align-self: stretch;
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+}
+.prompt-example-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--accent-fill);
+}
+.prompt-example > div { flex: 1; min-width: 0; }
+.prompt-example-app { display: flex; justify-content: space-between; gap: 8px; color: var(--ink-3); font: var(--weight-semibold) var(--text-xs) var(--font-sans); }
+.prompt-example-title { font: var(--weight-bold) 14px/20px var(--font-sans); }
+.prompt-example-body { color: var(--ink-2); font-size: 13px; line-height: 18px; }
+.prompt-points {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.prompt-points li { display: flex; align-items: flex-start; gap: 12px; }
+.prompt-yes { flex: none; margin-top: 2px; color: var(--success); }
+.prompt-no { flex: none; margin-top: 2px; color: var(--ink-3); }
+.prompt-actions { align-self: stretch; display: flex; flex-direction: column; gap: 10px; }
+.prompt-actions .button { width: 100%; }
+.prompt-foot { max-width: 34ch; }
 
 /* The What's new window: a native <dialog>, centred on wide screens and a
    sheet at the foot of the screen on a phone. */
@@ -3331,6 +3471,51 @@ dialog.whats-new .button-row { margin-top: 16px; }
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
     padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}
+
+/* The capture, feedback and notification sheets: a centred modal on a wide
+   screen, a bottom sheet with a grab bar on a phone. */
+@media (max-width: 767px) {
+  .sheet-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .sheet-backdrop .modal {
+    max-width: none;
+    max-height: 92dvh;
+    padding: 0 20px max(20px, env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    animation: sheet-in var(--dur-slow) var(--ease-out);
+  }
+
+  .sheet-backdrop .modal::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: 8px auto 12px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-3);
+  }
+
+  .sheet-backdrop .prompt-sheet {
+    justify-content: center;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    background: var(--bg);
+  }
+
+  .sheet-backdrop .prompt-sheet::before {
+    display: none;
+  }
+
+  .prompt-close {
+    top: max(8px, env(safe-area-inset-top));
   }
 }
 

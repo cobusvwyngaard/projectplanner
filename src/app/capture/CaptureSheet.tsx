@@ -5,13 +5,16 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEv
 import { api, errorMessage } from "../api";
 import { store } from "../store";
 import { reportError, showToast } from "../toast";
-import { CloseIcon } from "../components/icons";
+import { BackIcon, ChevronRightIcon, CloseIcon, FeedbackIcon, MicIcon, TypeIcon, UploadIcon } from "../components/icons";
 
 interface Props {
   autoStart: boolean;
   onClose: () => void;
+  /** Close this sheet and open the feedback sheet. */
+  onFeedback: () => void;
 }
 
+/** "record" is the sheet's first view; "text" and "upload" are the Type and File views. */
 type Mode = "record" | "upload" | "text";
 
 function extensionFor(mime: string): string {
@@ -36,7 +39,7 @@ function formatBytes(bytes: number): string {
 
 const MAX_RECORDING_MS = 30 * 60 * 1000;
 
-export function CaptureSheet({ autoStart, onClose }: Props) {
+export function CaptureSheet({ autoStart, onClose, onFeedback }: Props) {
   const [mode, setMode] = useState<Mode>("record");
 
   // Recording state.
@@ -366,27 +369,26 @@ export function CaptureSheet({ autoStart, onClose }: Props) {
     setUploadError(null);
   }, [recording, stopRecording, revokeBlobUrl]);
 
+  /** Typing or choosing a file leaves a recording that is still running: it is dropped, as Cancel does. */
+  const switchTo = (next: Mode) => {
+    if (recording) stopRecording(false);
+    setMode(next);
+  };
+
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Capture">
+    <div className="modal-backdrop sheet-backdrop" role="dialog" aria-modal="true" aria-label="Capture">
       <div className="modal capture-sheet">
         <header className="modal-head">
+          {mode !== "record" && (
+            <button type="button" className="icon-button" aria-label="Back to Capture" onClick={() => setMode("record")}>
+              <BackIcon />
+            </button>
+          )}
           <h2>Capture</h2>
           <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
             <CloseIcon />
           </button>
         </header>
-
-        <div className="segmented" role="tablist" aria-label="Capture mode">
-          <button type="button" className="segment" aria-pressed={mode === "record"} onClick={() => setMode("record")}>
-            Record
-          </button>
-          <button type="button" className="segment" aria-pressed={mode === "upload"} onClick={() => setMode("upload")}>
-            Upload
-          </button>
-          <button type="button" className="segment" aria-pressed={mode === "text"} onClick={() => setMode("text")}>
-            Quick text
-          </button>
-        </div>
 
         {mode === "record" && (
           <div className="capture-record">
@@ -409,10 +411,36 @@ export function CaptureSheet({ autoStart, onClose }: Props) {
               </>
             )}
 
-            {!recording && !blob && !micError && (
-              <button type="button" className="button button--primary" onClick={() => void startRecording()}>
-                Start recording
-              </button>
+            {!recording && !blob && (
+              <>
+                <button type="button" className="record-start" onClick={() => void startRecording()}>
+                  <span className="record-start-disc" aria-hidden="true">
+                    <MicIcon size={40} />
+                  </span>
+                  <span className="record-start-label">Tap to record</span>
+                </button>
+                <p className="muted capture-hint">Talk naturally. Claude turns it into notes and tasks, and you can check them in the Inbox.</p>
+              </>
+            )}
+
+            {!blob && (
+              <>
+                <div className="capture-tiles">
+                  <button type="button" className="capture-tile-button" onClick={() => switchTo("text")}>
+                    <TypeIcon size={22} />
+                    <span>Type</span>
+                  </button>
+                  <button type="button" className="capture-tile-button" onClick={() => switchTo("upload")}>
+                    <UploadIcon size={22} />
+                    <span>File</span>
+                  </button>
+                </div>
+                <button type="button" className="capture-feedback-row" onClick={onFeedback}>
+                  <FeedbackIcon size={20} />
+                  <span>Feedback about the app</span>
+                  <ChevronRightIcon size={18} />
+                </button>
+              </>
             )}
 
             {!recording && blob && (

@@ -9,27 +9,10 @@ import { formatDateTime } from "../../shared/format";
 import { api, errorMessage } from "../api";
 import { CheckIcon } from "../components/icons";
 import { TimeAgo } from "../components/ui";
-import { PUSH_DEVICE_KEY, applicationServerKey, deviceName, permissionProblem, pushSupported } from "../lib/push";
+import { deviceName, pushSupported } from "../lib/push";
+import { storeDeviceId, storedDeviceId, subscribeThisDevice } from "../push-device";
 import { attempt, showToast } from "../toast";
 import { SettingsCard } from "./SettingsCard";
-
-/** The id this browser stored when it registered, if any. */
-function storedDeviceId(): string | null {
-  try {
-    return window.localStorage.getItem(PUSH_DEVICE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function storeDeviceId(id: string | null): void {
-  try {
-    if (id === null) window.localStorage.removeItem(PUSH_DEVICE_KEY);
-    else window.localStorage.setItem(PUSH_DEVICE_KEY, id);
-  } catch {
-    // Storage is blocked: the switch then shows off after a reload, and the device can be removed from the list.
-  }
-}
 
 async function currentSubscription(): Promise<PushSubscription | null> {
   const registration = await navigator.serviceWorker.ready;
@@ -65,29 +48,11 @@ export function NotificationsSection() {
   const serverReady = state?.enabled === true && state.public_key !== null;
 
   const switchOn = async (publicKey: string) => {
-    const permission = await Notification.requestPermission();
-    const problem = permissionProblem(permission);
-    if (problem) {
-      showToast(problem, "error");
-      return;
-    }
-    const registration = await navigator.serviceWorker.ready;
-    const subscription =
-      (await registration.pushManager.getSubscription()) ??
-      (await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: applicationServerKey(publicKey) }));
-    const json = subscription.toJSON();
-    const p256dh = json.keys?.p256dh;
-    const auth = json.keys?.auth;
-    if (!json.endpoint || !p256dh || !auth) {
-      showToast("The browser gave an incomplete subscription. Please try again.", "error");
-      return;
-    }
-    const { device } = await api.registerPushDevice({ endpoint: json.endpoint, keys: { p256dh, auth } });
-    storeDeviceId(device.id);
+    const device = await subscribeThisDevice(publicKey);
+    if (device === null) return;
     setThisDevice(device.id);
     load();
   };
-
   const removeDevice = async (device: PushDeviceInfo) => {
     await api.removePushDevice(device.id);
     if (device.id === thisDevice) {

@@ -8,6 +8,7 @@ import { CaptureSheet } from "./capture/CaptureSheet";
 import { FeedbackSheet } from "./capture/FeedbackSheet";
 import { InboxView } from "./inbox/InboxView";
 import { isTypingTarget } from "./board/shortcuts";
+import { NotificationPrompt } from "./components/NotificationPrompt";
 import { Avatar } from "./components/ui";
 import { useIsPhone } from "./hooks";
 import { memberSummary } from "./lib/members";
@@ -138,9 +139,28 @@ function Shell() {
         {phone && <TabBar current={route} onCapture={() => openCapture(true)} />}
       </div>
       {item !== null && <ItemPanel key={item} itemKey={item} />}
-      {captureOpen && <CaptureSheet autoStart={captureAutoStart} onClose={() => setCaptureOpen(false)} />}
-      {feedbackOpen && <FeedbackSheet page={feedbackPage} onClose={() => setFeedbackOpen(false)} />}
+      {captureOpen && (
+        <CaptureSheet
+          autoStart={captureAutoStart}
+          onClose={() => setCaptureOpen(false)}
+          onFeedback={() => {
+            setCaptureOpen(false);
+            setFeedbackOpen(true);
+          }}
+        />
+      )}
+      {feedbackOpen && (
+        <FeedbackSheet
+          page={feedbackPage}
+          onClose={() => setFeedbackOpen(false)}
+          onBack={() => {
+            setFeedbackOpen(false);
+            openCapture(false);
+          }}
+        />
+      )}
       {route !== null && <WhatsNewHost blocked={captureOpen || feedbackOpen || item !== null} />}
+      <NotificationPrompt blocked={captureOpen || feedbackOpen || item !== null} />
       <Toasts />
     </div>
   );

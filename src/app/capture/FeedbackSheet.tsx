@@ -3,15 +3,17 @@
 // Settings, never to the Inbox. The page the person was on (a route such as
 // /board, never an item) is sent with it.
 
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { api, errorMessage } from "../api";
-import { CloseIcon } from "../components/icons";
+import { BackIcon, CloseIcon } from "../components/icons";
 import { showToast } from "../toast";
 
 interface Props {
   /** The route the person is on, such as /board */
   page: string;
   onClose: () => void;
+  /** Close this sheet and go back to the capture sheet. */
+  onBack: () => void;
 }
 
 type Mode = "text" | "record" | "upload";
@@ -30,7 +32,8 @@ function formatDuration(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${Math.floor(seconds % 60).toString().padStart(2, "0")}`;
 }
 
-export function FeedbackSheet({ page, onClose }: Props) {
+export function FeedbackSheet({ page, onClose, onBack }: Props) {
+  const textId = useId();
   const [mode, setMode] = useState<Mode>("text");
   const [text, setText] = useState("");
   const [recording, setRecording] = useState(false);
@@ -150,15 +153,17 @@ export function FeedbackSheet({ page, onClose }: Props) {
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Feedback">
+    <div className="modal-backdrop sheet-backdrop" role="dialog" aria-modal="true" aria-label="Feedback">
       <div className="modal capture-sheet feedback-sheet">
         <header className="modal-head">
+          <button type="button" className="icon-button" aria-label="Back to Capture" disabled={recording} onClick={onBack}>
+            <BackIcon />
+          </button>
           <h2>Feedback</h2>
           <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
             <CloseIcon />
           </button>
         </header>
-        <p className="muted small">Tell us what works, what does not and what is missing. It is kept for the people who build the planner.</p>
 
         <div className="segmented" role="tablist" aria-label="Feedback mode">
           <button type="button" className="segment" aria-pressed={mode === "text"} disabled={recording} onClick={() => setMode("text")}>
@@ -174,14 +179,19 @@ export function FeedbackSheet({ page, onClose }: Props) {
 
         <form onSubmit={(e) => void send(e)}>
           {mode === "text" && (
-            <textarea
-              className="input textarea"
-              aria-label="Your feedback"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="Type your feedback…"
-              rows={6}
-            />
+            <div className="field">
+              <label className="field-label" htmlFor={textId}>
+                Your feedback
+              </label>
+              <textarea
+                id={textId}
+                className="input textarea"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Type your feedback…"
+                rows={6}
+              />
+            </div>
           )}
 
           {mode === "record" && (
@@ -228,11 +238,11 @@ export function FeedbackSheet({ page, onClose }: Props) {
           )}
           {error && <p className="notice notice--error" role="alert">{error}</p>}
 
-          <div className="button-row">
-            <button type="submit" className="button button--primary" disabled={!ready || sending || recording}>
-              {sending ? "Sending…" : "Send"}
-            </button>
-          </div>
+          <p className="help">Tell us what works, what does not and what is missing. It is kept for the people who build the planner.</p>
+
+          <button type="submit" className="button button--primary button--large button--block" disabled={!ready || sending || recording}>
+            {sending ? "Sending…" : "Send feedback"}
+          </button>
         </form>
       </div>
     </div>

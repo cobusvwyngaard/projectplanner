@@ -13,7 +13,7 @@ import "../lanes/lanes.css";
 const MapView = lazy(() => import("./BoardView"));
 
 /** Lanes, Sequence and Map as one segmented control. */
-export function ViewSwitcher({ view }: { view: BoardView }) {
+function ViewSwitcher({ view }: { view: BoardView }) {
   return (
     <div className="segmented view-switcher" role="group" aria-label="Board view">
       {BOARD_VIEWS.map((v) => (

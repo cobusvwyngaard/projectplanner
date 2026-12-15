@@ -14,7 +14,6 @@ import { Lane } from "./Lane";
 import { FilterButton, FilterSheet, LaneFilters, filtersOn, useLaneFilters } from "./LaneFilters";
 import { LaneTabs } from "./LaneTabs";
 import { NotesButton, NotesDrawer } from "./NotesDrawer";
-import "./lanes.css";
 
 /** Where the app header makes room for "N ready now". */
 export const HEADER_NOTE_ID = "app-header-note";

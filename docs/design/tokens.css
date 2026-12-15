@@ -1,0 +1,154 @@
+/* Shared Planner tokens. System fonts only, no external files.
+   Light is the default; dark follows the device, or set data-theme. */
+:root {
+  /* Type */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-xs: 12px/16px;   /* captions, meta, attribution */
+  --text-sm: 13px/18px;   /* secondary text, field labels */
+  --text-md: 14px/20px;   /* card titles, buttons, table rows */
+  --text-base: 15px/22px; /* body (phone inputs: 16px to avoid zoom) */
+  --text-lg: 18px/26px;   /* note text in the panel */
+  --text-xl: 22px/28px;   /* page and panel titles (display font) */
+  --text-2xl: 30px/36px;  /* sign-in, empty-state headings */
+  --weight-regular: 400; --weight-medium: 500; --weight-semibold: 600; --weight-bold: 700;
+
+  /* Space (4 px base) */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+
+  /* Radii */
+  --radius-xs: 6px;   /* swatches, kbd */
+  --radius-sm: 10px;  /* buttons, inputs, nav items */
+  --radius-md: 12px;  /* task cards, inner boxes */
+  --radius-lg: 14px;  /* cards, floating toolbars */
+  --radius-xl: 16px;  /* panels */
+  --radius-sheet: 24px; /* phone sheets, board regions */
+  --radius-pill: 999px;
+  --radius-sticky: 4px 4px 14px 4px; /* sticky notes: one soft corner */
+
+  /* Size */
+  --hit: 44px;          /* minimum touch target on phone */
+  --control: 36px;      /* desktop control height */
+  --sidebar: 236px; --panel: 384px; --tabbar: 64px;
+
+  /* Motion */
+  --dur-fast: 120ms;   /* hover, press, focus */
+  --dur-base: 180ms;   /* panels, popovers */
+  --dur-slow: 260ms;   /* sheets */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in-out: cubic-bezier(.4, 0, .2, 1);
+  --ease-sheet: cubic-bezier(.32, .72, 0, 1);
+
+  /* Colour: light */
+  --bg: #fbf1f4; --canvas: #f8edf1; --canvas-dot: #e3cbd5;
+  --surface: #fffcfd; --surface-2: #f7eaef; --surface-3: #f1dfe6; --overlay: rgba(43,29,36,.38);
+  --border: #ead6de; --border-input: #9c7f8c;
+  --ink: #2b1d24; --ink-2: #5f4954; --ink-3: #76616b;
+  --accent: #b0306a; --accent-fill: #b0306a; --accent-hover: #982659;
+  --accent-soft: #f8dce8; --accent-ink: #9a2a5d; --on-accent: #ffffff;
+  --claude: #6b4fc8; --claude-soft: #ede7fc; --claude-ink: #5638b0; --on-claude: #ffffff;
+  --attention: #f3cf4a; --attention-soft: #fdf3c9; --attention-ink: #6e5200; --on-attention: #3d2e00;
+  --danger: #c0262d; --danger-soft: #fde4e3; --danger-ink: #a51f25;
+  --warning: #b45309; --warning-soft: #fdebcf; --warning-ink: #8f4206;
+  --success: #2e7d4f; --success-soft: #dcf0e3; --success-ink: #22663f;
+  --focus: #b0306a; /* 2px ring, 2px offset */
+  --person-1: #1f6f8b; --person-2: #a4501c; --on-person: #ffffff;
+  /* Label palette: no yellow (attention) and no purple (Claude) */
+  --label-paper: #f3ebe4; --label-rose: #f8d5e2; --label-apricot: #fbdcc6; --label-sage: #d8ebd2;
+  --label-sea: #cbe8e4; --label-sky: #d3e3f6; --label-sand: #ede4d5; --label-stone: #e2e2e6;
+  /* Project colours (chips, rings, region names) */
+  --project-1: #1f6f8b; --project-2: #a4501c; --project-3: #2e7d4f; --project-4: #8a5a12; --project-5: #4b5bb5;
+  --shadow-sm: 0 1px 2px rgba(74,20,44,.06), 0 1px 1px rgba(74,20,44,.04);
+  --shadow-md: 0 6px 16px -4px rgba(74,20,44,.12), 0 2px 4px rgba(74,20,44,.05);
+  --shadow-lg: 0 20px 48px -12px rgba(74,20,44,.24), 0 4px 12px rgba(74,20,44,.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1a1418; --canvas: #1d161a; --canvas-dot: #3a2d34;
+    --surface: #231b20; --surface-2: #2c2228; --surface-3: #362a31; --overlay: rgba(8,4,6,.62);
+    --border: #3b2e35; --border-input: #8a7480;
+    --ink: #f6eaf0; --ink-2: #cfbcc5; --ink-3: #a8949e;
+    --accent: #ef7fae; --accent-fill: #e8689f; --accent-hover: #f28fb8;
+    --accent-soft: #48212f; --accent-ink: #ffa9cb; --on-accent: #24101a;
+    --claude: #b7a4ff; --claude-soft: #2c2546; --claude-ink: #c9baff; --on-claude: #1a1418;
+    --attention: #f0cd52; --attention-soft: #3d3416; --attention-ink: #f6dc7a; --on-attention: #2a2000;
+    --danger: #ff8a85; --danger-soft: #4a1d1f; --danger-ink: #ffaaa6;
+    --warning: #f2ad5b; --warning-soft: #45301a; --warning-ink: #f7c387;
+    --success: #7dd3a0; --success-soft: #1d3a2a; --success-ink: #9be0b6;
+    --focus: #ef7fae;
+    --person-1: #7cc6dc; --person-2: #f2a774; --on-person: #1a1418;
+    --label-paper: #3a3330; --label-rose: #5b2c3d; --label-apricot: #5a3b25; --label-sage: #2e4831;
+    --label-sea: #21464a; --label-sky: #253f5d; --label-sand: #4b4135; --label-stone: #3b3d44;
+    --project-1: #7cc6dc; --project-2: #f2a774; --project-3: #7dd3a0; --project-4: #e3c06a; --project-5: #9fb0ff;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,.4);
+    --shadow-md: 0 6px 16px -4px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.04);
+    --shadow-lg: 0 20px 48px -12px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.05);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1a1418; --canvas: #1d161a; --canvas-dot: #3a2d34;
+  --surface: #231b20; --surface-2: #2c2228; --surface-3: #362a31; --overlay: rgba(8,4,6,.62);
+  --border: #3b2e35; --border-input: #8a7480;
+  --ink: #f6eaf0; --ink-2: #cfbcc5; --ink-3: #a8949e;
+  --accent: #ef7fae; --accent-fill: #e8689f; --accent-hover: #f28fb8;
+  --accent-soft: #48212f; --accent-ink: #ffa9cb; --on-accent: #24101a;
+  --claude: #b7a4ff; --claude-soft: #2c2546; --claude-ink: #c9baff; --on-claude: #1a1418;
+  --attention: #f0cd52; --attention-soft: #3d3416; --attention-ink: #f6dc7a; --on-attention: #2a2000;
+  --danger: #ff8a85; --danger-soft: #4a1d1f; --danger-ink: #ffaaa6;
+  --warning: #f2ad5b; --warning-soft: #45301a; --warning-ink: #f7c387;
+  --success: #7dd3a0; --success-soft: #1d3a2a; --success-ink: #9be0b6;
+  --focus: #ef7fae;
+  --person-1: #7cc6dc; --person-2: #f2a774; --on-person: #1a1418;
+  --label-paper: #3a3330; --label-rose: #5b2c3d; --label-apricot: #5a3b25; --label-sage: #2e4831;
+  --label-sea: #21464a; --label-sky: #253f5d; --label-sand: #4b4135; --label-stone: #3b3d44;
+  --project-1: #7cc6dc; --project-2: #f2a774; --project-3: #7dd3a0; --project-4: #e3c06a; --project-5: #9fb0ff;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.4);
+  --shadow-md: 0 6px 16px -4px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.04);
+  --shadow-lg: 0 20px 48px -12px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.05);
+}
+
+/* Focus, motion */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}
+
+/* Icons: inline SVG, 24 viewBox, stroke 1.75, round caps and joins,
+   currentColor, drawn at 16 / 18 / 20 / 22 px. Claude = filled 4-point star. */
+
+/* ---------------------------------------------------------------------------
+   Old names -> new tokens. styles.css and board.css use these today. Keep this
+   block while restyling so nothing breaks, then delete names as they go unused.
+   ------------------------------------------------------------------------- */
+:root {
+  color-scheme: light dark;
+  --text: var(--ink);
+  --muted: var(--ink-2);
+  --surface-hover: var(--surface-2);
+  --field: var(--surface);
+  --border-strong: var(--border-input);
+  --accent-text: var(--on-accent);
+  --accent-soft-text: var(--accent-ink);
+  --danger-hover: var(--danger-ink);
+  --danger-text: var(--danger-ink);
+  --warn-bg: var(--attention-soft);
+  --warn-text: var(--attention-ink);
+  --amber-bg: var(--warning-soft);
+  --amber-text: var(--warning-ink);
+  --red-bg: var(--danger-soft);
+  --red-text: var(--danger-ink);
+  --chip-bg: var(--surface-2);
+  --chip-text: var(--ink-2);
+  --claude-bg: var(--claude-soft);
+  --claude-text: var(--claude-ink);
+  --note-default: var(--label-paper);   /* was yellow: yellow now means "needs attention" */
+  --note-default-text: var(--ink);
+  --radius: var(--radius-sm);
+  --tab-bar-h: var(--tabbar);
+  --font: var(--font-sans);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

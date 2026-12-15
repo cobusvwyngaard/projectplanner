@@ -7,9 +7,11 @@ import { useCallback, useEffect, useId, useState } from "react";
 import type { PushDeviceInfo, PushStateResponse } from "../../shared/api";
 import { formatDateTime } from "../../shared/format";
 import { api, errorMessage } from "../api";
+import { CheckIcon } from "../components/icons";
 import { TimeAgo } from "../components/ui";
 import { PUSH_DEVICE_KEY, applicationServerKey, deviceName, permissionProblem, pushSupported } from "../lib/push";
 import { attempt, showToast } from "../toast";
+import { SettingsCard } from "./SettingsCard";
 
 /** The id this browser stored when it registered, if any. */
 function storedDeviceId(): string | null {
@@ -132,9 +134,8 @@ export function NotificationsSection() {
   };
 
   return (
-    <section className="settings-section" aria-labelledby="notifications-heading">
-      <h2 id="notifications-heading">Notifications</h2>
-      <p className="muted">
+    <SettingsCard id="notifications" title="Notifications" description="Only what someone does for you. Never your own changes.">
+      <p className="help">
         Get a notification on this device when someone else, or Claude, adds a task, note or project, or a voice note,
         email or text arrives in the Inbox. You are not told about what you add yourself. Notifications are off until you
         switch them on, one device at a time.
@@ -152,11 +153,21 @@ export function NotificationsSection() {
       )}
       {!supported && <p className="muted">This browser cannot show notifications from the planner.</p>}
       <div className="switch-row">
+        <div className="switch-text">
+          <span className="switch-label" id={`${id}-label`}>
+            Notifications on this device
+          </span>
+          <span className="help" id={`${id}-note`}>
+            The browser asks for permission when you switch this on. Notifications are delivered through the push service of
+            your browser's maker (Google, Mozilla, Apple or Microsoft), encrypted so that only your device can read them.
+          </span>
+        </div>
         <button
           type="button"
           role="switch"
           className="switch"
           aria-checked={on}
+          aria-labelledby={`${id}-label`}
           aria-describedby={`${id}-note`}
           disabled={busy || !supported || !serverReady}
           onClick={() => void toggle()}
@@ -164,17 +175,16 @@ export function NotificationsSection() {
           <span className="switch-track" aria-hidden="true">
             <span className="switch-thumb" />
           </span>
-          <span>Notifications on this device</span>
         </button>
-        <p className="muted small" id={`${id}-note`}>
-          The browser asks for permission when you switch this on. Notifications are delivered through the push service of
-          your browser's maker (Google, Mozilla, Apple or Microsoft), encrypted so that only your device can read them.
-        </p>
       </div>
-      <p className="muted small">
+      <p className="help">
         On iPhone and iPad, notifications only arrive in the planner added to the Home Screen (iOS 16.4 or later).
       </p>
       <div className="button-row">
+        <span className={on ? "chip chip--ok" : "chip"}>
+          {on && <CheckIcon size={12} />}
+          {on ? "On for this device" : "Off on this device"}
+        </span>
         <button type="button" className="button" disabled={busy || !on} onClick={() => void sendTest()}>
           Send a test
         </button>
@@ -200,7 +210,7 @@ export function NotificationsSection() {
                     ) : null}
                   </p>
                 </div>
-                <button type="button" className="button button--small" disabled={busy} onClick={() => void remove(device)}>
+                <button type="button" className="button button--small button--danger" disabled={busy} onClick={() => void remove(device)}>
                   Remove
                 </button>
               </li>
@@ -208,6 +218,6 @@ export function NotificationsSection() {
           </ul>
         </>
       )}
-    </section>
+    </SettingsCard>
   );
 }

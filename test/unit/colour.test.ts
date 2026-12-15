@@ -87,6 +87,11 @@ describe("PRESET_COLOURS", () => {
     }
   });
 
+  it("does not offer yellow or purple, which mean attention and Claude", () => {
+    const hexes = PRESET_COLOURS.map((p) => p.hex);
+    for (const removed of ["#fde68a", "#c4b5fd", "#6b21a8"]) expect(hexes).not.toContain(removed);
+  });
+
   it("includes both light labels (dark text) and dark labels (white text)", () => {
     const texts = new Set(PRESET_COLOURS.map((p) => textColourFor(p.hex)));
     expect(texts).toEqual(new Set([DARK_TEXT, LIGHT_TEXT]));

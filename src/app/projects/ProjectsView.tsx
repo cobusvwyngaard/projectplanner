@@ -18,7 +18,7 @@ import { ColourPicker } from "../settings/ColourPicker";
 import { usePlanner } from "../store";
 
 const NAME_MAX = 60;
-const FIRST_PRESET = PRESET_COLOURS[0]?.hex ?? "#fde68a";
+const FIRST_PRESET = PRESET_COLOURS[0]?.hex ?? "#fdba74";
 
 const nameProblem = (name: string) => (name.trim() === "" ? "Give the project a name." : null);
 

@@ -4,17 +4,18 @@
 import { useState } from "react";
 import { WHATS_NEW } from "../../shared/whats-new";
 import { WhatsNewDialog } from "../whatsnew/WhatsNewDialog";
+import { SettingsCard } from "./SettingsCard";
 
 export function WhatsNewSection() {
   const [open, setOpen] = useState(false);
   return (
-    <section className="settings-section" aria-labelledby="whats-new-heading">
-      <h2 id="whats-new-heading">What's new</h2>
-      <p className="muted">The changes made to the planner, newest first.</p>
-      <button type="button" className="button" onClick={() => setOpen(true)}>
-        See what is new
-      </button>
+    <SettingsCard id="whats-new" title="What's new" description="The changes made to the planner, newest first.">
+      <div className="button-row">
+        <button type="button" className="button" onClick={() => setOpen(true)}>
+          See what is new
+        </button>
+      </div>
       {open && <WhatsNewDialog entries={WHATS_NEW} onClose={() => setOpen(false)} />}
-    </section>
+    </SettingsCard>
   );
 }

@@ -10,6 +10,7 @@ import { api, errorMessage } from "../api";
 import { ConfirmButton, TimeAgo } from "../components/ui";
 import { usePlanner } from "../store";
 import { attempt } from "../toast";
+import { SettingsCard } from "./SettingsCard";
 
 function toPhrasePage(): void {
   window.location.assign("/login");
@@ -49,9 +50,8 @@ export function SessionsSection() {
     void run(() => api.revokeSession(session.id), session.current ? toPhrasePage : load);
 
   return (
-    <section className="settings-section" aria-labelledby="sessions-heading">
-      <h2 id="sessions-heading">Signed-in browsers</h2>
-      <p className="muted">Each browser stays signed in until it is signed out here. Signing in again needs the phrase.</p>
+    <SettingsCard id="sessions" title="Signed-in browsers" description="Where the planner is open, and a way to sign out of it.">
+      <p className="help">Each browser stays signed in until it is signed out here. Signing in again needs the phrase.</p>
       {error && (
         <p className="notice notice--error" role="alert">
           {error}
@@ -97,6 +97,6 @@ export function SessionsSection() {
           Sign out everywhere
         </ConfirmButton>
       </div>
-    </section>
+    </SettingsCard>
   );
 }

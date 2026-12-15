@@ -11,6 +11,7 @@ import { api, errorMessage } from "../api";
 import { ConfirmButton } from "../components/ui";
 import { usePlanner } from "../store";
 import { attempt } from "../toast";
+import { SettingsCard } from "./SettingsCard";
 
 export function ClaudeSection() {
   const users = usePlanner((s) => s.users);
@@ -37,9 +38,8 @@ export function ClaudeSection() {
   };
 
   return (
-    <section className="settings-section" aria-labelledby="claude-heading">
-      <h2 id="claude-heading">Claude connections</h2>
-      <p className="muted">
+    <SettingsCard id="claude" title="Claude connections" description="Who has let Claude reach this planner.">
+      <p className="help">
         Claude keeps access until a connection is disconnected here. Disconnecting signs that connection out everywhere.
       </p>
       {error && (
@@ -64,7 +64,7 @@ export function ClaudeSection() {
               <ConfirmButton
                 question={`Disconnect ${connection.client_name}? ${userName(connection.user_id, users)} will need to allow it again before Claude can connect.`}
                 confirmLabel="Disconnect"
-                className="button button--small"
+                className="button button--small button--danger"
                 disabled={busy}
                 onConfirm={() => void disconnect(connection)}
               >
@@ -74,6 +74,6 @@ export function ClaudeSection() {
           ))}
         </ul>
       )}
-    </section>
+    </SettingsCard>
   );
 }

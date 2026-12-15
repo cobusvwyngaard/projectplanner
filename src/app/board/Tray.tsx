@@ -3,7 +3,7 @@
 
 import { useMemo } from "react";
 import { CloseIcon } from "../components/icons";
-import { AssigneeChip, DueChip, FromOutsideNote, ItemLabel, TaskProject } from "../components/ui";
+import { AssigneeChip, DueChip, FromOutsideNote, ItemLabel, TaskProject, WaitingNote } from "../components/ui";
 import { taskTitle } from "../lib/items";
 import { waitingForText } from "../lib/dependencies";
 import { trayTasks } from "../lib/list";
@@ -24,7 +24,6 @@ export function Tray({
   filter: ProjectFilter;
 }) {
   const tasks = usePlanner((s) => s.tasks);
-  const labels = usePlanner((s) => s.labels);
   const links = usePlanner((s) => s.links);
   const unplaced = useMemo(() => trayTasks(filterTasks(tasks.values(), filter)), [tasks, filter]);
   return (
@@ -51,7 +50,6 @@ export function Tray({
                 <li
                   key={task.id}
                   className="tray-item"
-                  style={task.label_id ? { borderLeftColor: labels.get(task.label_id)?.colour_hex } : undefined}
                   draggable
                   onDragStart={(e) => {
                     e.dataTransfer.setData(TRAY_MIME, task.id);
@@ -61,13 +59,13 @@ export function Tray({
                   <button type="button" className="link-button tray-title" onClick={() => openItem({ type: "task", id: task.id })}>
                     {taskTitle(task)}
                   </button>
-                  {waiting && <p className="task-waiting muted small">{waiting}</p>}
+                  {waiting && <WaitingNote text={waiting} />}
                   {task.from_outside !== null && <FromOutsideNote kind={task.from_outside} />}
                   <div className="card-meta">
                     <ItemLabel labelId={task.label_id} small />
                     <TaskProject projectId={task.project_id} />
                     <AssigneeChip userId={task.assignee_id} />
-                    <DueChip due={task.due_date} done={false} />
+                    <DueChip due={task.due_date} done={false} withIcon />
                     <button type="button" className="button button--small tray-place" onClick={() => onPlace(task.id)}>
                       Place
                     </button>

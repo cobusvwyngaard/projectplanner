@@ -997,6 +997,26 @@ textarea {
   color: var(--claude);
 }
 
+/* A surface filled with a label's colour (a sticky note, the note panel's
+   header). Labels store one light colour: in the dark theme it is mixed down
+   into the dark background and the text is the theme's own ink. */
+.label-fill {
+  background: var(--fill);
+  color: var(--fill-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .label-fill {
+    background: color-mix(in srgb, var(--fill) 38%, #1a1418);
+    color: var(--ink);
+  }
+}
+
+:root[data-theme="dark"] .label-fill {
+  background: color-mix(in srgb, var(--fill) 38%, #1a1418);
+  color: var(--ink);
+}
+
 /* A due date reads as plain text; soon and overdue get a soft fill so colour is not the only signal. */
 .due-chip {
   display: inline-block;

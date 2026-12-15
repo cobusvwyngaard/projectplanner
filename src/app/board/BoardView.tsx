@@ -8,13 +8,13 @@ import {
   Background,
   BackgroundVariant,
   ConnectionMode,
-  Controls,
   Panel,
   ReactFlow,
   ReactFlowProvider,
   applyEdgeChanges,
   applyNodeChanges,
   useReactFlow,
+  useStore,
   type AriaLabelConfig,
   type Connection,
   type EdgeChange,
@@ -28,7 +28,7 @@ import {
 } from "@xyflow/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from "react";
 import { NEW_NOTE, createDependency, createNote, createTask, linkItems, moveItems, placeTask, unlink } from "../actions";
-import { FitIcon, KeyboardIcon, PlusIcon, TrayIcon } from "../components/icons";
+import { FilterIcon, FitIcon, KeyboardIcon, MinusIcon, NoteIcon, PlusIcon, TaskIcon, TrayIcon } from "../components/icons";
 import { isBoolean, useIsPhone, useStoredState } from "../hooks";
 import { nearestFreeSpot, occupiedBoxes, TASK_CARD } from "../../shared/placement";
 import { boardEdges, boardNodes, mergeEdges, mergeNodes, nodeItem, type BoardNode, type LinkEdge } from "../lib/board";
@@ -47,6 +47,8 @@ import { TRAY_MIME, Tray } from "./Tray";
 const nodeTypes: NodeTypes = { note: NoteCard, task: TaskCard };
 const edgeTypes: EdgeTypes = { link: LinkEdgeView };
 const DELETE_KEYS = ["Delete", "Backspace"];
+/** The React Flow credit in the corner is hidden, as the design asks. */
+const PRO_OPTIONS = { hideAttribution: true } as const;
 /** How long arrow-key moves rest before they are saved. */
 const KEY_MOVE_SAVE_MS = 600;
 const FIT = { padding: 0.2, maxZoom: 1 } as const;
@@ -64,9 +66,6 @@ const ARIA_LABELS: Partial<AriaLabelConfig> = {
     "Press Enter to open this card. Press Space to select it, then use the arrow keys to move it.",
   "node.a11yDescription.ariaLiveMessage": ({ direction, x, y }) => `Moved the card ${direction}, to ${x}, ${y}.`,
   "edge.a11yDescription.default": "Press Enter or Space to select this link, then Delete to unlink the two cards.",
-  "controls.ariaLabel": "Zoom",
-  "controls.zoomIn.ariaLabel": "Zoom in",
-  "controls.zoomOut.ariaLabel": "Zoom out",
   "handle.ariaLabel": "Drag to another card to link them",
 };
 
@@ -84,6 +83,7 @@ function Board() {
   const tasks = usePlanner((s) => s.tasks);
   const links = usePlanner((s) => s.links);
   const flow = useReactFlow<BoardNode, LinkEdge>();
+  const zoomPercent = useStore((s) => Math.round(s.transform[2] * 100));
   const wrapper = useRef<HTMLDivElement>(null);
   const [trayOpen, setTrayOpen] = useStoredState("planner.board.tray", !phone, isBoolean);
   const [addingTask, setAddingTask] = useState(false);
@@ -310,6 +310,7 @@ function Board() {
           minZoom={0.1}
           maxZoom={2}
           colorMode="system"
+          proOptions={PRO_OPTIONS}
           onDoubleClick={onDoubleClick}
           onDragOver={onDragOver}
           onDrop={onDrop}
@@ -317,11 +318,10 @@ function Board() {
           aria-label="Board"
           ariaLabelConfig={ARIA_LABELS}
         >
-          <Background variant={BackgroundVariant.Dots} gap={24} size={1.5} />
-          <Controls showFitView={false} showInteractive={false} position="bottom-left" />
+          <Background variant={BackgroundVariant.Dots} gap={22} size={1} />
           <Panel position="top-left" className="board-toolbar">
-            <button type="button" className="button" onClick={() => void addNote(clearSpotInView(noteCorner, NEW_NOTE))}>
-              <PlusIcon /> Note
+            <button type="button" className="button button--quiet" onClick={() => void addNote(clearSpotInView(noteCorner, NEW_NOTE))}>
+              <NoteIcon /> Note
             </button>
             {addingTask ? (
               <NewTaskForm
@@ -334,22 +334,56 @@ function Board() {
                 }}
               />
             ) : (
-              <button type="button" className="button" onClick={() => setAddingTask(true)}>
-                <PlusIcon /> Task
+              <button type="button" className="button button--quiet" onClick={() => setAddingTask(true)}>
+                <TaskIcon /> Task
               </button>
             )}
-            <button type="button" className="button" onClick={() => void flow.fitView({ ...(phone ? FIT_PHONE : FIT), duration: 300 })}>
-              <FitIcon /> Fit
+            <span className="board-toolbar-divider" aria-hidden="true" />
+            <button
+              type="button"
+              className="button button--quiet"
+              aria-pressed={trayOpen}
+              aria-label={`Tray: ${unplacedCount} tasks not on the board`}
+              onClick={() => setTrayOpen(!trayOpen)}
+            >
+              <TrayIcon /> Tray <span className="count">{unplacedCount}</span>
             </button>
-            <button type="button" className="button" onClick={() => setShortcutsOpen(true)}>
-              <KeyboardIcon /> Shortcuts
+            <span className={`board-filter${projectFilter === "all" ? "" : " board-filter--on"}`}>
+              <FilterIcon size={18} />
+              <ProjectFilterSelect value={projectFilter} onChange={setProjectFilter} />
+            </span>
+          </Panel>
+          <Panel position={phone ? "bottom-right" : "bottom-left"} className="board-zoom" role="group" aria-label="Zoom">
+            <button type="button" className="icon-button" aria-label="Zoom out" onClick={() => flow.zoomOut({ duration: 200 })}>
+              <MinusIcon size={18} />
             </button>
-            <ProjectFilterSelect value={projectFilter} onChange={setProjectFilter} />
-            {!trayOpen && (
-              <button type="button" className="button" onClick={() => setTrayOpen(true)} aria-label={`Show the tray (${unplacedCount} tasks not on the board)`}>
-                <TrayIcon /> Tray <span className="count">{unplacedCount}</span>
-              </button>
-            )}
+            <span className="board-zoom-level">
+              {zoomPercent}%
+            </span>
+            <button type="button" className="icon-button board-zoom-in" aria-label="Zoom in" onClick={() => flow.zoomIn({ duration: 200 })}>
+              <PlusIcon size={18} />
+            </button>
+            <button type="button" className="icon-button" aria-label="Fit everything" onClick={() => void flow.fitView({ ...(phone ? FIT_PHONE : FIT), duration: 300 })}>
+              <FitIcon size={18} />
+            </button>
+            <button type="button" className="icon-button board-shortcuts" aria-label="Keyboard shortcuts" onClick={() => setShortcutsOpen(true)}>
+              <KeyboardIcon size={18} />
+            </button>
+          </Panel>
+          <Panel position="bottom-right" className="board-legend">
+            <span>
+              <svg width="28" height="10" aria-hidden="true">
+                <path d="M1 5h22" stroke="var(--ink-3)" strokeWidth="1.75" />
+                <path d="M20 1l6 4-6 4z" fill="var(--ink-3)" />
+              </svg>
+              waits on
+            </span>
+            <span>
+              <svg width="28" height="10" aria-hidden="true">
+                <path d="M2 5h24" stroke="var(--border-input)" strokeWidth="1.5" strokeDasharray="1 5" strokeLinecap="round" />
+              </svg>
+              linked
+            </span>
           </Panel>
           {nodes.length === 0 && (
             <Panel position="top-center" className="board-empty">

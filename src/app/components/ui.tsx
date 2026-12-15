@@ -10,7 +10,7 @@ import type { ActorRef, FromOutside, Id, Label, Project, Provenance, User } from
 import { useNow } from "../hooks";
 import { personColour } from "../lib/members";
 import { usePlanner } from "../store";
-import { ClaudeIcon, SettingsIcon } from "./icons";
+import { AlertIcon, CalendarIcon, ClaudeIcon, SettingsIcon, WaitIcon } from "./icons";
 
 export function LabelChip({ label, small = false }: { label: Pick<Label, "name" | "colour_hex" | "archived_at">; small?: boolean }) {
   return (
@@ -109,15 +109,31 @@ export function ClaudeMark({ prov }: { prov: Provenance | null }) {
   if (prov?.created_by.kind !== "claude") return null;
   return <ClaudeIcon size={14} className="claude-mark" role="img" aria-hidden={false} aria-label="Created by Claude" />;
 }
-/** Due date: amber when due today or soon, red when overdue (open tasks only). */
-export function DueChip({ due, done }: { due: string | null; done: boolean }) {
+/**
+ * Due date: amber when due today or soon, red when overdue (open tasks only).
+ * With `withIcon` it has the calendar (or, when overdue, the alert icon and the word "Overdue").
+ */
+export function DueChip({ due, done, withIcon = false }: { due: string | null; done: boolean; withIcon?: boolean }) {
   const today = usePlanner((s) => s.today);
   if (due === null) return null;
   const state = done ? "later" : dueState(due, today);
   const words = state === "overdue" ? "Overdue: " : "Due ";
+  const text = formatDue(due, today);
+  const overdue = withIcon && state === "overdue";
   return (
-    <span className={`due-chip due-chip--${state ?? "later"}`} title={`${words}${formatDue(due, today)}`}>
-      {formatDue(due, today)}
+    <span className={`due-chip due-chip--${state ?? "later"}`} title={`${words}${text}`}>
+      {withIcon && (overdue ? <AlertIcon size={14} /> : <CalendarIcon size={14} />)}
+      {overdue ? `Overdue · ${text}` : text}
+    </span>
+  );
+}
+
+/** A task that waits for open tasks says so, in the words the list and the panel use. */
+export function WaitingNote({ text, className = "" }: { text: string; className?: string }) {
+  return (
+    <span className={`task-waiting ${className}`.trim()} title={text}>
+      <WaitIcon size={14} />
+      <span className="task-waiting-text">{text}</span>
     </span>
   );
 }

@@ -65,6 +65,7 @@ src/worker/
   push/                push devices, Web Push sender (VAPID, aes128gcm) and when to notify (see "Push notifications")
   api/push.ts           push API routes (state, register, remove, test)
   whats-new/            the seen marker (the only writer of `whats_new_seen`)
+  lock/                 the app lock's code check and throttle (the only writer of `lock_attempts`)
   api/whats-new.ts      what's new API routes (get and move the marker)
   email/               the email() handler and reading: headers and sender
                        verification, body-to-text, readEmail, attachments
@@ -486,6 +487,43 @@ item 11).
   needs both people untouched. `signIn()` in `e2e/helpers.ts` closes the window
   with a Playwright locator handler so the other files are not blocked by it.
 
+## App lock
+
+A basic code screen shown at every open of the app, after the phrase sign-in.
+
+- **The secret.** `APP_LOCK_CODE` is an optional Worker secret of 3 to 12
+  digits (`AppEnv` in `worker/env.ts`). Unset or not 3 to 12 digits means no
+  lock (`lockEnabled` in `worker/lock/attempts.ts`). The e2e server runs with
+  none, so every existing test runs unlocked. The worker tests set a made-up
+  value in `vitest.config.ts`.
+- **API** (`api/lock.ts`, behind the session check and the same-origin rules):
+  `GET /api/lock` gives `{ enabled }` and never the code or its length.
+  `POST /api/lock/unlock` with `{ code }` gives `{ ok: true }` (also when
+  the lock is off), a 400 "That code is not right." for a wrong code, and a 429
+  with a `Retry-After` header while the person is throttled. The comparison
+  hashes both sides with SHA-256 and compares the digests in a constant-time
+  loop. Logs hold only "an unlock failed" or "an unlock attempt was throttled".
+- **Table.** `migrations/0009_lock_attempts.sql`: `lock_attempts`
+  (`user_id` PRIMARY KEY, `failures`, `locked_until`), one row per person.
+  Only `worker/lock/attempts.ts` writes it, outside `mutate()` and without
+  events, like `whats_new_seen` and `push_devices`; it is not one of the
+  tables `test/unit/write-paths.test.ts` protects. An attempt is counted in one
+  atomic upsert before the code is compared. The 5th, 10th, 15th ... consecutive
+  wrong code sets `locked_until` to 60, 120, 240, 480 and then 900 seconds
+  ahead; while it lies in the future every attempt is refused and not counted. A
+  right code deletes the row.
+- **Front end.** `app/lock/LockGate.tsx` wraps the app in `main.tsx`. It asks
+  `GET /api/lock` (the splash shows meanwhile), shows `LockScreen` when the
+  lock is on or the check failed (a Try again button, never the app), and starts
+  the planner store (`store.start()`) only once the lock is open, so no planner
+  data is fetched or rendered behind it. Open or locked is React state only:
+  nothing in `localStorage`, `sessionStorage` or a cookie. `useLock()` gives
+  the Lock buttons in the sidebar and the phone's avatar menu, which stop the
+  store and show the screen again; they are hidden when the lock is off. A
+  notification click or deep link loads the page afresh, so it meets the lock
+  first and then opens its target.
+- **Tests.** `test/worker/lock-api.test.ts` and `e2e/lock.spec.ts` (which
+  mocks the two endpoints in the browser).
 ## MCP layer
 
 The connector Claude talks to (SPEC sections 5 and 7) has three layers:

@@ -1,18 +1,18 @@
-// Entry point: load the planner, start the poller and render the app.
+// Entry point: render the app behind the app lock. The planner loads (and its poller starts) only once the lock is open (src/app/lock/LockGate.tsx).
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { store } from "./store";
+import { LockGate } from "./lock/LockGate";
 import "./styles.css";
-
-void store.start();
 
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <App />
+      <LockGate>
+        <App />
+      </LockGate>
     </StrictMode>,
   );
 }

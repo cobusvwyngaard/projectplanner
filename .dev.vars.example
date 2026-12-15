@@ -6,3 +6,5 @@ ELEVENLABS_API_KEY="placeholder-not-a-real-key"
 TRANSCRIBER="mock"
 VAPID_PRIVATE_KEY="placeholder-not-a-real-private-key"
 VAPID_PUBLIC_KEY="placeholder-not-a-real-public-key"
+# Optional app lock: uncomment to test the code screen locally (3 to 12 digits). Leave it out for no lock.
+# APP_LOCK_CODE="1234"

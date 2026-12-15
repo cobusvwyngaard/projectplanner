@@ -359,3 +359,23 @@ Without both keys push is simply off: nothing is sent, and Settings says that
 notifications are not set up. Keep the same pair: a new pair makes every
 device's registration useless, and each device must switch notifications on
 again.
+## 12. App lock
+
+The planner can ask for a short code every time it is opened, after the phrase
+sign-in. The code is a secret that only you set, 3 to 12 digits.
+
+1. Run `npx wrangler secret put APP_LOCK_CODE` and type the code when asked.
+   Never put the code in the repository, a chat or an issue.
+2. With no secret there is no lock, and nothing else changes.
+3. To change the code, set the secret again the same way. To switch the lock
+   off, delete it with `npx wrangler secret delete APP_LOCK_CODE`.
+
+The code is asked at every open: a reload, a new tab or a reopened Home Screen
+app. It is not remembered in the browser. A **Lock** button at the bottom of the
+menu (in the menu on your picture on a phone) locks the planner again at once.
+Five wrong codes in a row make the planner refuse that person for a minute, and
+each further round of five doubles the wait, up to 15 minutes.
+
+**What it is for.** A short numeric code stops someone who picks up an unlocked
+phone or laptop. It does not stop an attacker who already has a person's phrase
+and a signed-in session; the phrase sign-in remains the real protection.

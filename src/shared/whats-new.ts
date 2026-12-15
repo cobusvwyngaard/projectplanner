@@ -14,6 +14,15 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: "2026-12-15-2",
+    date: "2026-12-15",
+    title: "A code at every open",
+    points: [
+      "The planner now asks for a code each time it is opened, after you sign in.",
+      "There is a Lock button at the bottom of the menu, and in the menu on your picture on a phone, to lock it again straight away.",
+    ],
+  },
+  {
     id: "2026-12-15",
     date: "2026-12-15",
     title: "A new look",

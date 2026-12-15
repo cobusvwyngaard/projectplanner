@@ -15,6 +15,8 @@ export type AppEnv = Omit<
   /** Web Push (src/worker/push): the private key is a secret, the public key a variable; without both, push is off */
   VAPID_PRIVATE_KEY?: string;
   VAPID_PUBLIC_KEY?: string;
+  /** The app lock code (3 to 12 digits), a secret; without a valid one there is no lock (src/worker/lock) */
+  APP_LOCK_CODE?: string;
   /** "mock" in tests and local development only */
   TRANSCRIBER?: string;
   /** KV-compatible store for the OAuth provider, backed by D1 (src/worker/oauth/kv.ts) */

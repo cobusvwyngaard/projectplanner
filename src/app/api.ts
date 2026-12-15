@@ -19,6 +19,7 @@ import type {
   FeedbackListResponse,
   FeedbackResponse,
   HistoryResponse,
+  LockStatusResponse,
   MutationResponse,
   PushDeviceResponse,
   PushRegisterRequest,
@@ -36,6 +37,7 @@ import type {
   UpdateProjectRequest,
   UpdateTaskRequest,
   UpdateCaptureRequest,
+  UnlockResponse,
   UpdateUserRequest,
   WhatsNewSeenResponse,
 } from "../shared/api";
@@ -64,6 +66,8 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly details?: unknown,
+    /** Seconds from a Retry-After header, when the server sent one */
+    readonly retryAfter?: number,
   ) {
     super(message);
     this.name = "ApiError";
@@ -99,6 +103,12 @@ function isErrorBody(value: unknown): value is ApiErrorBody {
   );
 }
 
+/** The whole seconds in a Retry-After header, or undefined when it is missing or not a number. */
+function retryAfterOf(response: Response): number | undefined {
+  const seconds = Number(response.headers.get("Retry-After"));
+  return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : undefined;
+}
+
 async function errorFrom(response: Response): Promise<ApiError> {
   let body: unknown = null;
   try {
@@ -107,9 +117,15 @@ async function errorFrom(response: Response): Promise<ApiError> {
     // Not JSON (a proxy page, an empty body): fall through to the generic message.
   }
   if (isErrorBody(body)) {
-    return new ApiError(response.status, body.error.code, body.error.message, body.error.details);
+    return new ApiError(response.status, body.error.code, body.error.message, body.error.details, retryAfterOf(response));
   }
-  return new ApiError(response.status, "http_error", `The planner answered with an error (${response.status}). Please try again.`);
+  return new ApiError(
+    response.status,
+    "http_error",
+    `The planner answered with an error (${response.status}). Please try again.`,
+    undefined,
+    retryAfterOf(response),
+  );
 }
 
 interface RequestOptions {
@@ -290,6 +306,8 @@ export const api = {
   removePushDevice: (id: Id) => request<Ok>("DELETE", `/api/push/devices/${seg(id)}`),
   testPush: (deviceId: Id) => request<PushTestResponse>("POST", "/api/push/test", { body: { device_id: deviceId } }),
 
+  lockStatus: () => request<LockStatusResponse>("GET", "/api/lock"),
+  unlock: (code: string) => request<UnlockResponse>("POST", "/api/lock/unlock", { body: { code } }),
   whatsNewSeen: () => request<WhatsNewSeenResponse>("GET", "/api/whats-new"),
   markWhatsNewSeen: (seenId: string) =>
     request<WhatsNewSeenResponse>("PUT", "/api/whats-new", { body: { seen_id: seenId } }),

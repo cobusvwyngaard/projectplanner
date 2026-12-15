@@ -3,7 +3,7 @@
 
 import { Suspense, lazy, useEffect, useRef, useState, type JSX, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ActivityView } from "./activity/ActivityView";
-import { ActivityIcon, BoardIcon, FeedbackIcon, InboxIcon, ListIcon, LogoMark, MicIcon, PlusIcon, ProjectsIcon, SettingsIcon, WifiOffIcon } from "./components/icons";
+import { ActivityIcon, BoardIcon, FeedbackIcon, InboxIcon, ListIcon, LockIcon, LogoMark, MicIcon, PlusIcon, ProjectsIcon, SettingsIcon, WifiOffIcon } from "./components/icons";
 import { CaptureSheet } from "./capture/CaptureSheet";
 import { FeedbackSheet } from "./capture/FeedbackSheet";
 import { InboxView } from "./inbox/InboxView";
@@ -13,6 +13,7 @@ import { Avatar } from "./components/ui";
 import { useIsPhone } from "./hooks";
 import { memberSummary } from "./lib/members";
 import { ListView } from "./list/ListView";
+import { useLock } from "./lock/LockGate";
 import { ItemPanel } from "./panel/ItemPanel";
 import { ProjectsView } from "./projects/ProjectsView";
 import { ROUTES, followLink, goTo, navigate, routeOf, useLocation, type Route } from "./router";
@@ -245,6 +246,7 @@ function Sidebar({ current, onCapture, onFeedback }: { current: Route | null; on
   const names = usePlanner((s) => memberSummary([...s.users.values()].map((u) => u.display_name)));
   const me = usePlanner((s) => s.me);
   const newCaptures = useNewCaptures();
+  const lock = useLock();
   return (
     <aside className="sidebar">
       <a className="brand" href="/" onClick={(e) => followLink(e, () => goTo("board"))}>
@@ -270,6 +272,12 @@ function Sidebar({ current, onCapture, onFeedback }: { current: Route | null; on
         <FeedbackIcon size={18} />
         <span>Send feedback</span>
       </button>
+      {lock.enabled && (
+        <button type="button" className="button button--quiet sidebar-lock" onClick={lock.lockNow}>
+          <LockIcon size={18} />
+          <span>Lock</span>
+        </button>
+      )}
       <div className="sidebar-me">
         <Avatar user={me} size="md" className="me" title={`Signed in as ${me.display_name}`} />
         <span className="sidebar-me-name">{me.display_name}</span>
@@ -298,6 +306,7 @@ function TabBar({ current, onCapture }: { current: Route | null; onCapture: () =
 /** The signed-in person's avatar in a phone's page header; it opens Projects, Settings and Feedback. */
 function AvatarMenu({ current, onFeedback }: { current: Route | null; onFeedback: () => void }) {
   const me = usePlanner((s) => s.me);
+  const lock = useLock();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -383,6 +392,20 @@ function AvatarMenu({ current, onFeedback }: { current: Route | null; onFeedback
             <FeedbackIcon size={18} />
             <span>Feedback</span>
           </button>
+          {lock.enabled && (
+            <button
+              type="button"
+              role="menuitem"
+              className="menu-item"
+              onClick={() => {
+                setOpen(false);
+                lock.lockNow();
+              }}
+            >
+              <LockIcon size={18} />
+              <span>Lock</span>
+            </button>
+          )}
         </div>
       )}
     </div>

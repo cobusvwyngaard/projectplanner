@@ -17,23 +17,23 @@ export interface PresetColour {
 
 /**
  * The palette offered when creating or recolouring a label. Soft tones read
- * well as sticky-note fills on a light or a dark canvas; the four deep tones
+ * well as sticky-note fills on a light or a dark canvas; the two deep tones
  * give strong contrast for labels that must stand out. Every preset has a
  * contrast of at least 4.5 with the text colour textColourFor() picks.
+ * Yellow and purple are not offered: yellow means "needs attention" and purple
+ * means Claude. Labels and projects that already have them keep them, and a
+ * custom colour can still be chosen.
  */
 export const PRESET_COLOURS: readonly PresetColour[] = [
-  { name: "Butter", hex: "#fde68a" },
   { name: "Apricot", hex: "#fdba74" },
   { name: "Coral", hex: "#fca5a5" },
   { name: "Blossom", hex: "#f9a8d4" },
-  { name: "Lavender", hex: "#c4b5fd" },
   { name: "Sky", hex: "#93c5fd" },
   { name: "Mint", hex: "#86efac" },
   { name: "Seafoam", hex: "#5eead4" },
   { name: "Stone", hex: "#d6d3d1" },
   { name: "Navy", hex: "#1e3a8a" },
   { name: "Forest", hex: "#166534" },
-  { name: "Plum", hex: "#6b21a8" },
 ];
 
 const HEX6 = /^#?([0-9a-f]{6})$/i;

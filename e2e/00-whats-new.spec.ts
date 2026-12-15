@@ -121,7 +121,10 @@ test("Settings shows the whole history, newest first, without changing what is r
   const headings = windowOf(page).getByRole("heading", { level: 3 });
   await expect(headings).toHaveCount(WHATS_NEW.length);
   await expect(headings.first()).toContainText(newest.title);
-  await expect(headings.last()).toContainText(older.title);
+  await expect(headings.nth(1)).toContainText(older.title);
+  const oldest = WHATS_NEW[WHATS_NEW.length - 1];
+  if (!oldest) throw new Error("These tests need at least two What's new entries.");
+  await expect(headings.last()).toContainText(oldest.title);
 
   await windowOf(page).getByRole("button", { name: "Got it" }).click();
   await expect(windowOf(page)).toBeHidden();

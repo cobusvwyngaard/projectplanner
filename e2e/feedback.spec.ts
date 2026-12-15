@@ -21,7 +21,7 @@ test("send text feedback from the sidebar; Activity says so without the text", a
   await feedbackButton(page).click();
   const text = unique("The board feels cramped");
   await sheet(page).getByLabel("Your feedback").fill(text);
-  await sheet(page).getByRole("button", { name: "Send" }).click();
+  await sheet(page).getByRole("button", { name: "Send feedback", exact: true }).click();
   await expect(page.getByText(SENT)).toBeVisible();
   await expect(sheet(page)).toBeHidden();
 
@@ -34,6 +34,21 @@ test("send text feedback from the sidebar; Activity says so without the text", a
   await expect(page.getByText(text)).toHaveCount(0);
 });
 
+test("the capture sheet leads to the feedback sheet and back", async ({ page }) => {
+  await signIn(page, 1);
+  await page.goto("/board");
+  await page.getByRole("button", { name: "Capture", exact: true }).click();
+  const capture = page.getByRole("dialog", { name: "Capture" });
+  await capture.getByRole("button", { name: "Cancel" }).click();
+  await capture.getByRole("button", { name: "Feedback about the app" }).click();
+  await expect(capture).toBeHidden();
+  await expect(sheet(page)).toBeVisible();
+  await sheet(page).getByRole("button", { name: "Back to Capture" }).click();
+  await expect(sheet(page)).toBeHidden();
+  await expect(capture).toBeVisible();
+  await expect(capture.getByRole("button", { name: "Tap to record" })).toBeVisible();
+});
+
 test("send voice feedback with the mock transcriber", async ({ page }) => {
   await signIn(page, 1);
   await page.goto("/list");
@@ -44,7 +59,7 @@ test("send voice feedback with the mock transcriber", async ({ page }) => {
   await page.waitForTimeout(1500);
   await sheet(page).getByRole("button", { name: "Stop recording" }).click();
   await expect(sheet(page).getByText("Recording ready.")).toBeVisible();
-  await sheet(page).getByRole("button", { name: "Send" }).click();
+  await sheet(page).getByRole("button", { name: "Send feedback", exact: true }).click();
   await expect(page.getByText(SENT)).toBeVisible({ timeout: 30_000 });
 
   await page.goto("/settings");
@@ -67,7 +82,7 @@ test("on a phone Feedback is in the avatar menu, not in the bottom bar", async (
   await page.getByRole("menuitem", { name: "Feedback" }).click();
   await expect(sheet(page)).toBeVisible();
   await sheet(page).getByLabel("Your feedback").fill(unique("Phone feedback"));
-  await sheet(page).getByRole("button", { name: "Send" }).click();
+  await sheet(page).getByRole("button", { name: "Send feedback", exact: true }).click();
   await expect(page.getByText(SENT)).toBeVisible();
   await context.close();
 });

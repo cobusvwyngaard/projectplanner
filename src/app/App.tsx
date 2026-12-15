@@ -3,11 +3,12 @@
 
 import { Suspense, lazy, useEffect, useRef, useState, type JSX, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ActivityView } from "./activity/ActivityView";
-import { ActivityIcon, BoardIcon, FeedbackIcon, InboxIcon, ListIcon, LogoMark, MicIcon, PlusIcon, ProjectsIcon, SettingsIcon } from "./components/icons";
+import { ActivityIcon, BoardIcon, FeedbackIcon, InboxIcon, ListIcon, LogoMark, MicIcon, PlusIcon, ProjectsIcon, SettingsIcon, WifiOffIcon } from "./components/icons";
 import { CaptureSheet } from "./capture/CaptureSheet";
 import { FeedbackSheet } from "./capture/FeedbackSheet";
 import { InboxView } from "./inbox/InboxView";
 import { isTypingTarget } from "./board/shortcuts";
+import { NotificationPrompt } from "./components/NotificationPrompt";
 import { Avatar } from "./components/ui";
 import { useIsPhone } from "./hooks";
 import { memberSummary } from "./lib/members";
@@ -129,27 +130,57 @@ function Shell() {
         </header>
         {trouble && (
           <p className="sync-banner" role="status">
-            Cannot reach the planner right now. Retrying; your changes show once it is back.
+            <WifiOffIcon size={18} />
+            <span>
+              <strong>Cannot reach the planner right now.</strong> Retrying; your changes show once it is back.
+            </span>
           </p>
         )}
         <main className="app-main" id="main" tabIndex={-1}>
-          <View route={route} />
+          <View route={route} onCapture={() => openCapture(true)} />
         </main>
         {phone && <TabBar current={route} onCapture={() => openCapture(true)} />}
       </div>
       {item !== null && <ItemPanel key={item} itemKey={item} />}
-      {captureOpen && <CaptureSheet autoStart={captureAutoStart} onClose={() => setCaptureOpen(false)} />}
-      {feedbackOpen && <FeedbackSheet page={feedbackPage} onClose={() => setFeedbackOpen(false)} />}
+      {captureOpen && (
+        <CaptureSheet
+          autoStart={captureAutoStart}
+          onClose={() => setCaptureOpen(false)}
+          onFeedback={() => {
+            setCaptureOpen(false);
+            setFeedbackOpen(true);
+          }}
+        />
+      )}
+      {feedbackOpen && (
+        <FeedbackSheet
+          page={feedbackPage}
+          onClose={() => setFeedbackOpen(false)}
+          onBack={() => {
+            setFeedbackOpen(false);
+            openCapture(false);
+          }}
+        />
+      )}
       {route !== null && <WhatsNewHost blocked={captureOpen || feedbackOpen || item !== null} />}
+      <NotificationPrompt blocked={captureOpen || feedbackOpen || item !== null} />
       <Toasts />
     </div>
   );
 }
-function View({ route }: { route: Route | null }) {
+function View({ route, onCapture }: { route: Route | null; onCapture: () => void }) {
   switch (route) {
     case "board":
       return (
-        <Suspense fallback={<p className="view-loading">Loading the board…</p>}>
+        <Suspense
+          fallback={
+            <div className="skeleton-card view-skeleton" role="status" aria-label="Loading the board">
+              <div className="skeleton skeleton--line" />
+              <div className="skeleton skeleton--line skeleton--medium" />
+              <div className="skeleton skeleton--line skeleton--short" />
+            </div>
+          }
+        >
           <BoardView />
         </Suspense>
       );
@@ -158,7 +189,7 @@ function View({ route }: { route: Route | null }) {
     case "projects":
       return <ProjectsView />;
     case "inbox":
-      return <InboxView />;
+      return <InboxView onCapture={onCapture} />;
     case "activity":
       return <ActivityView />;
     case "settings":

@@ -6,7 +6,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import type { Id, Label, NoteView, TaskView } from "../../shared/types";
 import { createNote, createTask, setTaskDone } from "../actions";
 import { CheckIcon, FilterIcon, PlusIcon } from "../components/icons";
-import { ActorAvatar, AssigneeChip, ClaudeMark, DueChip, FromOutsideNote, ItemLabel, TaskProject, TimeAgo, WaitingNote } from "../components/ui";
+import { ActorAvatar, AssigneeChip, ClaudeMark, DueChip, EmptyState, FromOutsideNote, ItemLabel, TaskProject, TimeAgo, WaitingNote } from "../components/ui";
 import { isBoolean, useIsPhone, useStoredState } from "../hooks";
 import { noteTitle, taskTitle } from "../lib/items";
 import { waitingForText } from "../lib/dependencies";
@@ -27,10 +27,10 @@ import { useProjectFilter } from "../projects/useProjectFilter";
 import { openItem } from "../router";
 import { usePlanner } from "../store";
 
-const EMPTY: Record<ListTab, string> = {
+/** What an empty tab says; the Overdue tab has its own empty state. */
+const EMPTY: Record<Exclude<ListTab, "overdue">, string> = {
   mine: "Nothing assigned to you. Enjoy it.",
   theirs: "Nothing assigned to them.",
-  overdue: "Nothing is overdue.",
   week: "Nothing is due this week.",
   done: "Nothing ticked off yet.",
   unassigned: "Every open task has someone on it.",
@@ -155,9 +155,24 @@ export function ListView() {
           <QuickAdd key={tab} tab={tab} ctx={ctx} projectFilter={projectFilter} otherName={other?.display_name ?? null} />
         )}
         {rows.length === 0 ? (
-          <p className="empty">
-            {label === "all" && projectFilter === "all" ? EMPTY[tab] : "Nothing matching these filters here."}
-          </p>
+          tab === "overdue" && label === "all" && projectFilter === "all" ? (
+            <EmptyState
+              icon={<CheckIcon size={28} />}
+              tone="success"
+              title="Nothing overdue"
+              actions={
+                <button type="button" className="button" onClick={() => setTab("week")}>
+                  See what's due this week
+                </button>
+              }
+            >
+              Every open task is on time.
+            </EmptyState>
+          ) : (
+            <p className="empty">
+              {tab !== "overdue" && label === "all" && projectFilter === "all" ? EMPTY[tab] : "Nothing matching these filters here."}
+            </p>
+          )
         ) : groups ? (
           groups.map((group) => {
             const totals = group.project ? projectTotals.get(group.project.id) : undefined;

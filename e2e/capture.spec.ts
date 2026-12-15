@@ -36,7 +36,7 @@ test("edit a transcript and keep it after a reload", async ({ page }) => {
   // Make a capture to edit.
   await page.goto("/board");
   await recordButton(page).click();
-  await page.getByRole("button", { name: "Quick text" }).click();
+  await page.getByRole("dialog", { name: "Capture" }).getByRole("button", { name: "Type", exact: true }).click();
   const text = unique("transcript to edit");
   await page.getByPlaceholder("Type a note…").fill(text);
   await page.getByRole("button", { name: "Save" }).click();
@@ -69,7 +69,7 @@ test("upload a small WAV built in code", async ({ page }) => {
   await signIn(page, 1);
   await page.goto("/board");
   await recordButton(page).click();
-  await page.getByRole("button", { name: "Upload", exact: true }).click();
+  await page.getByRole("dialog", { name: "Capture" }).getByRole("button", { name: "File", exact: true }).click();
 
   // A valid 44-byte RIFF/WAVE header followed by a little silence.
   const wav = buildWav();
@@ -90,7 +90,7 @@ test("quick text capture", async ({ page }) => {
   await signIn(page, 1);
   await page.goto("/board");
   await recordButton(page).click();
-  await page.getByRole("button", { name: "Quick text" }).click();
+  await page.getByRole("dialog", { name: "Capture" }).getByRole("button", { name: "Type", exact: true }).click();
   const text = unique("quick text capture");
   await page.getByPlaceholder("Type a note…").fill(text);
   await page.getByRole("button", { name: "Save" }).click();
@@ -104,7 +104,7 @@ test("ignore a capture and put it back in the inbox", async ({ page }) => {
   await signIn(page, 1);
   await page.goto("/board");
   await recordButton(page).click();
-  await page.getByRole("button", { name: "Quick text" }).click();
+  await page.getByRole("dialog", { name: "Capture" }).getByRole("button", { name: "Type", exact: true }).click();
   const text = unique("ignore me");
   await page.getByPlaceholder("Type a note…").fill(text);
   await page.getByRole("button", { name: "Save" }).click();
@@ -200,3 +200,21 @@ function buildWav(): Buffer {
   header.writeUInt32LE(samples, 40);
   return Buffer.concat([header, Buffer.alloc(samples, 128)]);
 }
+
+test("Tab stays inside the capture sheet and Escape closes it", async ({ page }) => {
+  await signIn(page, 1);
+  await page.goto("/board");
+  await recordButton(page).click();
+  const sheet = page.getByRole("dialog", { name: "Capture" });
+  await expect(sheet).toBeVisible();
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Tab");
+    await expect(sheet.locator(":focus")).toHaveCount(1);
+  }
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press("Shift+Tab");
+    await expect(sheet.locator(":focus")).toHaveCount(1);
+  }
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+});

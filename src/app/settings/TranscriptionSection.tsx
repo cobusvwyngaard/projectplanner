@@ -4,6 +4,7 @@
 import { useId, useState } from "react";
 import { updateSetting } from "../actions";
 import { usePlanner } from "../store";
+import { SettingsCard } from "./SettingsCard";
 
 /** The Worker's limits on keyterms (src/worker/settings.ts). */
 const MAX_KEYTERMS = 100;
@@ -49,8 +50,7 @@ export function TranscriptionSection() {
   };
 
   return (
-    <section className="settings-section" aria-labelledby="transcription-heading">
-      <h2 id="transcription-heading">Transcription</h2>
+    <SettingsCard id="transcription" title="Transcription" description="Help voice notes spell your names and places right.">
       <div className="field">
         <label className="field-label" htmlFor={`${id}-keyterms`}>
           Keyterms
@@ -85,11 +85,20 @@ export function TranscriptionSection() {
         )}
       </div>
       <div className="switch-row">
+        <div className="switch-text">
+          <span className="switch-label" id={`${id}-switch-label`}>
+            Use keyterm prompting
+          </span>
+          <span className="help" id={`${id}-switch-note`}>
+            ElevenLabs bills keyterm prompting extra per hour of audio. While this is off, the keyterms are kept but not sent.
+          </span>
+        </div>
         <button
           type="button"
           role="switch"
           className="switch"
           aria-checked={enabled}
+          aria-labelledby={`${id}-switch-label`}
           aria-describedby={`${id}-switch-note`}
           disabled={switching}
           onClick={() => void toggle()}
@@ -97,12 +106,8 @@ export function TranscriptionSection() {
           <span className="switch-track" aria-hidden="true">
             <span className="switch-thumb" />
           </span>
-          <span>Use keyterm prompting</span>
         </button>
-        <p className="muted small" id={`${id}-switch-note`}>
-          ElevenLabs bills keyterm prompting extra per hour of audio. While this is off, the keyterms are kept but not sent.
-        </p>
       </div>
-    </section>
+    </SettingsCard>
   );
 }

@@ -543,14 +543,18 @@ textarea {
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
+/* The "cannot reach the planner" banner: a warning bar with the wifi-off icon. */
 .sync-banner {
   flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   margin: 0;
-  padding: 6px 16px;
+  padding: 10px 16px;
   background: var(--warning-soft);
   color: var(--warning-ink);
-  font-size: 0.875rem;
-  text-align: center;
+  font: var(--text-sm) var(--font-sans);
 }
 
 .splash {
@@ -572,10 +576,8 @@ textarea {
   margin: 0;
 }
 
-.view-loading {
-  padding: 24px 16px;
-  color: var(--muted);
-  text-align: center;
+.view-skeleton {
+  margin: 24px 16px;
 }
 
 .page {
@@ -841,6 +843,75 @@ textarea {
   border-radius: var(--radius-lg);
   color: var(--ink-2);
   text-align: center;
+}
+
+/* An empty view with a next step: an icon on a soft tile, a title, a line of help and buttons. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: center;
+}
+
+.empty-state-tile {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 8px;
+  border-radius: var(--radius-sheet);
+}
+
+.empty-state-tile--accent {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.empty-state-tile--success {
+  background: var(--success-soft);
+  color: var(--success-ink);
+}
+
+.empty-state h2 {
+  margin: 0;
+  font: var(--weight-bold) 18px/26px var(--font-display);
+}
+
+.empty-state p {
+  max-width: 40ch;
+  margin: 0;
+  color: var(--ink-2);
+  font: var(--text-sm) var(--font-sans);
+}
+
+.empty-state-actions {
+  margin-top: 8px;
+}
+
+/* A capture whose transcription failed: one red line with the reason. */
+.capture-failed {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--danger-ink);
+  font: var(--weight-medium) 14px/20px var(--font-sans);
+}
+
+.capture-failed svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+@media (max-width: 767px) {
+  .board-empty-keys {
+    display: none;
+  }
 }
 .count {
   display: inline-flex;
@@ -1893,6 +1964,12 @@ textarea {
   color: var(--claude-ink);
 }
 
+.chip--ok {
+  border-color: transparent;
+  background: var(--success-soft);
+  color: var(--success-ink);
+}
+
 .chip-option input:checked + .chip {
   border-color: var(--accent);
   background: var(--accent-soft);
@@ -2450,54 +2527,106 @@ textarea {
 
 /* --- Settings --------------------------------------------------------- */
 
+/* A section is a card with two columns: the title and a one-line
+   description on the left (at most 240px), the controls on the right. */
+.settings {
+  max-width: 900px;
+}
+
 .settings-section {
-  margin-bottom: 20px;
-  padding: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  margin-bottom: 16px;
+  padding: 24px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
-.settings-section h2 {
-  margin: 0 0 4px;
-  font-size: 1.1875rem;
+.settings-intro {
+  flex: 1 1 200px;
+  max-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.settings-section > h2 + .field {
-  margin-top: 12px;
+.settings-intro h2 {
+  margin: 0;
+  font: var(--weight-bold) 16px/22px var(--font-sans);
 }
 
-.settings-section h3 {
+.settings-intro p {
+  margin: 0;
+}
+
+.settings-body {
+  flex: 999 1 360px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-body > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.settings-body h3 {
   margin: 0 0 8px;
-  font-size: 1rem;
+  font: var(--weight-bold) 14px/20px var(--font-sans);
+}
+
+.help {
+  margin: 0;
+  color: var(--ink-3);
+  font: var(--text-xs) var(--font-sans);
 }
 
 .label-list {
   list-style: none;
-  margin: 16px 0;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 .label-row {
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-2);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
 }
 
 .label-row-main {
   display: grid;
-  grid-template-columns: minmax(80px, 150px) minmax(120px, 1fr) auto;
+  grid-template-columns: 28px minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .label-row-preview {
   min-width: 0;
   display: flex;
+}
+
+.label-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-xs);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+.label-name {
+  min-width: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.label-count {
+  color: var(--ink-3);
+  font: var(--text-sm) var(--font-sans);
+  white-space: nowrap;
 }
 
 .label-row-actions {
@@ -2515,10 +2644,10 @@ textarea {
 }
 
 .label-row--archived {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
 }
 
 .recolour {
@@ -2622,7 +2751,6 @@ textarea {
 }
 
 .new-label {
-  margin-top: 16px;
   padding: 16px;
   border: 1px dashed var(--border-strong);
   border-radius: 12px;
@@ -2641,7 +2769,6 @@ textarea {
 }
 
 .default-label {
-  margin-top: 20px;
   max-width: 360px;
 }
 
@@ -2649,15 +2776,10 @@ textarea {
   width: 100%;
 }
 
-.archived-labels {
-  margin-top: 24px;
-}
-
 .people {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 12px;
-  margin-top: 12px;
 }
 
 .person-card {
@@ -2741,25 +2863,35 @@ textarea {
   align-self: flex-start;
 }
 
+/* A switch row: the label and its help line on the left, the switch on the right. */
 .switch-row {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.switch-row p {
-  margin: 4px 0 0;
+.switch-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.switch-label {
+  font: var(--weight-semibold) 14px/20px var(--font-sans);
 }
 
 .switch {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
-  padding: 4px 0;
+  padding: 0;
   border: 0;
   background: none;
-  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 
@@ -2800,7 +2932,7 @@ textarea {
 }
 .sessions {
   list-style: none;
-  margin: 12px 0 16px;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -3149,10 +3281,14 @@ textarea {
     flex: none;
   }
 
+  .settings-section {
+    padding: 16px;
+  }
+
   .label-row-main {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "preview actions" "name name";
-    gap: 8px;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-areas: "preview name count" "actions actions actions";
+    gap: 8px 12px;
   }
 
   .label-row-preview {
@@ -3163,10 +3299,13 @@ textarea {
     grid-area: name;
   }
 
+  .label-count {
+    grid-area: count;
+  }
+
   .label-row-actions {
     grid-area: actions;
   }
-
 
   .label-colour-text {
     position: absolute;
@@ -3211,6 +3350,10 @@ textarea {
 }
 
 /* Capture sheet and inbox (phase 2) */
+.modal-backdrop:focus {
+  outline: none;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -3239,7 +3382,147 @@ textarea {
   margin-bottom: 12px;
 }
 .modal-head h2 { margin: 0; font: var(--weight-bold) 18px/26px var(--font-display); }
+.modal-head { gap: 8px; }
+.modal-head h2 { flex: 1; min-width: 0; }
+.capture-sheet { max-width: 440px; }
 .capture-sheet .segmented { margin-bottom: 16px; }
+.capture-sheet .field { margin-bottom: 12px; }
+.capture-sheet form > .help { margin-bottom: 16px; }
+
+/* The first view: a big record button, the other ways to capture, and feedback. */
+.capture-record { gap: 16px; }
+.record-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.record-start-disc {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 10px var(--accent-soft);
+  transition: background var(--dur-fast);
+}
+.record-start:hover .record-start-disc { background: var(--accent-hover); }
+.record-start-label { font: var(--weight-bold) 18px/24px var(--font-display); }
+.capture-hint { margin: 0; max-width: 32ch; text-align: center; }
+.capture-tiles {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 12px;
+}
+.capture-tile-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 76px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--weight-semibold) 14px/20px var(--font-sans);
+  cursor: pointer;
+}
+.capture-tile-button:hover { background: var(--surface-2); }
+.capture-feedback-row {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: var(--weight-semibold) 15px/22px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.capture-feedback-row span { flex: 1; }
+.capture-feedback-row:hover { background: var(--surface-3); }
+.feedback-sheet .button--block { margin-top: 4px; }
+
+/* Wider buttons for the sheets' main actions. */
+.button--large { min-height: 44px; padding: 0 18px; border-radius: var(--radius-lg); font-size: 15px; }
+.button--block { display: flex; width: 100%; }
+
+/* The notification prompt. */
+.prompt-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.prompt-close { position: absolute; top: 8px; right: 8px; }
+.prompt-sheet h2 { margin: 0; font: var(--weight-bold) 22px/28px var(--font-display); }
+.prompt-sheet p { margin: 0; }
+.prompt-art { position: relative; width: 120px; height: 100px; margin-top: 12px; }
+.prompt-bell {
+  position: absolute;
+  inset: 8px 12px 0 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 28px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.prompt-avatar { position: absolute; }
+.prompt-avatar--adder { top: 0; left: 0; }
+.prompt-avatar--me { right: 0; bottom: 0; }
+.prompt-example {
+  align-self: stretch;
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+}
+.prompt-example-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--accent-fill);
+}
+.prompt-example > div { flex: 1; min-width: 0; }
+.prompt-example-app { display: flex; justify-content: space-between; gap: 8px; color: var(--ink-3); font: var(--weight-semibold) var(--text-xs) var(--font-sans); }
+.prompt-example-title { font: var(--weight-bold) 14px/20px var(--font-sans); }
+.prompt-example-body { color: var(--ink-2); font-size: 13px; line-height: 18px; }
+.prompt-points {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.prompt-points li { display: flex; align-items: flex-start; gap: 12px; }
+.prompt-yes { flex: none; margin-top: 2px; color: var(--success); }
+.prompt-no { flex: none; margin-top: 2px; color: var(--ink-3); }
+.prompt-actions { align-self: stretch; display: flex; flex-direction: column; gap: 10px; }
+.prompt-actions .button { width: 100%; }
+.prompt-foot { max-width: 34ch; }
 
 /* The What's new window: a native <dialog>, centred on wide screens and a
    sheet at the foot of the screen on a phone. */
@@ -3263,6 +3546,51 @@ dialog.whats-new .button-row { margin-top: 16px; }
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
     padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}
+
+/* The capture, feedback and notification sheets: a centred modal on a wide
+   screen, a bottom sheet with a grab bar on a phone. */
+@media (max-width: 767px) {
+  .sheet-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .sheet-backdrop .modal {
+    max-width: none;
+    max-height: 92dvh;
+    padding: 0 20px max(20px, env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    animation: sheet-in var(--dur-slow) var(--ease-out);
+  }
+
+  .sheet-backdrop .modal::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: 8px auto 12px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-3);
+  }
+
+  .sheet-backdrop .prompt-sheet {
+    justify-content: center;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    background: var(--bg);
+  }
+
+  .sheet-backdrop .prompt-sheet::before {
+    display: none;
+  }
+
+  .prompt-close {
+    top: max(8px, env(safe-area-inset-top));
   }
 }
 
@@ -3847,7 +4175,7 @@ dialog.whats-new .button-row { margin-top: 16px; }
 /* The feedback list in Settings */
 .feedback-list {
   list-style: none;
-  margin: 12px 0;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;

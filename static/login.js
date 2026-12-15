@@ -13,7 +13,10 @@
     var show = field.type === "password";
 
     field.type = show ? "text" : "password";
-    button.textContent = show ? "Hide phrase" : "Show phrase";
+    // The visible word is short; the name a screen reader hears says what it shows.
+    var word = button.querySelector("span");
+    if (word) word.textContent = show ? "Hide" : "Show";
+    button.setAttribute("aria-label", show ? "Hide phrase" : "Show phrase");
     button.setAttribute("aria-pressed", show ? "true" : "false");
     field.focus();
 

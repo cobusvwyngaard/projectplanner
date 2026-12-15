@@ -231,3 +231,32 @@ export function ConfirmButton({
     </span>
   );
 }
+
+/**
+ * An empty view that says what is missing and offers the next step: an icon
+ * on a soft tile, a short title, a line of help and the actions that follow.
+ */
+export function EmptyState({
+  icon,
+  tone = "accent",
+  title,
+  children,
+  actions,
+}: {
+  icon: ReactNode;
+  tone?: "accent" | "success";
+  title: string;
+  children: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="empty-state">
+      <span className={`empty-state-tile empty-state-tile--${tone}`} aria-hidden="true">
+        {icon}
+      </span>
+      <h2>{title}</h2>
+      <p>{children}</p>
+      {actions !== undefined && <div className="empty-state-actions">{actions}</div>}
+    </div>
+  );
+}

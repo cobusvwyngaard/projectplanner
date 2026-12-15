@@ -6,8 +6,10 @@ import type { UpdateUserRequest } from "../../shared/api";
 import type { User, UserEmail } from "../../shared/types";
 import { archiveUserEmail, createUserEmail, updateUser } from "../actions";
 import { errorMessage } from "../api";
+import { ClaudeIcon } from "../components/icons";
 import { ConfirmButton } from "../components/ui";
 import { usePlanner } from "../store";
+import { SettingsCard } from "./SettingsCard";
 
 const NAME_MAX = 40;
 const INITIALS = /^[\p{L}\p{N}]{1,3}$/u;
@@ -27,15 +29,18 @@ export function PeopleSection() {
     [users, me.id],
   );
   return (
-    <section className="settings-section" aria-labelledby="people-heading">
-      <h2 id="people-heading">People</h2>
-      <p className="muted">Names and initials show on cards, in item histories and in the activity.</p>
+    <SettingsCard id="people" title="People" description="Who shares this planner, and how they appear on cards and in history.">
+      <p className="help">
+        Names and initials show on cards, in item histories and in the activity. Claude always shows as{" "}
+        <ClaudeIcon size={12} />
+        <span className="visually-hidden">the purple star</span> so it never clashes with anyone's initials.
+      </p>
       <div className="people">
         {people.map((user) => (
           <PersonCard key={user.id} user={user} isMe={user.id === me.id} />
         ))}
       </div>
-    </section>
+    </SettingsCard>
   );
 }
 
@@ -170,7 +175,7 @@ function AddressRow({ email }: { email: UserEmail }) {
     <li className="email-row">
       <span className="email-address">{email.address}</span>
       <ConfirmButton
-        className="button button--small button--quiet"
+        className="button button--small button--danger"
         question={`Remove ${email.address}?`}
         confirmLabel="Remove"
         onConfirm={() => void archiveUserEmail(email.id)}

@@ -5,7 +5,7 @@
 
 import { expect, test } from "@playwright/test";
 import type { PushStateResponse } from "../src/shared/api";
-import { api, signIn, unique } from "./helpers";
+import { api, names, signIn, signedInPage, unique } from "./helpers";
 
 test("the notifications switch registers a device, the list shows it and Remove deletes it", async ({ page, context }) => {
   await context.grantPermissions(["notifications"]);
@@ -65,4 +65,36 @@ test("the notifications switch registers a device, the list shows it and Remove 
   await expect(section.locator(".session-row")).toHaveCount(0);
   await expect(section.getByRole("switch", { name: "Notifications on this device" })).toHaveAttribute("aria-checked", "false");
   expect((await api<PushStateResponse>(page, "GET", "/api/push")).devices).toHaveLength(0);
+});
+
+test("the prompt asks once when someone else adds something, and Not now is remembered on this device", async ({ browser }) => {
+  const one = await signedInPage(browser, 1);
+  const two = await signedInPage(browser, 2);
+  // A browser that has not been asked about notifications yet.
+  await one.page.addInitScript(() => {
+    Object.defineProperty(Notification, "permission", { configurable: true, get: () => "default" });
+  });
+  const adder = (await names(one.page)).p2;
+  const prompt = one.page.getByRole("dialog", { name: `Know when ${adder} adds something for you` });
+  const listTitle = one.page.getByRole("heading", { level: 1, name: "List" });
+
+  await one.page.goto("/list");
+  await expect(listTitle).toBeVisible();
+  // Nothing has been added yet, so nothing is asked.
+  await expect(prompt).toHaveCount(0);
+
+  await api(two.page, "POST", "/api/tasks", { title: unique("Fetch the post") });
+  await expect(prompt).toBeVisible({ timeout: 20_000 });
+  await expect(prompt.getByRole("button", { name: "Turn on notifications" })).toBeVisible();
+  await prompt.getByRole("button", { name: "Not now" }).click();
+  await expect(prompt).toHaveCount(0);
+
+  // After a reload another addition does not ask again.
+  await one.page.reload();
+  await expect(listTitle).toBeVisible();
+  await api(two.page, "POST", "/api/tasks", { title: unique("Water the plants") });
+  await one.page.waitForTimeout(7_000);
+  await expect(prompt).toHaveCount(0);
+  await one.context.close();
+  await two.context.close();
 });

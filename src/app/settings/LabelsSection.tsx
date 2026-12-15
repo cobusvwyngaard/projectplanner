@@ -4,16 +4,19 @@
 
 import { useId, useMemo, useState, type FormEvent } from "react";
 import { PRESET_COLOURS, textColourFor } from "../../shared/colour";
-import type { Label } from "../../shared/types";
+import type { Id, Label } from "../../shared/types";
 import { createLabel, reorderLabels, setLabelArchived, updateLabel, updateSetting } from "../actions";
 import { DownIcon, UpIcon } from "../components/icons";
 import { LabelChip } from "../components/ui";
 import { useDraft } from "../hooks";
 import { usePlanner } from "../store";
 import { ColourPicker } from "./ColourPicker";
+import { SettingsCard } from "./SettingsCard";
 
 const NAME_MAX = 40;
-const FIRST_PRESET = PRESET_COLOURS[0]?.hex ?? "#fde68a";
+const FIRST_PRESET = PRESET_COLOURS[0]?.hex ?? "#fdba74";
+
+const itemCount = (count: number) => `${count} ${count === 1 ? "item" : "items"}`;
 
 const nameProblem = (name: string) => (name.trim() === "" ? "Give the label a name." : null);
 
@@ -28,6 +31,16 @@ export function LabelsSection() {
     () => [...labels.values()].filter((l) => l.archived_at !== null).sort((a, b) => a.name.localeCompare(b.name)),
     [labels],
   );
+  const notes = usePlanner((s) => s.notes);
+  const tasks = usePlanner((s) => s.tasks);
+  // How many open notes and tasks wear each label.
+  const counts = useMemo(() => {
+    const byLabel = new Map<Id, number>();
+    for (const item of [...notes.values(), ...tasks.values()]) {
+      if (item.label_id !== null) byLabel.set(item.label_id, (byLabel.get(item.label_id) ?? 0) + 1);
+    }
+    return byLabel;
+  }, [notes, tasks]);
 
   const move = (index: number, delta: -1 | 1) => {
     const order = [...active];
@@ -41,9 +54,7 @@ export function LabelsSection() {
   };
 
   return (
-    <section className="settings-section" aria-labelledby="labels-heading">
-      <h2 id="labels-heading">Labels</h2>
-      <p className="muted">Labels colour notes and tasks. They have no fixed meaning; use them however suits you both.</p>
+    <SettingsCard id="labels" title="Labels" description="Name them and pick a colour. They mean what you decide.">
       {active.length === 0 ? (
         <p className="empty">No labels yet. Create one below.</p>
       ) : (
@@ -52,6 +63,7 @@ export function LabelsSection() {
             <LabelRow
               key={label.id}
               label={label}
+              count={counts.get(label.id) ?? 0}
               first={index === 0}
               last={index === active.length - 1}
               onMove={(delta) => move(index, delta)}
@@ -60,6 +72,7 @@ export function LabelsSection() {
         </ol>
       )}
       <NewLabelForm />
+      <p className="help">Yellow and purple are not offered: yellow means “needs attention” and purple means Claude.</p>
       <DefaultLabelField active={active} />
       {archived.length > 0 && (
         <div className="archived-labels">
@@ -68,7 +81,10 @@ export function LabelsSection() {
           <ul className="label-list">
             {archived.map((label) => (
               <li key={label.id} className="label-row label-row--archived">
-                <LabelChip label={label} />
+                <span className="label-row-preview">
+                  <LabelChip label={label} />
+                </span>
+                <span className="label-count">{itemCount(counts.get(label.id) ?? 0)}</span>
                 <button type="button" className="button button--small" onClick={() => void setLabelArchived(label.id, false)}>
                   Unarchive
                 </button>
@@ -77,17 +93,19 @@ export function LabelsSection() {
           </ul>
         </div>
       )}
-    </section>
+    </SettingsCard>
   );
 }
 
 function LabelRow({
   label,
+  count,
   first,
   last,
   onMove,
 }: {
   label: Label;
+  count: number;
   first: boolean;
   last: boolean;
   onMove: (delta: -1 | 1) => void;
@@ -98,12 +116,11 @@ function LabelRow({
     async (next) => (await updateLabel(label.id, { name: next.trim() })) !== undefined,
     nameProblem,
   );
-  const preview = { ...label, name: name.draft.trim() || label.name };
   return (
     <li className="label-row">
       <div className="label-row-main">
         <span className="label-row-preview">
-          <LabelChip label={preview} />
+          <span className="label-swatch" style={{ background: label.colour_hex }} aria-hidden="true" />
         </span>
         <input
           className="input label-name"
@@ -120,6 +137,7 @@ function LabelRow({
             }
           }}
         />
+        <span className="label-count">{itemCount(count)}</span>
         <div className="label-row-actions">
           <button
             type="button"

@@ -387,7 +387,19 @@ function Board() {
           </Panel>
           {nodes.length === 0 && (
             <Panel position="top-center" className="board-empty">
-              Double-click the board to add a note, or use + Note and + Task.
+              <h2>A blank board</h2>
+              <p>
+                Add a note or a task<span className="board-empty-keys">, or press <kbd>C</kbd> to capture</span>. Double-click the
+                board to add a note, and draw a line between cards to link them.
+              </p>
+              <div className="button-row">
+                <button type="button" className="button" aria-label="Add a note" onClick={() => void addNote(clearSpotInView(noteCorner, NEW_NOTE))}>
+                  <NoteIcon size={18} /> Note
+                </button>
+                <button type="button" className="button" aria-label="Add a task" onClick={() => setAddingTask(true)}>
+                  <TaskIcon size={18} /> Task
+                </button>
+              </div>
             </Panel>
           )}
         </ReactFlow>

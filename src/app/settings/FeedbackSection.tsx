@@ -8,6 +8,7 @@ import type { FeedbackStatus } from "../../shared/types";
 import { formatDateTime } from "../../shared/format";
 import { api, errorMessage, feedbackAudioUrl } from "../api";
 import { attempt, showToast } from "../toast";
+import { SettingsCard } from "./SettingsCard";
 
 const STATUS_LABEL: Record<FeedbackStatus, string> = {
   new: "New",
@@ -117,9 +118,8 @@ export function FeedbackSection() {
   };
 
   return (
-    <section className="settings-section" aria-labelledby="feedback-heading">
-      <h2 id="feedback-heading">Feedback</h2>
-      <p className="muted">
+    <SettingsCard id="feedback" title="Feedback" description="What people have said about the planner.">
+      <p className="help">
         Feedback left with the Feedback button. Download the new items as feedback.md and save it in the repository for a
         Claude Code session to work through.
       </p>
@@ -214,6 +214,6 @@ export function FeedbackSection() {
           </div>
         </div>
       )}
-    </section>
+    </SettingsCard>
   );
 }

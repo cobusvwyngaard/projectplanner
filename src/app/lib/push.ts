@@ -2,9 +2,14 @@
 // the browser subscribes with, and whether the browser can do push at all.
 
 import type { PushDeviceClass } from "../../shared/api";
+import type { Id } from "../../shared/types";
+import type { PlannerState } from "./state";
 
 /** Where this browser remembers which of the person's devices it is. */
 export const PUSH_DEVICE_KEY = "planner.push.device";
+
+/** Where this browser remembers that the in-app notification prompt was answered ("Not now" or "Turn on"). */
+export const PUSH_PROMPT_KEY = "planner.push.prompt";
 
 const DEVICE_NAMES: Readonly<Record<PushDeviceClass, string>> = {
   ios: "iPhone or iPad",
@@ -38,4 +43,35 @@ export function permissionProblem(permission: NotificationPermission): string | 
     return "Notifications are blocked for the planner in this browser. Allow them in the browser's site settings, then try again.";
   }
   return "The browser did not give permission for notifications.";
+}
+
+/** What decides whether the in-app notification prompt may be shown. */
+export interface PromptFacts {
+  /** The server has push keys */
+  serverReady: boolean;
+  /** The browser has service workers, push and notifications */
+  supported: boolean;
+  permission: NotificationPermission;
+  /** This device is already registered for notifications */
+  subscribed: boolean;
+  /** "Not now" or "Turn on" was chosen on this device before */
+  answered: boolean;
+}
+
+/** The prompt is for a device that can be asked, has not been asked and is not already subscribed. */
+export function mayAskForNotifications(facts: PromptFacts): boolean {
+  return facts.serverReady && facts.supported && facts.permission === "default" && !facts.subscribed && !facts.answered;
+}
+
+/**
+ * The first person other than `me` who created a note or task that is not in
+ * `known` yet (what the person already had on screen), or null.
+ */
+export function adderOfNewItem(known: ReadonlySet<Id>, state: Pick<PlannerState, "notes" | "tasks">, me: Id): Id | null {
+  for (const item of [...state.notes.values(), ...state.tasks.values()]) {
+    if (known.has(item.id)) continue;
+    const by = item.prov?.created_by;
+    if (by?.kind === "human" && by.user_id !== null && by.user_id !== me) return by.user_id;
+  }
+  return null;
 }

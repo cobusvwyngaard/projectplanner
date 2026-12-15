@@ -8,6 +8,7 @@ import { checkAssigneeId, checkLabelId, fields } from "../board/validation";
 import type { AppBindings } from "../env";
 import { NotFoundError } from "../lib/errors";
 import { jsonBody } from "../lib/http";
+import { iso } from "../lib/time";
 import { mutate } from "../mutate/index";
 import { defaultLabelId } from "../settings";
 import { actorOf, announceFrom, taskResponse, toRow } from "./request";
@@ -34,7 +35,14 @@ const PLACEMENT_RULE = {
 const createTask = z.strictObject({ title: fields.taskTitle, ...taskFields }).refine(placedTogether, PLACEMENT_RULE);
 
 const updateTask = z
-  .strictObject({ title: fields.taskTitle.optional(), status: z.enum(["open", "done"]).optional(), ...taskFields })
+  .strictObject({
+    title: fields.taskTitle.optional(),
+    status: z.enum(["open", "done"]).optional(),
+    /** True starts the task (the server stamps doing_at), false stops it */
+    doing: z.boolean().optional(),
+    rank: fields.rank.optional(),
+    ...taskFields,
+  })
   .refine(placedTogether, PLACEMENT_RULE);
 
 export const tasksRouter = new Hono<AppBindings>()
@@ -58,8 +66,16 @@ export const tasksRouter = new Hono<AppBindings>()
     const task = await getRow(db, "task", id);
     if (!task) throw new NotFoundError(`No task with id ${id}.`);
     await Promise.all([checkLabelId(db, body.label_id, task.label_id), checkAssigneeId(db, body.assignee_id)]);
+    const { doing, ...rest } = body;
+    // Starting a task that is already started keeps the time it was first started.
+    const doingAt = doing === undefined ? undefined : doing ? (task.doing_at ?? iso(new Date())) : null;
     // A status change is recorded by mutate() as 'complete' or 'reopen'.
-    const result = await mutate(db, actorOf(c), { entity: "task", action: "update", id, patch: toRow(body) });
+    const result = await mutate(db, actorOf(c), {
+      entity: "task",
+      action: "update",
+      id,
+      patch: toRow({ ...rest, doing_at: doingAt }),
+    });
     return c.json(await taskResponse(db, result));
   })
   .post("/:id/complete", async (c) => {

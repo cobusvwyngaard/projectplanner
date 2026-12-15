@@ -39,6 +39,12 @@ export const fields = {
     .number()
     .min(-LIMITS.coordinate, "That position is too far from the centre of the board.")
     .max(LIMITS.coordinate, "That position is too far from the centre of the board."),
+  /** A task's order inside a lane: a finite number, bounded like a position. */
+  rank: z
+    .number()
+    .min(-LIMITS.coordinate, "That rank is out of range.")
+    .max(LIMITS.coordinate, "That rank is out of range.")
+    .nullable(),
   noteWidth: z
     .number()
     .min(LIMITS.noteWidth.min, `A note must be at least ${LIMITS.noteWidth.min} pixels wide.`)

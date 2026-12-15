@@ -87,6 +87,8 @@ The purpose is to keep out anyone who stumbles on the URL, with minimal friction
 
 ## 4. Data model (D1)
 
+Task stage (board lanes): `doing_at` and `rank` are task fields written through `mutate()` like any other, with events, and restored by revert. Setting a task done clears `doing_at` in the same change; reopening leaves it null. The stage (`waiting`, `ready`, `doing`, `done`) is worked out by the shared `taskStage` function, never stored. `status` keeps its two values. Only people set `doing_at` and `rank`; Claude cannot (section 5).
+
 All IDs are ULIDs (sortable). All timestamps are UTC ISO strings. Due dates are plain local dates `YYYY-MM-DD` (users are in Africa/Johannesburg). Nothing is ever hard-deleted; use `archived_at`.
 
 ```sql
@@ -108,7 +110,9 @@ tasks      (id, title, detail, label_id NULL,
             status TEXT CHECK (status IN ('open','done')),
             done_at NULL, done_by_user_id NULL,
             x NULL, y NULL,                    -- NULL = not placed on canvas
-            created_at, updated_at, archived_at)
+            created_at, updated_at, archived_at,
+            doing_at NULL,                     -- when a person started it (the Doing stage); cleared when done
+            rank REAL NULL)                    -- order inside a board lane; NULL = unranked
 
 links      (id, a_type, a_id, b_type, b_id,    -- note↔task, note↔note, task↔task
             created_at, archived_at,
@@ -208,7 +212,7 @@ Server name: `planner`. Keep tool descriptions precise, because they are Claude'
 | Tool | Purpose |
 |---|---|
 | `get_overview()` | Users, labels (name + colour), counts, today's date (Africa/Johannesburg) |
-| `get_board(filter?)` | Compact JSON of open notes, tasks, links. Filters: label, assignee, status, due range, include_done |
+| `get_board(filter?)` | Compact JSON of open notes, tasks, links. Filters: label, assignee, status, due range, include_done. Each task carries a read-only `stage` (`waiting`, `ready`, `doing` or `done`) |
 | `get_inbox(limit=20)` | Captures with `inbox_status='new'` and a finished transcript (or typed text): author, timestamp, text |
 | `start_run(intent, capture_ids[])` | Opens a run and **atomically claims** those captures (`new`→`claimed`). Fails for captures already claimed, so the two Claude accounts can't double-process |
 | `create_note(run_id, title, body?, label_id?, source_capture_ids[])` | Auto-places the note in a free area of the canvas |
@@ -242,6 +246,8 @@ Never invent dates or owners.
 ```
 
 ## 8. Board and views
+
+The Board page has **Lanes**, **Sequence** and **Map** views; details in `docs/board-redesign.md`. The canvas described next is the Map view.
 
 - **Canvas** (React Flow).
   - Notes are sticky cards filled with their label colour.

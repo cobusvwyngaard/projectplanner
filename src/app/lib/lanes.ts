@@ -2,9 +2,9 @@
 // visible tasks sorted into rows (projects) and lanes (stages), in the order
 // each lane shows them. Pure, so it is unit tested; the view only draws it.
 
-import { countOpenPrerequisites, taskStage, type TaskStage } from "../../shared/stage";
-import type { Id, Link, NoteView, Project, TaskView } from "../../shared/types";
-import { taskDependencies } from "./dependencies";
+import { RANK_MIN_GAP, RANK_STEP, countOpenPrerequisites, rankBetween, taskStage, type TaskStage } from "../../shared/stage";
+import type { Id, Link, NoteView, Project, TaskView, User } from "../../shared/types";
+import { linkEnds, taskDependencies } from "./dependencies";
 import { activeProjectList, archivedProjectList, projectMatches, type ProjectFilter } from "./projects";
 
 /** The lanes, left to right, in the order work flows. */
@@ -221,4 +221,73 @@ export function lanesModel(input: LanesInput): LanesModel {
     });
   }
   return { rows, counts, olderDone, readyNow: counts.ready };
+}
+
+/** The name of the address parameter that keeps the person filter. */
+export const PERSON_PARAM = "person";
+
+/** The name of the address parameter that switches rows off (group=off). */
+export const GROUP_PARAM = "group";
+
+/** The person an address asks for: "mine", one of the other people, or everyone. */
+export function parsePerson(value: string | null, users: ReadonlyMap<Id, User>, me: Id): PersonFilter {
+  if (value === "mine" || value === me) return "mine";
+  return value !== null && users.has(value) ? value : "everyone";
+}
+
+export type MoveKind = "up" | "down" | "top";
+
+/** One rank to save, with the one to put back to undo it. */
+export interface RankChange {
+  id: Id;
+  rank: number;
+  previous: number | null;
+}
+
+/**
+ * The ranks to save so a task moves up, down or to the top of the order shown
+ * (a lane and row). Everything above the task's new place is given a rank
+ * first, in order, so unranked neighbours cannot jump ahead of it. When two
+ * ranks have worn too close together the whole order is renumbered. Empty
+ * when the task cannot move that way.
+ */
+export function planMove(order: readonly Pick<TaskView, "id" | "rank">[], id: Id, how: MoveKind): RankChange[] {
+  const from = order.findIndex((t) => t.id === id);
+  const to = how === "top" ? 0 : how === "up" ? from - 1 : from + 1;
+  const moved = order[from];
+  if (from < 0 || !moved || to < 0 || to >= order.length || to === from) return [];
+  const original = new Map(order.map((t) => [t.id, t.rank]));
+  const next = order.filter((t) => t.id !== id);
+  next.splice(to, 0, moved);
+
+  const change = (taskId: Id, rank: number): RankChange => ({ id: taskId, rank, previous: original.get(taskId) ?? null });
+  const changes: RankChange[] = [];
+  let before: number | null = null;
+  for (const t of next.slice(0, to)) {
+    let rank = t.rank;
+    if (rank === null) {
+      rank = rankBetween(before, null);
+      changes.push(change(t.id, rank));
+    }
+    before = rank;
+  }
+  const after = next[to + 1]?.rank ?? null;
+  if (before !== null && after !== null && after - before < RANK_MIN_GAP * 2) {
+    return next.flatMap((t, i) => ((i + 1) * RANK_STEP === t.rank ? [] : [change(t.id, (i + 1) * RANK_STEP)]));
+  }
+  changes.push(change(id, rankBetween(before, after)));
+  return changes;
+}
+
+/** How many live tasks each note is linked to (plain connections and dependencies alike). */
+export function linkedTaskCounts(links: Iterable<Link>, tasks: ReadonlyMap<Id, TaskView>): Map<Id, number> {
+  const counts = new Map<Id, number>();
+  for (const link of links) {
+    const ends = linkEnds(link);
+    const note = ends.find((e) => e.type === "note");
+    const task = ends.find((e) => e.type === "task");
+    if (!note || !task || tasks.get(task.id)?.archived_at !== null) continue;
+    counts.set(note.id, (counts.get(note.id) ?? 0) + 1);
+  }
+  return counts;
 }

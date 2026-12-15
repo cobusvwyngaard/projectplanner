@@ -6,7 +6,9 @@ import { Suspense, lazy, type ReactNode } from "react";
 import { BoardIcon } from "../components/icons";
 import { EmptyState } from "../components/ui";
 import { BOARD_VIEWS, VIEW_PARAM, parseBoardView, type BoardView } from "../lib/boardView";
+import { LanesView } from "../lanes/LanesView";
 import { followLink, setParam, useLocation } from "../router";
+import "../lanes/lanes.css";
 
 const MapView = lazy(() => import("./BoardView"));
 
@@ -33,10 +35,11 @@ export function BoardPage() {
   const { search } = useLocation();
   const view = parseBoardView(search.get(VIEW_PARAM));
   const switcher = <ViewSwitcher view={view} />;
+  if (view === "lanes") return <LanesView switcher={switcher} />;
   return (
     <div className="board-page">
       <div className="board-bar">{switcher}</div>
-      <div className="board-page-body">{view === "map" ? <MapScreen /> : view === "sequence" ? <SequenceSoon /> : <LanesSoon />}</div>
+      <div className="board-page-body">{view === "map" ? <MapScreen /> : <SequenceSoon />}</div>
     </div>
   );
 }
@@ -54,16 +57,6 @@ function MapScreen(): ReactNode {
     >
       <MapView />
     </Suspense>
-  );
-}
-
-function LanesSoon() {
-  return (
-    <div className="board-soon">
-      <EmptyState icon={<BoardIcon size={28} />} title="Lanes are on their way">
-        The Map is the free canvas of notes and tasks.
-      </EmptyState>
-    </div>
   );
 }
 

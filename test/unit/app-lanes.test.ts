@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DONE_WINDOW_DAYS, doneCutoff, lanesModel, type LanesInput, type LanesModel } from "../../src/app/lib/lanes";
+import { DONE_WINDOW_DAYS, doneCutoff, lanesModel, linkedTaskCounts, parsePerson, planMove, type LanesInput, type LanesModel } from "../../src/app/lib/lanes";
 import type { Link, NoteView, Project, TaskView } from "../../src/shared/types";
+import { RANK_STEP } from "../../src/shared/stage";
 import { ME, OTHER, link, note, project, task } from "./app-fixtures";
 
 const NOW = new Date("2026-10-14T10:00:00.000Z");
@@ -257,5 +258,88 @@ describe("rows", () => {
   it("files a task of an unknown project under No project", () => {
     const model = build([task({ id: "x", project_id: "gone" })], { grouped: true, projects });
     expect(model.rows.map((r) => r.key)).toEqual(["none"]);
+  });
+});
+
+describe("planMove", () => {
+  const list = (...ranks: (number | null)[]) => ranks.map((rank, i) => ({ id: `t${i}`, rank }));
+
+  it("does nothing at the edges or for an unknown task", () => {
+    expect(planMove(list(1, 2), "t0", "up")).toEqual([]);
+    expect(planMove(list(1, 2), "t0", "top")).toEqual([]);
+    expect(planMove(list(1, 2), "t1", "down")).toEqual([]);
+    expect(planMove(list(1, 2), "nope", "up")).toEqual([]);
+    expect(planMove(list(), "t0", "up")).toEqual([]);
+  });
+
+  it("puts a ranked task between its new neighbours with one change", () => {
+    expect(planMove(list(1, 2, 3), "t2", "up")).toEqual([{ id: "t2", rank: 1.5, previous: 3 }]);
+    expect(planMove(list(1, 2, 3), "t0", "down")).toEqual([{ id: "t0", rank: 2.5, previous: 1 }]);
+  });
+
+  it("moves to the top a step before the first rank", () => {
+    expect(planMove(list(1, 2, 3), "t2", "top")).toEqual([{ id: "t2", rank: 1 - RANK_STEP, previous: 3 }]);
+  });
+
+  it("ranks the unranked tasks above the new place first, in order, and the moved task last", () => {
+    // [u0, u1, u2]: move u2 up. u0 gets a rank, then u2, and u1 stays unranked behind them.
+    expect(planMove(list(null, null, null), "t2", "up")).toEqual([
+      { id: "t0", rank: RANK_STEP, previous: null },
+      { id: "t2", rank: 2 * RANK_STEP, previous: null },
+    ]);
+  });
+
+  it("ranks the unranked task it moves past when moving down", () => {
+    // [r1, u1, u2]: move r1 down. u1 is ranked first, then r1 goes after it.
+    expect(planMove(list(1, null, null), "t0", "down")).toEqual([
+      { id: "t1", rank: RANK_STEP, previous: null },
+      { id: "t0", rank: 2 * RANK_STEP, previous: 1 },
+    ]);
+  });
+
+  it("gives an unranked task at the top a rank before the first one", () => {
+    expect(planMove(list(5, null), "t1", "up")).toEqual([{ id: "t1", rank: 5 - RANK_STEP, previous: null }]);
+  });
+
+  it("renumbers the order when two ranks are too close to split", () => {
+    const changes = planMove(list(1, 1 + 1e-9, 3), "t2", "up");
+    expect(changes).toEqual([
+      { id: "t0", rank: RANK_STEP, previous: 1 },
+      { id: "t2", rank: 2 * RANK_STEP, previous: 3 },
+      { id: "t1", rank: 3 * RANK_STEP, previous: 1 + 1e-9 },
+    ]);
+  });
+});
+
+describe("parsePerson", () => {
+  const users = new Map([
+    [ME.id, ME],
+    [OTHER.id, OTHER],
+  ]);
+
+  it("reads mine, another person, or falls back to everyone", () => {
+    expect(parsePerson("mine", users, ME.id)).toBe("mine");
+    expect(parsePerson(ME.id, users, ME.id)).toBe("mine");
+    expect(parsePerson(OTHER.id, users, ME.id)).toBe(OTHER.id);
+    expect(parsePerson("someone-else", users, ME.id)).toBe("everyone");
+    expect(parsePerson(null, users, ME.id)).toBe("everyone");
+  });
+});
+
+describe("linkedTaskCounts", () => {
+  it("counts the live tasks linked to each note", () => {
+    const tasks = new Map([
+      ["T1", task({ id: "T1" })],
+      ["T2", task({ id: "T2" })],
+      ["T3", task({ id: "T3", archived_at: "2026-10-01T00:00:00.000Z" })],
+    ]);
+    const links = [
+      link({ id: "L1", a_type: "note", a_id: "N1", b_type: "task", b_id: "T1" }),
+      link({ id: "L2", a_type: "note", a_id: "N1", b_type: "task", b_id: "T2" }),
+      link({ id: "L3", a_type: "note", a_id: "N1", b_type: "task", b_id: "T3" }),
+      link({ id: "L4", a_type: "task", a_id: "T1", b_type: "note", b_id: "N2" }),
+      link({ id: "L5", a_type: "task", a_id: "T1", b_type: "task", b_id: "T2", direction: "a_to_b" }),
+    ];
+    expect(linkedTaskCounts(links, tasks)).toEqual(new Map([["N1", 2], ["N2", 1]]));
   });
 });

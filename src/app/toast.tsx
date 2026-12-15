@@ -7,10 +7,17 @@ import { CloseIcon } from "./components/icons";
 
 export type ToastTone = "info" | "error";
 
+/** A button on a toast, such as Undo; the toast closes when it is used. */
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
+
 interface Toast {
   id: number;
   message: string;
   tone: ToastTone;
+  action?: ToastAction;
 }
 
 const SHOW_MS = 6_000;
@@ -28,10 +35,10 @@ export function dismissToast(id: number): void {
   set(toasts.filter((t) => t.id !== id));
 }
 
-export function showToast(message: string, tone: ToastTone = "info"): void {
+export function showToast(message: string, tone: ToastTone = "info", action?: ToastAction): void {
   const id = nextId++;
   // The same message twice in a row is shown once.
-  set([...toasts.filter((t) => t.message !== message), { id, message, tone }].slice(-4));
+  set([...toasts.filter((t) => t.message !== message), { id, message, tone, ...(action && { action }) }].slice(-4));
   window.setTimeout(() => dismissToast(id), SHOW_MS);
 }
 
@@ -66,6 +73,18 @@ export function Toasts() {
       {list.map((toast) => (
         <div key={toast.id} className={`toast toast--${toast.tone}`}>
           <span>{toast.message}</span>
+          {toast.action && (
+            <button
+              type="button"
+              className="toast-action"
+              onClick={() => {
+                dismissToast(toast.id);
+                toast.action?.run();
+              }}
+            >
+              {toast.action.label}
+            </button>
+          )}
           <button type="button" className="icon-button" aria-label="Dismiss" onClick={() => dismissToast(toast.id)}>
             <CloseIcon />
           </button>

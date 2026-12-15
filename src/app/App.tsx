@@ -7,6 +7,7 @@ import { ActivityIcon, BoardIcon, FeedbackIcon, InboxIcon, ListIcon, LockIcon, L
 import { CaptureSheet } from "./capture/CaptureSheet";
 import { FeedbackSheet } from "./capture/FeedbackSheet";
 import { BoardPage } from "./board/BoardPage";
+import { HEADER_NOTE_ID } from "./lanes/LanesView";
 import { InboxView } from "./inbox/InboxView";
 import { isTypingTarget } from "./board/shortcuts";
 import { NotificationPrompt } from "./components/NotificationPrompt";
@@ -125,6 +126,7 @@ function Shell() {
       <div className="app-column">
         <header className="app-header">
           {routeLabel !== undefined && <h1 className="app-title">{routeLabel}</h1>}
+          {route === "board" && <span className="app-header-note" id={HEADER_NOTE_ID} />}
           {phone && <AvatarMenu current={route} onFeedback={() => setFeedbackOpen(true)} />}
         </header>
         {trouble && (

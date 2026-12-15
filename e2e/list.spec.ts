@@ -94,5 +94,6 @@ test("a wide screen opens the board by default", async ({ page }) => {
   await signIn(page, 1);
   await page.goto("/");
   await expect(page).toHaveURL(/\/board$/);
-  await expect(page.locator(".react-flow")).toBeVisible();
+  await expect(page.locator(".lanes")).toBeVisible();
+  await expect(page.locator(".react-flow")).toHaveCount(0);
 });

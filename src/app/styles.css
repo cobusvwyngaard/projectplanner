@@ -3011,6 +3011,19 @@ textarea {
   color: inherit;
 }
 
+/* Undo and other buttons on a toast: bold text with a 44 px touch target. */
+.toast-action {
+  min-height: var(--hit);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: var(--weight-bold) var(--text-md) var(--font-sans);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .toast .icon-button:hover {
   background: rgba(127, 127, 127, 0.25);
   color: inherit;

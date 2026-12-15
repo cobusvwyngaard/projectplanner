@@ -50,7 +50,6 @@ export function ActivityView() {
   return (
     <div className="page activity">
       <header className="page-head">
-        <h1>Activity</h1>
         <div className="segmented" role="tablist" aria-label="Activity">
           {TABS.map((t) => (
             <button

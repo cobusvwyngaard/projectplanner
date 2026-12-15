@@ -1,14 +1,16 @@
-// Small building blocks shared by the views: label and project chips, initials, due-date
+// Small building blocks shared by the views: label and project chips, avatars, due-date
 // chips, provenance badges, times and a two-step confirm button.
 
 import { useState, type ReactNode } from "react";
-import { actorLabel, sameActor } from "../../shared/actors";
+import { actorLabel } from "../../shared/actors";
 import { textColourFor } from "../../shared/colour";
 import { dueState } from "../../shared/dates";
 import { formatDateTime, formatDue, relativeTime } from "../../shared/format";
-import type { FromOutside, Id, Label, Project, Provenance, User } from "../../shared/types";
+import type { ActorRef, FromOutside, Id, Label, Project, Provenance, User } from "../../shared/types";
 import { useNow } from "../hooks";
+import { personColour } from "../lib/members";
 import { usePlanner } from "../store";
+import { ClaudeIcon, SettingsIcon } from "./icons";
 
 export function LabelChip({ label, small = false }: { label: Pick<Label, "name" | "colour_hex" | "archived_at">; small?: boolean }) {
   return (
@@ -33,7 +35,6 @@ export function ProjectChip({ project }: { project: Pick<Project, "name" | "colo
   return (
     <span
       className="project-chip"
-      style={{ borderColor: project.colour_hex }}
       title={project.archived_at === null ? `Project: ${project.name}` : `Project: ${project.name} (archived)`}
     >
       <span className="project-dot" style={{ background: project.colour_hex }} aria-hidden="true" />
@@ -49,11 +50,50 @@ export function TaskProject({ projectId }: { projectId: Id | null }) {
   return project ? <ProjectChip project={project} /> : null;
 }
 
-export function Initials({ user, title }: { user: Pick<User, "initials" | "display_name"> | undefined; title?: string }) {
-  if (!user) return null;
-  return (
-    <span className="initials" title={title ?? user.display_name} aria-label={title ?? user.display_name}>
+type AvatarSize = "md" | "lg";
+
+/**
+ * A person's avatar: a circle with their initials in their colour (22 px; "md" is 28, "lg" 36).
+ * With a title it is announced as an image with that name; "decorative" hides it when a name
+ * beside it already says who.
+ */
+export function Avatar({
+  user,
+  size,
+  title,
+  decorative = false,
+  className,
+}: {
+  user: Pick<User, "id" | "initials" | "display_name">;
+  size?: AvatarSize;
+  title?: string;
+  decorative?: boolean;
+  className?: string;
+}) {
+  const colour = usePlanner((s) => personColour(user.id, [...s.users.keys()]));
+  const name = title ?? user.display_name;
+  const classes = ["avatar", `avatar--person-${colour}`, size ? `avatar--${size}` : "", className ?? ""].filter(Boolean).join(" ");
+  return decorative ? (
+    <span className={classes} aria-hidden="true">
       {user.initials}
+    </span>
+  ) : (
+    <span className={classes} role="img" title={name} aria-label={name}>
+      {user.initials}
+    </span>
+  );
+}
+
+/** Who made or changed something: a person's avatar, and Claude always as the purple star, never a letter. */
+export function ActorAvatar({ actor, prefix = "", size }: { actor: ActorRef; prefix?: string; size?: AvatarSize }) {
+  const users = usePlanner((s) => s.users);
+  const name = prefix + actorLabel(actor, users);
+  const user = actor.kind === "human" && actor.user_id !== null ? users.get(actor.user_id) : undefined;
+  if (user) return <Avatar user={user} size={size} title={name} />;
+  const classes = `avatar avatar--${actor.kind}${size ? ` avatar--${size}` : ""}`;
+  return (
+    <span className={classes} role="img" title={name} aria-label={name}>
+      {actor.kind === "claude" ? <ClaudeIcon size={size === "lg" ? 18 : 14} /> : actor.kind === "system" ? <SettingsIcon size={14} /> : null}
     </span>
   );
 }
@@ -61,9 +101,14 @@ export function Initials({ user, title }: { user: Pick<User, "initials" | "displ
 /** Initials of whoever a task is assigned to. */
 export function AssigneeChip({ userId }: { userId: Id | null }) {
   const user = usePlanner((s) => (userId === null ? undefined : s.users.get(userId)));
-  return user ? <Initials user={user} title={`Assigned to ${user.display_name}`} /> : null;
+  return user ? <Avatar user={user} title={`Assigned to ${user.display_name}`} /> : null;
 }
 
+/** A small purple star when Claude made the item, and nothing otherwise. */
+export function ClaudeMark({ prov }: { prov: Provenance | null }) {
+  if (prov?.created_by.kind !== "claude") return null;
+  return <ClaudeIcon size={14} className="claude-mark" role="img" aria-hidden={false} aria-label="Created by Claude" />;
+}
 /** Due date: amber when due today or soon, red when overdue (open tasks only). */
 export function DueChip({ due, done }: { due: string | null; done: boolean }) {
   const today = usePlanner((s) => s.today);
@@ -95,46 +140,31 @@ export function FromOutsideNote({ kind }: { kind: FromOutside }) {
   );
 }
 
-/** "Cobus" or "Claude (via Cobus)", plus "changed by …" when someone else changed it later. */
-export function ProvenanceLine({ prov, detailed = false }: { prov: Provenance | null; detailed?: boolean }) {
+/** Who created an item and who last changed it, with when: the item panel's quiet attribution. */
+export function ProvenanceLine({ prov }: { prov: Provenance | null }) {
   const users = usePlanner((s) => s.users);
   if (!prov) return null;
   const created = actorLabel(prov.created_by, users);
-  const changedBySomeoneElse = !sameActor(prov.created_by, prov.changed_by);
   const changed = actorLabel(prov.changed_by, users);
-  if (detailed) {
-    return (
-      <dl className="provenance provenance--detailed">
+  return (
+    <dl className="provenance provenance--detailed">
+      <div>
+        <dt>Created by</dt>
+        <dd>
+          <Badge kind={prov.created_by.kind}>{created}</Badge> <TimeAgo ts={prov.created_at} />
+        </dd>
+      </div>
+      {prov.changed_at !== prov.created_at && (
         <div>
-          <dt>Created by</dt>
+          <dt>Last changed by</dt>
           <dd>
-            <Badge kind={prov.created_by.kind}>{created}</Badge> <TimeAgo ts={prov.created_at} />
+            <Badge kind={prov.changed_by.kind}>{changed}</Badge> <TimeAgo ts={prov.changed_at} />
           </dd>
         </div>
-        {prov.changed_at !== prov.created_at && (
-          <div>
-            <dt>Last changed by</dt>
-            <dd>
-              <Badge kind={prov.changed_by.kind}>{changed}</Badge> <TimeAgo ts={prov.changed_at} />
-            </dd>
-          </div>
-        )}
-      </dl>
-    );
-  }
-  return (
-    <span className="provenance" title={`Created by ${created}${changedBySomeoneElse ? `, last changed by ${changed}` : ""}`}>
-      <Badge kind={prov.created_by.kind}>{created}</Badge>
-      {changedBySomeoneElse && (
-        <>
-          {" · changed by "}
-          <Badge kind={prov.changed_by.kind}>{changed}</Badge>
-        </>
       )}
-    </span>
+    </dl>
   );
 }
-
 function Badge({ kind, children }: { kind: string; children: ReactNode }) {
   return <span className={`badge badge--${kind}`}>{children}</span>;
 }

@@ -71,7 +71,7 @@ test("list tabs show the right tasks and tick off inline", async ({ page }) => {
   expect(added?.assignee_id).toBe(PERSON_2);
 });
 
-test("a phone opens the list by default, with a tab bar", async ({ browser }) => {
+test("a phone opens the list by default, with a tab bar of Board, List, Capture, Inbox and Activity", async ({ browser }) => {
   const { context, page } = await signedInPage(browser, 1, {
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -82,7 +82,11 @@ test("a phone opens the list by default, with a tab bar", async ({ browser }) =>
   await expect(page).toHaveURL(/\/list$/);
   await expect(page.getByRole("tab", { name: /^Mine/ })).toBeVisible();
   await expect(page.locator(".tab-bar")).toBeVisible();
-  await expect(page.locator(".top-nav")).toHaveCount(0);
+  await expect(page.locator(".sidebar")).toHaveCount(0);
+  const bar = page.getByRole("navigation", { name: "Main" });
+  await expect(bar.getByRole("link")).toHaveText([/^Board$/, /^List$/, /^Inbox/, /^Activity$/]);
+  await expect(bar.getByRole("button", { name: "Capture", exact: true })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Projects" })).toHaveCount(0);
   await context.close();
 });
 

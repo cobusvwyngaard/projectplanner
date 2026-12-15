@@ -1,35 +1,38 @@
-// Layout checks: who last changed a task stays readable on its card, and the
+// Layout checks: a task card carries just the assignee's avatar, whole, and the
 // Activity view's date filters fit a phone screen.
 
 import { expect, test, type Locator } from "@playwright/test";
 import type { MutationResponse } from "../src/shared/api";
 import type { TaskView } from "../src/shared/types";
-import { api, names, signedInPage, unique } from "./helpers";
+import { PERSON_1, api, names, signedInPage, unique } from "./helpers";
 
 /** True when everything inside the element is shown (nothing clipped or cut off with "…"). */
 function fullyShown(element: Locator): Promise<boolean> {
   return element.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight);
 }
 
-test("a task card shows who last changed it in full", async ({ browser }) => {
+test("a task card shows only the assignee's avatar, in full; who changed it is in the panel", async ({ browser }) => {
   const one = await signedInPage(browser, 1);
   const two = await signedInPage(browser, 2);
   const who = await names(one.page);
-  const task = (await api<MutationResponse<TaskView>>(one.page, "POST", "/api/tasks", { title: unique("Paint the shed"), x: 40, y: 600 })).row;
+  const task = (await api<MutationResponse<TaskView>>(one.page, "POST", "/api/tasks", { title: unique("Paint the shed"), assignee_id: PERSON_1, x: 40, y: 600 })).row;
   await api(two.page, "PATCH", `/api/tasks/${task.id}`, { detail: "Two coats" });
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     await one.page.setViewportSize(viewport);
     await one.page.goto("/board");
     const card = one.page.locator(`.react-flow__node[data-id="task:${task.id}"]`);
     await card.scrollIntoViewIfNeeded();
-    const provenance = card.locator(".provenance");
-    await expect(provenance).toContainText(who.p2);
-    expect(await fullyShown(provenance), `${viewport.width} px`).toBe(true);
+    await expect(card.locator(".provenance")).toHaveCount(0);
+    const avatar = card.locator(".avatar");
+    await expect(avatar).toHaveAttribute("title", `Assigned to ${who.p1}`);
+    expect(await fullyShown(avatar), `${viewport.width} px`).toBe(true);
   }
+  await one.page.setViewportSize({ width: 1440, height: 900 });
+  await one.page.goto(`/board?item=task:${task.id}`);
+  await expect(one.page.locator(".panel .provenance--detailed")).toContainText(who.p2);
   await one.context.close();
   await two.context.close();
 });
-
 test("the Activity date filters fit a 390 px phone", async ({ browser }) => {
   const { context, page } = await signedInPage(browser, 2, {
     viewport: { width: 390, height: 844 },

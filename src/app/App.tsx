@@ -1,13 +1,16 @@
 // The app shell: header with the navigation (a bottom tab bar on phones), the
 // current view, the item panel over it and the toasts.
 
-import { Suspense, lazy, useEffect, useState, type JSX } from "react";
+import { Suspense, lazy, useEffect, useRef, useState, type JSX, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ActivityView } from "./activity/ActivityView";
-import { ActivityIcon, BoardIcon, FeedbackIcon, InboxIcon, ListIcon, ProjectsIcon, SettingsIcon } from "./components/icons";
+import { ActivityIcon, BoardIcon, FeedbackIcon, InboxIcon, ListIcon, LogoMark, MicIcon, PlusIcon, ProjectsIcon, SettingsIcon } from "./components/icons";
 import { CaptureSheet } from "./capture/CaptureSheet";
 import { FeedbackSheet } from "./capture/FeedbackSheet";
 import { InboxView } from "./inbox/InboxView";
+import { isTypingTarget } from "./board/shortcuts";
+import { Avatar } from "./components/ui";
 import { useIsPhone } from "./hooks";
+import { memberSummary } from "./lib/members";
 import { ListView } from "./list/ListView";
 import { ItemPanel } from "./panel/ItemPanel";
 import { ProjectsView } from "./projects/ProjectsView";
@@ -17,12 +20,11 @@ import { api } from "./api";
 import { store, useLoadStatus, usePlanner, useSyncTrouble } from "./store";
 import { Toasts } from "./toast";
 import { WhatsNewHost } from "./whatsnew/WhatsNewHost";
-import { formatDate } from "../shared/format";
 
 // React Flow is the largest part of the app; phones open the list first.
 const BoardView = lazy(() => import("./board/BoardView"));
 
-const ICONS: Record<Route, () => JSX.Element> = {
+const ICONS: Record<Route, (props: { size?: number }) => JSX.Element> = {
   board: BoardIcon,
   list: ListIcon,
   projects: ProjectsIcon,
@@ -41,7 +43,7 @@ export function App() {
 function Splash({ text }: { text: string }) {
   return (
     <div className="splash" role="status">
-      <span className="brand-mark brand-mark--large" aria-hidden="true" />
+      <LogoMark size={44} />
       <p>{text}</p>
     </div>
   );
@@ -51,7 +53,7 @@ function LoadError({ message }: { message: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <div className="splash" role="alert">
-      <span className="brand-mark brand-mark--large" aria-hidden="true" />
+      <LogoMark size={44} />
       <h1>The planner could not load</h1>
       <p className="muted">{message}</p>
       <button
@@ -100,56 +102,41 @@ function Shell() {
     document.title = routeLabel ? `${routeLabel} · Planner` : "Planner";
   }, [routeLabel]);
 
+  // C opens the capture sheet on a wide screen, unless the person is typing or a dialog is open.
+  useEffect(() => {
+    if (phone) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "c" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTypingTarget(e.target) || document.querySelector('[role="dialog"], dialog[open]') !== null) return;
+      e.preventDefault();
+      setCaptureAutoStart(true);
+      setCaptureOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phone]);
+
   return (
     <div className={`app app--${route ?? "missing"}`}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className="app-header">
-        <a className="brand" href="/" onClick={(e) => followLink(e, () => goTo(phone ? "list" : "board"))}>
-          <span className="brand-mark" aria-hidden="true" />
-          <span className="brand-name">Shared Planner</span>
-          {typeof __BUILD_DATE__ === "string" && (
-            <span className="brand-updated" title="The day the app was last updated">
-              Updated {formatDate(__BUILD_DATE__)}
-            </span>
-          )}
-        </a>
-        {!phone && <NavLinks current={route} className="top-nav" />}
-        {!phone && (
-          <button type="button" className="button button--primary button--small" onClick={() => openCapture(true)}>
-            Record
-          </button>
+      {!phone && <Sidebar current={route} onCapture={() => openCapture(true)} onFeedback={() => setFeedbackOpen(true)} />}
+      <div className="app-column">
+        <header className="app-header">
+          {routeLabel !== undefined && <h1 className="app-title">{routeLabel}</h1>}
+          {phone && <AvatarMenu current={route} onFeedback={() => setFeedbackOpen(true)} />}
+        </header>
+        {trouble && (
+          <p className="sync-banner" role="status">
+            Cannot reach the planner right now. Retrying; your changes show once it is back.
+          </p>
         )}
-        {!phone && (
-          <button type="button" className="button button--small" onClick={() => setFeedbackOpen(true)}>
-            Feedback
-          </button>
-        )}
-        <Me />
-      </header>
-      {trouble && (
-        <p className="sync-banner" role="status">
-          Cannot reach the planner right now. Retrying; your changes show once it is back.
-        </p>
-      )}
-      <main className="app-main" id="main" tabIndex={-1}>
-        <View route={route} />
-      </main>
-      {phone && (
-        <div className="tab-bar-wrap">
-          <NavLinks current={route} className="tab-bar" onFeedback={() => setFeedbackOpen(true)} />
-          <button
-            type="button"
-            className="record-button record-button--bar"
-            onClick={() => openCapture(true)}
-            aria-label="Record"
-          >
-            <span className="record-dot" aria-hidden="true" />
-            <span>Record</span>
-          </button>
-        </div>
-      )}
+        <main className="app-main" id="main" tabIndex={-1}>
+          <View route={route} />
+        </main>
+        {phone && <TabBar current={route} onCapture={() => openCapture(true)} />}
+      </div>
       {item !== null && <ItemPanel key={item} itemKey={item} />}
       {captureOpen && <CaptureSheet autoStart={captureAutoStart} onClose={() => setCaptureOpen(false)} />}
       {feedbackOpen && <FeedbackSheet page={feedbackPage} onClose={() => setFeedbackOpen(false)} />}
@@ -158,7 +145,6 @@ function Shell() {
     </div>
   );
 }
-
 function View({ route }: { route: Route | null }) {
   switch (route) {
     case "board":
@@ -190,42 +176,184 @@ function View({ route }: { route: Route | null }) {
   }
 }
 
-/** The main navigation. On a phone `onFeedback` adds a Feedback button as the last tab. */
-function NavLinks({ current, className, onFeedback }: { current: Route | null; className: string; onFeedback?: () => void }) {
-  const newCaptures = usePlanner((s) => [...s.captures.values()].filter((c) => c.inbox_status === "new").length);
+/** The pages in the order the navigation shows them. */
+const NAV_ORDER: readonly Route[] = ["board", "list", "inbox", "projects", "activity", "settings"];
+/** The four pages on the phone's tab bar, either side of the capture button. */
+const TAB_ROUTES: readonly Route[] = ["board", "list", "inbox", "activity"];
+
+function entryOf(route: Route): { route: Route; path: string; label: string } {
+  const entry = ROUTES.find((r) => r.route === route);
+  if (!entry) throw new Error(`No route called ${route}.`);
+  return entry;
+}
+
+/** The number of captures still new, for the Inbox. */
+function useNewCaptures(): number {
+  return usePlanner((s) => [...s.captures.values()].filter((c) => c.inbox_status === "new").length);
+}
+
+function NavLink({ route, current, size, count }: { route: Route; current: Route | null; size: number; count: number }) {
+  const { path, label } = entryOf(route);
+  const Icon = ICONS[route];
   return (
-    <nav className={className} aria-label="Main">
-      {ROUTES.map(({ route, path, label }) => {
-        const Icon = ICONS[route];
-        return (
-          <a
-            key={route}
-            href={path}
-            className="nav-link"
-            aria-current={current === route ? "page" : undefined}
-            onClick={(e) => followLink(e, () => goTo(route))}
-          >
-            <Icon />
-            <span>{label}</span>
-            {route === "inbox" && newCaptures > 0 && <span className="badge badge--count">{newCaptures}</span>}
-          </a>
-        );
-      })}
-      {onFeedback && (
-        <button type="button" className="nav-link" onClick={onFeedback}>
-          <FeedbackIcon />
-          <span>Feedback</span>
+    <a
+      href={path}
+      className="nav-link"
+      aria-current={current === route ? "page" : undefined}
+      onClick={(e) => followLink(e, () => goTo(route))}
+    >
+      <Icon size={size} />
+      <span>{label}</span>
+      {route === "inbox" && count > 0 && <span className="count count--hot">{count}</span>}
+    </a>
+  );
+}
+
+/** The wide-screen navigation: logo, Capture, the pages, feedback and who is signed in. */
+function Sidebar({ current, onCapture, onFeedback }: { current: Route | null; onCapture: () => void; onFeedback: () => void }) {
+  const names = usePlanner((s) => memberSummary([...s.users.values()].map((u) => u.display_name)));
+  const me = usePlanner((s) => s.me);
+  const newCaptures = useNewCaptures();
+  return (
+    <aside className="sidebar">
+      <a className="brand" href="/" onClick={(e) => followLink(e, () => goTo("board"))}>
+        <LogoMark size={32} />
+        <span className="brand-text">
+          <span className="brand-name">Shared Planner</span>
+          <span className="brand-members">{names}</span>
+        </span>
+      </a>
+      <button type="button" className="button button--primary sidebar-capture" aria-keyshortcuts="C" onClick={onCapture}>
+        <MicIcon size={18} />
+        <span>Capture</span>
+        <kbd className="kbd" aria-hidden="true">
+          C
+        </kbd>
+      </button>
+      <nav className="sidebar-nav" aria-label="Main">
+        {NAV_ORDER.map((route) => (
+          <NavLink key={route} route={route} current={current} size={20} count={newCaptures} />
+        ))}
+      </nav>
+      <button type="button" className="button button--quiet sidebar-feedback" onClick={onFeedback}>
+        <FeedbackIcon size={18} />
+        <span>Send feedback</span>
+      </button>
+      <div className="sidebar-me">
+        <Avatar user={me} size="md" className="me" title={`Signed in as ${me.display_name}`} />
+        <span className="sidebar-me-name">{me.display_name}</span>
+      </div>
+    </aside>
+  );
+}
+
+/** The phone's bottom bar: Board and List, the capture button, Inbox and Activity. */
+function TabBar({ current, onCapture }: { current: Route | null; onCapture: () => void }) {
+  const newCaptures = useNewCaptures();
+  const link = (route: Route) => <NavLink key={route} route={route} current={current} size={22} count={newCaptures} />;
+  return (
+    <nav className="tab-bar" aria-label="Main">
+      {TAB_ROUTES.slice(0, 2).map(link)}
+      <span className="tab-capture-slot">
+        <button type="button" className="tab-capture" aria-label="Capture" onClick={onCapture}>
+          <PlusIcon size={26} />
         </button>
-      )}
+      </span>
+      {TAB_ROUTES.slice(2).map(link)}
     </nav>
   );
 }
 
-function Me() {
+/** The signed-in person's avatar in a phone's page header; it opens Projects, Settings and Feedback. */
+function AvatarMenu({ current, onFeedback }: { current: Route | null; onFeedback: () => void }) {
   const me = usePlanner((s) => s.me);
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const onPointer = (e: PointerEvent) => {
+      if (e.target instanceof Node && root.current?.contains(e.target) === false) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      trigger.current?.focus();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const moveFocus = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const items = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    const at = items.findIndex((el) => el === document.activeElement);
+    const targets: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 };
+    const next = targets[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    items[(next + items.length) % items.length]?.focus();
+  };
+
+  const page = (route: Route, Icon: (p: { size?: number }) => JSX.Element) => {
+    const { path, label } = entryOf(route);
+    return (
+      <a
+        role="menuitem"
+        href={path}
+        className="menu-item"
+        aria-current={current === route ? "page" : undefined}
+        onClick={(e) =>
+          followLink(e, () => {
+            setOpen(false);
+            goTo(route);
+          })
+        }
+      >
+        <Icon size={18} />
+        <span>{label}</span>
+      </a>
+    );
+  };
+
   return (
-    <span className="me initials" title={`Signed in as ${me.display_name}`} aria-label={`Signed in as ${me.display_name}`}>
-      {me.initials}
-    </span>
+    <div className="avatar-menu" ref={root}>
+      <button
+        type="button"
+        ref={trigger}
+        className="me"
+        title={`Signed in as ${me.display_name}`}
+        aria-label={`Signed in as ${me.display_name}. Menu`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Avatar user={me} size="md" decorative />
+      </button>
+      {open && (
+        <div className="menu" role="menu" aria-label="Account" ref={menu} onKeyDown={moveFocus}>
+          {page("projects", ProjectsIcon)}
+          {page("settings", SettingsIcon)}
+          <button
+            type="button"
+            role="menuitem"
+            className="menu-item"
+            onClick={() => {
+              setOpen(false);
+              onFeedback();
+            }}
+          >
+            <FeedbackIcon size={18} />
+            <span>Feedback</span>
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

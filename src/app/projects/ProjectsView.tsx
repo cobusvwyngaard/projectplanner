@@ -27,9 +27,6 @@ export function ProjectsView() {
   const archived = useMemo(() => archivedProjectList(projects), [projects]);
   return (
     <div className="page projects-view">
-      <header className="page-head">
-        <h1>Projects</h1>
-      </header>
       <p className="muted">
         A project groups tasks, like a label does, and can have a due date. A task is in at most one project; choose it
         on the task.

@@ -180,10 +180,6 @@ export function InboxView() {
 
   return (
     <div className="page inbox">
-      <header className="page-head">
-        <h1>Inbox</h1>
-      </header>
-
       {problem === "missing_key" && (
         <p className="banner" role="status">
           Transcription is not set up. Add the ELEVENLABS_API_KEY secret (see SETUP.md).

@@ -5,7 +5,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import type { Id, Label, NoteView, TaskView } from "../../shared/types";
 import { createNote, createTask, setTaskDone } from "../actions";
-import { AssigneeChip, DueChip, FromOutsideNote, ItemLabel, ProjectChip, ProvenanceLine, TaskProject } from "../components/ui";
+import { ActorAvatar, AssigneeChip, ClaudeMark, DueChip, FromOutsideNote, ItemLabel, ProjectChip, TaskProject } from "../components/ui";
 import { isBoolean, useStoredState } from "../hooks";
 import { noteTitle, taskTitle } from "../lib/items";
 import { waitingForText } from "../lib/dependencies";
@@ -180,7 +180,7 @@ function TaskRow({ task, showProject }: { task: TaskView; showProject: boolean }
           <AssigneeChip userId={task.assignee_id} />
           <DueChip due={task.due_date} done={done} />
           {task.from_outside !== null && <FromOutsideNote kind={task.from_outside} />}
-          <ProvenanceLine prov={task.prov} />
+          <ClaudeMark prov={task.prov} />
         </span>
       </button>
     </li>
@@ -197,7 +197,7 @@ function NoteRow({ note }: { note: NoteView }) {
         {note.title.trim() !== "" && note.body && <span className="row-excerpt">{note.body}</span>}
         <span className="row-meta">
           <ItemLabel labelId={note.label_id} small />
-          <ProvenanceLine prov={note.prov} />
+          {note.prov && <ActorAvatar actor={note.prov.created_by} prefix="Created by " />}
         </span>
       </button>
     </li>

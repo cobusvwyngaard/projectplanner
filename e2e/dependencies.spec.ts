@@ -47,9 +47,10 @@ test("drawing from one task to another makes the target wait for the source", as
   const start = await from.boundingBox();
   const end = await to.boundingBox();
   if (!start || !end) throw new Error("The handles are not on screen.");
-  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  // Each handle sits half over its card's edge: press and release on the half outside the card, which is the half that takes the mouse.
+  await page.mouse.move(start.x + start.width * 0.85, start.y + start.height / 2);
   await page.mouse.down();
-  await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 12 });
+  await page.mouse.move(end.x + end.width * 0.15, end.y + end.height / 2, { steps: 12 });
   await page.mouse.up();
 
   await expect.poll(() => dependencyExists(page, first, second)).toBe(true);

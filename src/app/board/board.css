@@ -54,8 +54,8 @@
 }
 
 .board .react-flow__node:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* --- Toolbar ---------------------------------------------------------- */
@@ -157,21 +157,6 @@
   font-size: 0.75rem;
 }
 
-.note-card .provenance {
-  color: inherit;
-  opacity: 0.85;
-}
-
-.note-card .badge {
-  padding: 0;
-  background: none;
-  color: inherit;
-}
-
-.task-card .badge--claude {
-  padding: 0 3px;
-}
-
 .card-label {
   font-size: 0.6875rem;
   font-weight: 700;
@@ -251,28 +236,6 @@
 
 .task-card .card-label {
   color: var(--muted);
-}
-
-/* Up to two lines, so who last changed a task (a person or Claude, and for
-   whom) always shows (SPEC 5). A second line makes the card about 115 px
-   high, still inside the 40 px gap the placement keeps around 220 × 100. */
-.task-card .provenance {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  line-height: 1.35;
-}
-
-.task-card .provenance .badge {
-  white-space: nowrap;
-}
-
-.task-card .initials {
-  min-width: 22px;
-  height: 22px;
-  font-size: 0.625rem;
 }
 
 .task-card .due-chip {

@@ -82,12 +82,13 @@ test("two people plan together and every change is attributed", async ({ browser
     await expect(p1.getByRole("checkbox", { name: `Reopen “${taskTitle}”` })).toBeChecked();
   });
 
-  await test.step("Person 2 sees it all arrive through polling, attributed to Person 1", async () => {
+  await test.step("Person 2 sees it all arrive through polling; the history names Person 1", async () => {
     const card = p2.locator(".react-flow__node-task").filter({ hasText: taskTitle });
     await expect(card).toBeVisible({ timeout: 20_000 });
     await expect(card.getByRole("checkbox")).toBeChecked();
-    await expect(card.locator(".provenance")).toContainText(who.p1);
-    await expect(card.locator(".initials")).toHaveAttribute("title", `Assigned to ${who.p2}`);
+    // The card carries only the assignee's avatar; who did what is in the panel's history below.
+    await expect(card.locator(".provenance")).toHaveCount(0);
+    await expect(card.locator(".avatar")).toHaveAttribute("title", `Assigned to ${who.p2}`);
     await expect(card.locator(".due-chip")).toHaveText("Tomorrow");
     await expect(p2.locator(".react-flow__node-note").filter({ hasText: noteTitle })).toBeVisible();
 
@@ -112,7 +113,9 @@ test("two people plan together and every change is attributed", async ({ browser
 
     const card = p1.locator(".react-flow__node-task").filter({ hasText: renamed });
     await expect(card).toBeVisible({ timeout: 20_000 });
-    await expect(card.locator(".provenance")).toContainText(`changed by ${who.p2}`);
+    await expect(card.locator(".provenance")).toHaveCount(0);
+    await card.click();
+    await expect(historyEntry(p1, `${who.p2} changed this task`).filter({ hasText: "Title:" })).toBeVisible();
   });
 
   await test.step("the Activity view attributes every change, and its filters work", async () => {

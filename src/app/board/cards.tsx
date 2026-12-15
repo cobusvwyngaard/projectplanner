@@ -6,7 +6,7 @@ import { memo, type MouseEvent } from "react";
 import { textColourFor } from "../../shared/colour";
 import { NOTE_SIZE, resizeNote, setTaskDone, unplaceTask } from "../actions";
 import { CloseIcon } from "../components/icons";
-import { AssigneeChip, DueChip, FromOutsideNote, ProvenanceLine, TaskProject } from "../components/ui";
+import { ActorAvatar, AssigneeChip, ClaudeMark, DueChip, FromOutsideNote, TaskProject } from "../components/ui";
 import type { NoteNode, TaskNode } from "../lib/board";
 import { noteTitle, taskTitle } from "../lib/items";
 import { waitingForText } from "../lib/dependencies";
@@ -49,7 +49,7 @@ export const NoteCard = memo(function NoteCard({ data, selected }: NodeProps<Not
         {note.body && note.title.trim() !== "" && <p className="note-body">{note.body.slice(0, BODY_EXCERPT)}</p>}
         <footer className="card-footer">
           {label && <span className="card-label">{label.name}</span>}
-          <ProvenanceLine prov={note.prov} />
+          {note.prov && <ActorAvatar actor={note.prov.created_by} prefix="Created by " />}
         </footer>
       </article>
     </>
@@ -86,11 +86,11 @@ export const TaskCard = memo(function TaskCard({ data }: NodeProps<TaskNode>) {
           {task.from_outside !== null && <FromOutsideNote kind={task.from_outside} />}
           <div className="card-meta">
             <AssigneeChip userId={task.assignee_id} />
+            <ClaudeMark prov={task.prov} />
             <DueChip due={task.due_date} done={done} />
             {label && <span className="card-label">{label.name}</span>}
             <TaskProject projectId={task.project_id} />
           </div>
-          <ProvenanceLine prov={task.prov} />
         </div>
         <button
           type="button"

@@ -114,6 +114,13 @@ describe("sequenceGroup: chains", () => {
     expect(stepIds(g)).toEqual([["A"], ["B"], ["C"], ["D"]]);
   });
 
+  it("lists every straight run, folded or open", () => {
+    const ids = ["A", "B", "C", "D"];
+    const links = [dep("A", "B"), dep("B", "C"), dep("C", "D")];
+    expect(sequenceGroup(make(ids), links).chains.map((c) => c.id)).toEqual(["chain:A"]);
+    expect(sequenceGroup(make(ids), links, new Set(["chain:A"])).chains.map((c) => c.id)).toEqual(["chain:A"]);
+  });
+
   it("leaves a run of three alone", () => {
     const g = sequenceGroup(make(["A", "B", "C"]), [dep("A", "B"), dep("B", "C")]);
     expect(g.steps.flatMap((s) => s.nodes).every((n) => n.kind === "task")).toBe(true);

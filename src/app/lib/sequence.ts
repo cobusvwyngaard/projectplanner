@@ -47,6 +47,8 @@ export interface SequenceGroup {
   steps: SequenceStep[];
   /** Between nodes of the steps, once, and only forward */
   edges: SequenceEdge[];
+  /** Every straight run of MIN_CHAIN or more tasks, folded or not, so a folded one can be opened and an open one folded again */
+  chains: SequenceNode[];
   /** The same dependencies between single tasks, for chain focus */
   taskEdges: TaskEdge[];
   /** The step of each task when no chain is folded (what the chain numbers follow) */
@@ -188,10 +190,13 @@ export function sequenceGroup(
   const nodes: SequenceNode[] = [];
   const nodeOf = new Map<Id, string>();
   const folded = new Set<Id>();
+  const chains: SequenceNode[] = [];
   for (const run of straightRuns(ids, taskEdges)) {
     const first = run[0];
-    if (first === undefined || expanded.has(`chain:${first}`)) continue;
+    if (first === undefined) continue;
     const node: SequenceNode = { id: `chain:${first}`, kind: "chain", tasks: run.flatMap((id) => tasks.get(id) ?? []) };
+    chains.push(node);
+    if (expanded.has(node.id)) continue;
     nodes.push(node);
     for (const id of run) {
       folded.add(id);
@@ -240,7 +245,7 @@ export function sequenceGroup(
     return toStep > fromStep ? [{ from, to, fromStep, toStep, long: toStep - fromStep > 1 }] : [];
   });
 
-  return { independent, steps, edges, taskEdges, taskSteps, tasks };
+  return { independent, steps, edges, chains, taskEdges, taskSteps, tasks };
 }
 
 export interface SequenceChain {
@@ -275,6 +280,19 @@ export function selectionChain(group: SequenceGroup, selected: Id): SequenceChai
   const members = [...upstream, selected, ...downstream].flatMap((id) => group.tasks.get(id) ?? []);
   members.sort((a, b) => (group.taskSteps.get(a.id) ?? 0) - (group.taskSteps.get(b.id) ?? 0) || compareTasks(a, b));
   return { upstream, downstream, numbers: new Map(members.map((t, i) => [t.id, i + 1])) };
+}
+
+/** The arrows of a chain as "from>to" node ids: those between two of its tasks, the selected one included. */
+export function chainEdgeKeys(group: SequenceGroup, selected: Id, chain: SequenceChain): Set<string> {
+  const inChain = (id: Id) => id === selected || chain.upstream.has(id) || chain.downstream.has(id);
+  const nodeOf = new Map(group.steps.flatMap((s) => s.nodes.flatMap((n) => n.tasks.map((t): [Id, string] => [t.id, n.id]))));
+  const keys = new Set<string>();
+  for (const e of group.taskEdges) {
+    const from = nodeOf.get(e.before);
+    const to = nodeOf.get(e.after);
+    if (from !== undefined && to !== undefined && from !== to && inChain(e.before) && inChain(e.after)) keys.add(`${from}>${to}`);
+  }
+  return keys;
 }
 
 export interface SequenceInput {

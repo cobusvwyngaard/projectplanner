@@ -3,14 +3,13 @@
 // React Flow is the largest part of the app.
 
 import { Suspense, lazy, type ReactNode } from "react";
-import { BoardIcon } from "../components/icons";
-import { EmptyState } from "../components/ui";
 import { BOARD_VIEWS, VIEW_PARAM, parseBoardView, type BoardView } from "../lib/boardView";
 import { LanesView } from "../lanes/LanesView";
-import { followLink, setParam, useLocation } from "../router";
+import { setParam, useLocation } from "../router";
 import "../lanes/lanes.css";
 
 const MapView = lazy(() => import("./BoardView"));
+const SequenceView = lazy(() => import("../sequence/SequenceView").then((m) => ({ default: m.SequenceView })));
 
 /** Lanes, Sequence and Map as one segmented control. */
 function ViewSwitcher({ view }: { view: BoardView }) {
@@ -36,10 +35,13 @@ export function BoardPage() {
   const view = parseBoardView(search.get(VIEW_PARAM));
   const switcher = <ViewSwitcher view={view} />;
   if (view === "lanes") return <LanesView switcher={switcher} />;
+  if (view === "sequence") return <SequenceScreen switcher={switcher} />;
   return (
     <div className="board-page">
       <div className="board-bar">{switcher}</div>
-      <div className="board-page-body">{view === "map" ? <MapScreen /> : <SequenceSoon />}</div>
+      <div className="board-page-body">
+        <MapScreen />
+      </div>
     </div>
   );
 }
@@ -60,20 +62,21 @@ function MapScreen(): ReactNode {
   );
 }
 
-function SequenceSoon() {
+function SequenceScreen({ switcher }: { switcher: ReactNode }) {
   return (
-    <div className="board-soon">
-      <EmptyState
-        icon={<BoardIcon size={28} />}
-        title="Sequence is coming soon"
-        actions={
-          <a className="button" href="/board" onClick={(e) => followLink(e, () => setParam(VIEW_PARAM, null))}>
-            Back to Lanes
-          </a>
-        }
-      >
-        It will show what waits for what, step by step. Until then, Lanes shows what is waiting, ready, doing and done.
-      </EmptyState>
-    </div>
+    <Suspense
+      fallback={
+        <div className="board-page">
+          <div className="board-bar">{switcher}</div>
+          <div className="skeleton-card view-skeleton" role="status" aria-label="Loading the sequence">
+            <div className="skeleton skeleton--line" />
+            <div className="skeleton skeleton--line skeleton--medium" />
+            <div className="skeleton skeleton--line skeleton--short" />
+          </div>
+        </div>
+      }
+    >
+      <SequenceView switcher={switcher} />
+    </Suspense>
   );
 }

@@ -320,8 +320,8 @@ test.describe("on a phone", () => {
     await expect(page.locator(".react-flow__pane")).toBeVisible();
     await switcher.getByRole("button", { name: "Sequence" }).tap();
     await expect(page).toHaveURL(/view=sequence/);
-    await expect(page.getByRole("heading", { name: "Sequence is coming soon" })).toBeVisible();
-    await page.getByRole("link", { name: "Back to Lanes" }).tap();
+    await expect(page.locator(".seq-view")).toBeVisible();
+    await switcher.getByRole("button", { name: "Lanes" }).tap();
     await expect(page.locator(".lanes")).toBeVisible();
     await expect(page).not.toHaveURL(/view=/);
 

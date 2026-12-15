@@ -284,7 +284,8 @@ export function LanesView({ switcher }: { switcher: ReactNode }) {
       }
       if (subject === null || subject === undefined) return;
       if (key === "[" || key === "]") {
-        const to = stepFrom(group, subject, key === "[" ? "previous" : "next");
+        // Along the chain being followed; from the focused card when nothing is selected yet.
+        const to = stepFrom(group, current ?? subject, key === "[" ? "previous" : "next");
         e.preventDefault();
         if (to !== null) go(to, true);
         return;

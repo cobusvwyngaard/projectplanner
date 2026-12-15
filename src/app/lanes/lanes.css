@@ -581,8 +581,103 @@
   }
 }
 
+/* --- Dragging a card ------------------------------------------------------ */
+
+/* A card is not text to select, and a long press on it must not open a callout. */
+.lane-card {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* While a card is lifted nothing scrolls under the finger and nothing is selected. */
+html.is-card-dragging,
+html.is-card-dragging * {
+  cursor: grabbing;
+  user-select: none;
+}
+
+html.is-card-dragging .lanes-track,
+html.is-card-dragging .lane-body,
+html.is-card-dragging .lane-card {
+  touch-action: none;
+}
+
+/* The original of a card lifted by a pointer is out of the list; the clone follows the pointer. */
+.lane-card--hidden {
+  display: none;
+}
+
+/* Lifted with the keyboard: it stays in place and keeps focus. */
+.lane-card--picked {
+  opacity: 0.55;
+  outline: 2px dashed var(--accent);
+  outline-offset: 2px;
+}
+
+.lane-card.lane-card--lifted {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 120;
+  margin: 0;
+  border-color: var(--accent);
+  box-shadow: var(--shadow-lg);
+  scale: 1.03;
+  pointer-events: none;
+  transition: scale var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+/* The gap where the card would land. */
+.lane-placeholder {
+  box-sizing: border-box;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  list-style: none;
+}
+
+.lane {
+  border-radius: var(--radius-lg);
+}
+
+.lane--drop {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.lane--refuse {
+  background: var(--danger-soft);
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+
+.lane-hint {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--danger-ink);
+  font: var(--weight-semibold) 13px/18px var(--font-sans);
+}
+
+.lane-tab--drop {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.lane-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lanes-track {
     scroll-behavior: auto;
+  }
+
+  .lane-card.lane-card--lifted {
+    transition: none;
   }
 }

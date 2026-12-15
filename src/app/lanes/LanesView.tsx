@@ -14,6 +14,7 @@ import { Lane } from "./Lane";
 import { FilterButton, FilterSheet, LaneFilters, filtersOn, useLaneFilters } from "./LaneFilters";
 import { LaneTabs } from "./LaneTabs";
 import { NotesButton, NotesDrawer } from "./NotesDrawer";
+import { useCardDrag } from "./useCardDrag";
 
 /** Where the app header makes room for "N ready now". */
 export const HEADER_NOTE_ID = "app-header-note";
@@ -99,6 +100,8 @@ export function LanesView({ switcher }: { switcher: ReactNode }) {
     if (stage) setActive(stage);
   };
 
+  const { view, announcement, pointerDown, keyDown } = useCardDrag({ rows: model.rows, active, phone, onSwitch: select });
+
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useEffect(() => setSlot(document.getElementById(HEADER_NOTE_ID)), []);
 
@@ -116,7 +119,7 @@ export function LanesView({ switcher }: { switcher: ReactNode }) {
         <EmptyBoard />
       ) : (
         <>
-          {phone && <LaneTabs counts={model.counts} active={active} onSelect={select} />}
+          {phone && <LaneTabs counts={model.counts} active={active} onSelect={select} dropOn={view?.tab ?? null} />}
           <div className="lanes-track" ref={track} onScroll={onScroll} onPointerDown={clearTarget}>
             {STAGES.map((stage) => (
               <Lane
@@ -132,11 +135,17 @@ export function LanesView({ switcher }: { switcher: ReactNode }) {
                 olderDone={model.olderDone}
                 showOlder={showOlder}
                 onToggleOlder={() => setShowOlder(!showOlder)}
+                drag={view}
+                onPointerDown={pointerDown}
+                onKeyDown={keyDown}
               />
             ))}
           </div>
         </>
       )}
+      <div className="visually-hidden" role="status" aria-live="polite">
+        {announcement}
+      </div>
       {slot && createPortal(`${model.readyNow} ready now`, slot)}
       {filterOpen && phone && <FilterSheet filters={filters} onClose={() => setFilterOpen(false)} />}
       {notesOpen && <NotesDrawer onClose={() => setNotesOpen(false)} />}

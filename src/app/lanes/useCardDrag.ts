@@ -46,6 +46,8 @@ export interface DragView {
   tab: TaskStage | null;
   /** Height of the lifted card, for the gap */
   height: number;
+  /** Why the lane refuses the card, to show in it */
+  hint: string | null;
   /** Lifted with the keyboard: the card stays in place and keeps focus */
   keyboard: boolean;
 }
@@ -156,6 +158,7 @@ function createDrag(read: () => Options, show: (view: DragView | null) => void, 
       stage: target?.stage ?? null,
       index: target?.index ?? 0,
       refused: rule?.kind === "refuse",
+      hint: rule?.kind === "refuse" ? rule.hint : null,
       placeholder: rule !== null && (rule.kind === "stay" || rule.kind === "start" || rule.kind === "stop") && !(session.pointerId === null && home),
       tab: target?.tab ?? null,
       height: session.height,

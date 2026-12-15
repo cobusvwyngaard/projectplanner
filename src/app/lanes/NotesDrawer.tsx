@@ -74,12 +74,13 @@ export function NotesDrawer({ onClose }: { onClose: () => void }) {
                   <button
                     type="button"
                     className="button button--quiet jump-map"
+                    aria-label={`Show in Map: ${noteTitle(note)}`}
                     onClick={() => {
                       onClose();
                       showInMap({ type: "note", id: note.id });
                     }}
                   >
-                    Show in Map<span className="visually-hidden">: {noteTitle(note)}</span>
+                    Show in Map
                   </button>
                 </li>
               );

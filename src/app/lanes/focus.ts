@@ -14,8 +14,6 @@ export interface LaneFocus {
   linked: ReadonlySet<Id>;
 }
 
-export const NO_FOCUS: LaneFocus = { selected: null, numbers: null, linked: new Set() };
-
 export function cardFocus(focus: LaneFocus, id: Id): { state: CardFocus; number: number | null } {
   const { selected, numbers } = focus;
   if (selected === null) return { state: "plain", number: null };

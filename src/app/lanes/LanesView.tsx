@@ -21,7 +21,7 @@ import { usePlanner } from "../store";
 import { ChainArrows } from "./ChainArrows";
 import { ChainBar, ChainSheet } from "./ChainSheet";
 import { EmptyBoard } from "./EmptyBoard";
-import { NO_FOCUS, type LaneFocus } from "./focus";
+import type { LaneFocus } from "./focus";
 import { JumpButton, JumpDialog } from "./Jump";
 import { Lane } from "./Lane";
 import { FilterButton, FilterSheet, LaneFilters, filtersOn, useLaneFilters } from "./LaneFilters";
@@ -106,7 +106,7 @@ export function LanesView({ switcher }: { switcher: ReactNode }) {
   const shown = useMemo(() => new Set(model.rows.flatMap((r) => STAGES.flatMap((s) => r.lanes[s].tasks.map((t) => t.task.id)))), [model.rows]);
   const chainCounts = useMemo(() => (chain ? chainLaneCounts(chain, shown) : null), [chain, shown]);
   const linked = useMemo(() => new Set(group.taskEdges.flatMap((e) => [e.before, e.after])), [group]);
-  const focus = useMemo<LaneFocus>(() => (current === null ? NO_FOCUS : { selected: current, numbers: chain?.numbers ?? null, linked }), [current, chain, linked]);
+  const focus = useMemo<LaneFocus>(() => ({ selected: current, numbers: chain?.numbers ?? null, linked }), [current, chain, linked]);
   const previous = useMemo(() => (current === null ? null : stepFrom(group, current, "previous")), [group, current]);
   const next = useMemo(() => (current === null ? null : stepFrom(group, current, "next")), [group, current]);
   const currentTask = current === null ? undefined : tasks.get(current);

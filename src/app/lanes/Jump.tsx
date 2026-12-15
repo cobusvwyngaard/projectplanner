@@ -58,8 +58,8 @@ export function JumpDialog({ onChoose, onShowInMap, onClose }: { onChoose: (ref:
                 </span>
               </button>
               {entry.ref.type === "note" && (
-                <button type="button" className="button button--quiet jump-map" onClick={() => onShowInMap(entry.ref)}>
-                  Show in Map<span className="visually-hidden">: {entry.title}</span>
+                <button type="button" className="button button--quiet jump-map" aria-label={`Show in Map: ${entry.title}`} onClick={() => onShowInMap(entry.ref)}>
+                  Show in Map
                 </button>
               )}
             </li>

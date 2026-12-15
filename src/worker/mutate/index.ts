@@ -713,6 +713,15 @@ async function prepareChange(
     if (!same(before.done_at, doneAt)) changes.done_at = doneAt;
     if (!same(before.done_by_user_id, doneBy)) changes.done_by_user_id = doneBy;
   }
+  // A finished task is not being worked on: done clears Doing in the same
+  // change, and a done task cannot be started.
+  if (m.entity === "task" && m.action !== "revert") {
+    const status = "status" in changes ? changes.status : before.status;
+    if (status === "done") {
+      if (changes.doing_at != null) throw new ValidationError("A task that is done cannot be started.", { field: "doing" });
+      if (before.doing_at !== null) changes.doing_at = null;
+    }
+  }
   // A position is one value: a move records both coordinates, so every event
   // (and every revert of it) restores a whole position.
   if ((m.entity === "note" || m.entity === "task") && ("x" in changes || "y" in changes)) {
@@ -737,10 +746,10 @@ async function prepareChange(
     }
   }
 
-  // Ticking a task off is never refused, but the person is told what it
-  // still waits for.
+  // Ticking a task off, or starting it, is never refused, but the person is
+  // told what it still waits for.
   const warnings =
-    m.entity === "task" && m.action !== "revert" && changes.status === "done"
+    m.entity === "task" && m.action !== "revert" && (changes.status === "done" || typeof changes.doing_at === "string")
       ? await prerequisiteWarnings(ctx, m.id)
       : [];
 

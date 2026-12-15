@@ -1,4 +1,4 @@
-// The Claude connector end to end (SPEC sections 5 and 7): a real OAuth
+﻿// The Claude connector end to end (SPEC sections 5 and 7): a real OAuth
 // token, a real MCP session over /mcp, the whole inbox flow, and how the
 // writes come out of the database attributed to the right person.
 
@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { BootstrapResponse, MutationResponse } from "../../src/shared/api";
 import type { Project, TaskView } from "../../src/shared/types";
 import { ulid } from "../../src/worker/lib/ulid";
-import { SYSTEM_ACTOR } from "../../src/worker/mutate/actor";
+import { SYSTEM_ACTOR, humanActor } from "../../src/worker/mutate/actor";
 import { mutate } from "../../src/worker/mutate/index";
 import { asUser, ok } from "../helpers/api";
 import { PHRASE_1, PHRASE_2 } from "../helpers/auth";
@@ -131,7 +131,7 @@ describe("tools/list", () => {
 });
 
 describe("the whole inbox flow", () => {
-  it("reads, claims, writes, marks, finishes — and the board shows Claude's provenance", async () => {
+  it("reads, claims, writes, marks, finishes â€” and the board shows Claude's provenance", async () => {
     const capture = await newCapture("Book a cottage in Betty's Bay for the weekend");
     const mcp = await session(PHRASE_1);
 
@@ -417,7 +417,29 @@ describe("bad input", () => {
     expect(deadRun.isError).toBe(true);
     expect(deadRun.text).toContain("The run is not open");
 
-    expect(await boardEvents()).toHaveLength(0);
+    // Doing and rank are a person's working state: the schemas do not know them.
+    const { row } = await mutate(db, humanActor(USER_1), { entity: "task", action: "create", values: { title: "Plan" } });
+    for (const patch of [{ doing: true }, { rank: 5 }, { doing_at: "2026-12-15T08:00:00.000Z" }]) {
+      const refusedPatch = await mcp.callTool("update_task", {
+        run_id: "run-x",
+        id: String(row.id),
+        patch,
+        source_capture_ids: [],
+      });
+      expect(refusedPatch.isError).toBe(true);
+      expect(refusedPatch.text).toContain("Input validation error");
+    }
+    const refusedCreate = await mcp.callTool("create_task", {
+      run_id: "run-x",
+      title: "x",
+      doing: true,
+      rank: 1,
+      source_capture_ids: [],
+    });
+    expect(refusedCreate.isError).toBe(true);
+    expect(refusedCreate.text).toContain("Input validation error");
+
+    expect(await boardEvents()).toHaveLength(1);
     expect(await db.prepare(`SELECT COUNT(*) AS n FROM notes`).first<{ n: number }>()).toMatchObject({ n: 0 });
     expect(await db.prepare(`SELECT COUNT(*) AS n FROM runs`).first<{ n: number }>()).toMatchObject({ n: 0 });
   });

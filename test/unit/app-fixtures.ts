@@ -41,6 +41,8 @@ export function task(over: Partial<TaskView> & { id: string }): TaskView {
     created_at: T0,
     updated_at: T0,
     archived_at: null,
+    doing_at: null,
+    rank: null,
     prov: null,
     from_outside: null,
     ...over,

@@ -1,8 +1,9 @@
 // Read tools for the Claude connector (SPEC section 7). Plain functions over
 // ToolContext, so they are testable without MCP; agent.ts registers them.
 
-import type { Capture, CaptureAttachment, EmailParticipant, FromOutside, User } from "../../../shared/types";
+import type { Capture, CaptureAttachment, EmailParticipant, FromOutside, Task, User } from "../../../shared/types";
 import { localToday } from "../../../shared/dates";
+import { countOpenPrerequisites, taskStage, type TaskStage } from "../../../shared/stage";
 import { NotFoundError } from "../../lib/errors";
 import { ENTITIES } from "../../mutate/entities";
 import { attachmentsForCaptures, activeLabels, activeLinks, activeProjects, getRow, listUsers, openNotes, openTasks } from "../../board/queries";
@@ -224,6 +225,8 @@ export async function getBoard(
     assignee_id: string | null;
     due_date: string | null;
     status: string;
+    /** Read-only: where the task sits on the board. Only a person can start a task. */
+    stage: TaskStage;
     from_outside: FromOutside | null;
   }[];
   links: {
@@ -246,6 +249,20 @@ export async function getBoard(
   notes = notes.slice(0, MAX_BOARD_NOTES);
 
   let tasks = await openTasks(db);
+  const allLinks = await activeLinks(db);
+  // The stage looks at every task, not only the ones this call lists, so a
+  // filter never changes what a task waits for.
+  const taskById = new Map(tasks.map((t) => [t.id, t]));
+  const prerequisites = new Map<string, Task[]>();
+  for (const l of allLinks) {
+    if (l.direction === "none" || l.a_type !== "task" || l.b_type !== "task") continue;
+    const [first, second] = l.direction === "a_to_b" ? [l.a_id, l.b_id] : [l.b_id, l.a_id];
+    const before = taskById.get(first);
+    if (before === undefined) continue;
+    const list = prerequisites.get(second);
+    if (list === undefined) prerequisites.set(second, [before]);
+    else list.push(before);
+  }
   if (input.status === "open") tasks = tasks.filter((t) => t.status === "open");
   else if (input.status === "done") tasks = tasks.filter((t) => t.status === "done");
   else if (!input.include_done) tasks = tasks.filter((t) => t.status === "open");
@@ -266,7 +283,7 @@ export async function getBoard(
 
   const noteIds = new Set(notes.map((n) => n.id));
   const taskIds = new Set(tasks.map((t) => t.id));
-  const links = (await activeLinks(db))
+  const links = allLinks
     .filter((l) => {
       const aOk = (l.a_type === "note" && noteIds.has(l.a_id)) || (l.a_type === "task" && taskIds.has(l.a_id));
       const bOk = (l.b_type === "note" && noteIds.has(l.b_id)) || (l.b_type === "task" && taskIds.has(l.b_id));
@@ -292,6 +309,7 @@ export async function getBoard(
       assignee_id: t.assignee_id,
       due_date: t.due_date,
       status: t.status,
+      stage: taskStage(t, countOpenPrerequisites(prerequisites.get(t.id) ?? [])),
       from_outside: outside.get(t.id) ?? null,
     })),
     links,

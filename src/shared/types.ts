@@ -72,6 +72,10 @@ export interface Task {
   created_at: Timestamp;
   updated_at: Timestamp;
   archived_at: Timestamp | null;
+  /** When a person started the task (the Doing stage); null when not started, cleared when done */
+  doing_at: Timestamp | null;
+  /** Order inside a lane of the board; null = unranked */
+  rank: number | null;
 }
 
 export type ItemType = "note" | "task";

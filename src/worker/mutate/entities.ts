@@ -46,6 +46,8 @@ const NONE: readonly string[] = [];
 
 const NOTE_FIELDS = ["title", "body", "label_id", "x", "y", "w", "h"] as const;
 const TASK_FIELDS = ["title", "detail", "label_id", "project_id", "assignee_id", "due_date", "status", "x", "y"] as const;
+/** A person's working state of a task. Claude cannot set either (SPEC section 5). */
+const TASK_BOARD_FIELDS = ["doing_at", "rank"] as const;
 
 export const ENTITIES: Readonly<Record<MutableEntity, EntitySpec>> = {
   note: {
@@ -66,14 +68,15 @@ export const ENTITIES: Readonly<Record<MutableEntity, EntitySpec>> = {
     columns: [
       "id", "title", "detail", "label_id", "assignee_id", "due_date", "status",
       "done_at", "done_by_user_id", "x", "y", "created_at", "updated_at", "archived_at", "project_id",
+      "doing_at", "rank",
     ],
     hidden: NONE,
     touch: "updated_at",
     archive: "archived_at",
-    writable: { human: TASK_FIELDS, claude: TASK_FIELDS, system: NONE },
+    writable: { human: [...TASK_FIELDS, ...TASK_BOARD_FIELDS], claude: TASK_FIELDS, system: NONE },
     defaults: {
       title: "", detail: "", label_id: null, project_id: null, assignee_id: null, due_date: null, status: "open",
-      done_at: null, done_by_user_id: null, x: null, y: null, archived_at: null,
+      done_at: null, done_by_user_id: null, x: null, y: null, archived_at: null, doing_at: null, rank: null,
     },
     createOnly: NONE,
     creators: ["human", "claude"],

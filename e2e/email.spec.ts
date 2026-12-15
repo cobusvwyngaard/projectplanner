@@ -228,7 +228,7 @@ test("a task made from an outside email is marked and sits last in the tray", as
   await expect(trayItem).toBeVisible();
   const note = trayItem.locator(".from-outside");
   await expect(note).toHaveText("From an unregistered email address");
-  await expect(note).toHaveCSS("color", "rgb(138, 34, 22)");
+  await expect(note).toHaveCSS("color", "rgb(165, 31, 37)");
 
   const titles = await page.locator(".tray-item .tray-title").allInnerTexts();
   expect(titles).toContain(normalTitle);
@@ -239,7 +239,7 @@ test("a task made from an outside email is marked and sits last in the tray", as
 
   // The mark is readable in the dark theme too.
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect(note).toHaveCSS("color", "rgb(245, 184, 174)");
+  await expect(note).toHaveCSS("color", "rgb(255, 170, 166)");
   await page.emulateMedia({ colorScheme: "light" });
 
   // List view: the same words on the row, and none on the ordinary task.

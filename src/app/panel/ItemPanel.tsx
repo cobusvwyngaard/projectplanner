@@ -140,7 +140,7 @@ function ItemDetails({ item }: { item: ItemRef }) {
       ) : (
         <NoteFields note={row as NoteView} disabled={archived} />
       )}
-      <ProvenanceLine prov={live?.prov ?? null} detailed />
+      <ProvenanceLine prov={live?.prov ?? null} />
       <LinksSection item={item} disabled={archived} titles={history?.titles} />
       <section className="panel-section" aria-labelledby="history-heading">
         <h3 id="history-heading">History</h3>

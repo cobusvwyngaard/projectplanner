@@ -8,6 +8,7 @@ import { CaptureSheet } from "./capture/CaptureSheet";
 import { FeedbackSheet } from "./capture/FeedbackSheet";
 import { InboxView } from "./inbox/InboxView";
 import { isTypingTarget } from "./board/shortcuts";
+import { Avatar } from "./components/ui";
 import { useIsPhone } from "./hooks";
 import { memberSummary } from "./lib/members";
 import { ListView } from "./list/ListView";
@@ -239,9 +240,7 @@ function Sidebar({ current, onCapture, onFeedback }: { current: Route | null; on
         <span>Send feedback</span>
       </button>
       <div className="sidebar-me">
-        <span className="me initials" title={`Signed in as ${me.display_name}`} aria-label={`Signed in as ${me.display_name}`}>
-          {me.initials}
-        </span>
+        <Avatar user={me} size="md" className="me" title={`Signed in as ${me.display_name}`} />
         <span className="sidebar-me-name">{me.display_name}</span>
       </div>
     </aside>
@@ -328,14 +327,14 @@ function AvatarMenu({ current, onFeedback }: { current: Route | null; onFeedback
       <button
         type="button"
         ref={trigger}
-        className="me initials"
+        className="me"
         title={`Signed in as ${me.display_name}`}
         aria-label={`Signed in as ${me.display_name}. Menu`}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        {me.initials}
+        <Avatar user={me} size="md" decorative />
       </button>
       {open && (
         <div className="menu" role="menu" aria-label="Account" ref={menu} onKeyDown={moveFocus}>

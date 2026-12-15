@@ -92,17 +92,19 @@ test("a Claude connection runs, is reverted and is disconnected", async ({ page,
     await expect(runCard).toContainText(summary);
   });
 
-  await test.step("the task and the note carry Claude's provenance in the list", async () => {
+  await test.step("the task and the note show Claude as the purple star in the list", async () => {
     await page.getByRole("link", { name: "List" }).click();
     await page.getByRole("tab", { name: /^Mine/ }).click();
     const taskRow = page.locator(".row").filter({ hasText: taskTitle });
     await expect(taskRow).toBeVisible();
-    await expect(taskRow.locator(".badge--claude")).toHaveText(`Claude (via ${who.p1})`);
+    await expect(taskRow.getByRole("img", { name: "Created by Claude", exact: true })).toBeVisible();
+    await expect(taskRow.locator(".provenance")).toHaveCount(0);
 
     await page.getByRole("tab", { name: /^Notes/ }).click();
     const noteRow = page.locator(".row").filter({ hasText: noteTitle });
     await expect(noteRow).toBeVisible();
-    await expect(noteRow.locator(".badge--claude")).toHaveText(`Claude (via ${who.p1})`);
+    await expect(noteRow.getByRole("img", { name: `Created by Claude (via ${who.p1})`, exact: true })).toHaveClass(/avatar--claude/);
+    await expect(noteRow.locator(".provenance")).toHaveCount(0);
   });
 
   await test.step("reverting the whole run removes both from the list", async () => {

@@ -16,6 +16,7 @@ import { usePlanner } from "../store";
 import { CardMenu, type MenuAction } from "./CardMenu";
 import type { CardFocus } from "./focus";
 import { finishTask, moveTask, reopenTask, startTask, stopTask } from "./moves";
+import { STAGE_INFO } from "./stages";
 
 /** What starts a drag from a card: a press (finger, pen, mouse) or a key. */
 export interface CardHandlers {
@@ -86,6 +87,7 @@ export const LaneCard = memo(function LaneCard({
       className={`lane-card lane-card--${stage}${waiting ? " lane-card--waiting" : ""}${drag ? ` lane-card--${drag}` : ""}${focus === "plain" ? "" : ` lane-card--${focus}`}`}
       data-task-id={task.id}
       data-stage={stage}
+      aria-label={`${title}, ${STAGE_INFO[stage].label}`}
       data-chain={focus === "plain" ? undefined : focus}
       aria-current={focus === "selected" ? "true" : undefined}
       tabIndex={done ? -1 : 0}

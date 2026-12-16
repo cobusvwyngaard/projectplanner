@@ -38,7 +38,10 @@ export function BoardPage() {
   if (view === "sequence") return <SequenceScreen switcher={switcher} />;
   return (
     <div className="board-page">
-      <div className="board-bar">{switcher}</div>
+      <div className="board-bar">
+        {switcher}
+        <p className="board-bar-hint">Free layout of everything</p>
+      </div>
       <div className="board-page-body">
         <MapScreen />
       </div>

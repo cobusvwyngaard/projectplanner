@@ -76,8 +76,14 @@ src/app/               React SPA (Vite); index.html at the repo root
   main.tsx, App.tsx    entry (starts the store) and the shell: header, nav, panel, toasts
   api.ts, store.ts     fetch wrapper and the store wired to the browser
   lib/                 pure logic with unit tests: state, sync (poller), board,
-                       items, list tabs, events in words, activity paging
-  board/ list/ panel/  the canvas, the List view and the item panel
+                       items, list tabs, events in words, activity paging, and for
+                       the Board page: boardView (the view in the address), lanes
+                       (tasks into rows and lanes), chain, laneNav (arrow keys),
+                       dragMath (drops and ranks), jump (search and recents), sequence
+  board/ list/ panel/  the Map (the canvas), the Board page with its view switcher, the List view and the item panel
+  lanes/               the Lanes view: lanes, cards, the card menu, drag (useCardDrag),
+                       chain bar, sheet and arrows, Jump, filters, Notes drawer
+  sequence/            the Sequence view: phone list, wide diagram, geometry
   activity/ settings/  the Activity and Settings views
   inbox/               Inbox view (captures)
   whatsnew/            the What's new window and the host that opens it
@@ -673,6 +679,39 @@ stop working.
   board; Enter, the arrow keys and Delete/Backspace are listed as rows with
   no action because React Flow handles them. Presses are ignored while
   typing, while a dialog is open, or with Ctrl/Meta/Alt held.
+- The Board page (`src/app/board/BoardPage.tsx`) is a view switcher kept in the
+  address as `?view=` (`lib/boardView.ts`): **Lanes** (default), **Sequence** and
+  **Map**. The Map (`board/BoardView.tsx`, React Flow) and the Sequence view are
+  loaded lazily; Lanes is in the main bundle. The data flow of Lanes:
+  1. `store` (tasks, links, notes, projects) feeds `lanesModel` (`lib/lanes.ts`),
+     which applies the person, project, Ready now and Done-window filters, asks
+     `taskStage` (`src/shared/stage.ts`) for each task's lane and sorts each row
+     and lane by `rank`, then due date, depth and age.
+  2. `LanesView` draws `Lane`s of `LaneCard`s. The phone shows one lane under the
+     tab strip (`LaneTabs`, CSS scroll-snap); a wide screen shows all four.
+  3. A move (drag from `useCardDrag`, the card menu or `D`/`X`) goes through
+     `lanes/moves.ts` to `actions.ts`, so every write is a `PATCH /api/tasks/:id`
+     (`doing`, `rank` or done) through `mutate()`, with an Undo toast. Ranks come
+     from `rankBetween` (`dragMath.ts`).
+  4. Selecting a task runs `chainGroup` and `laneChain` (`lib/chain.ts`): the
+     chain's cards are outlined and numbered, the rest dimmed, and on a wide
+     screen `ChainArrows` draws arrows for that chain only. On a phone the chain
+     is the Chain sheet (`ChainSheet.tsx`).
+  5. Jump (`/`, Ctrl or Cmd+K) searches with `lib/jump.ts`; recent items are kept
+     as item keys only. Choosing a task selects it, brings its lane into view and
+     opens the panel; **Show in Map** opens `/board?view=map&focus=<item>`.
+  The Sequence view (`sequence/`) uses `lib/sequence.ts` for the steps and
+  `sequence/geometry.ts` for the diagram's arrows; there is no graph library.
+  The item panel has no Previous and Next buttons: they live in the chain bar and
+  the Chain sheet.
+- Accessibility of the Lanes board: lane tabs are a `tablist` whose tabs control
+  their lanes (`aria-selected`, `aria-controls`); a lane is a region named like
+  "Ready, 3 tasks" and each row's list like "Wedding, 2 tasks"; every card has an
+  accessible name with its stage; sheets, Jump and the card menu trap focus, close
+  on Escape and give focus back (`useModalFocus` reads the opener while rendering,
+  so a field with `autoFocus` is not mistaken for it); the stage is always an icon
+  and a word; touch targets are 44 px (`--hit`); `prefers-reduced-motion` removes
+  transitions, the drag lift and smooth scrolling.
 - Text on a label colour uses `textColourFor()` from `src/shared/colour.ts`.
 - All UI text in South African English: colour, organise, cancelled,
   "Signed-in browsers", dates as 14 Oct 2026.

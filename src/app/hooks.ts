@@ -186,11 +186,12 @@ export function useModalFocus(onEscape: () => void): RefObject<HTMLDivElement | 
   const ref = useRef<HTMLDivElement | null>(null);
   const escape = useRef(onEscape);
   escape.current = onEscape;
+  // Read while rendering: a field inside with autoFocus takes focus before effects run, so it would be mistaken for the opener.
+  const [before] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!dialog.contains(document.activeElement)) dialog.focus();
 
     const onKey = (e: KeyboardEvent) => {

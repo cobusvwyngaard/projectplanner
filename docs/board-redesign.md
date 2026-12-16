@@ -2,6 +2,14 @@
 
 Owner request: the free-flowing board is confusing. Keep flexibility, add structure, make dependencies clearly visible, and make it easy to move through things in a logical order.
 
+## Status (16 Dec 2026)
+
+All five phases are built and merged locally; the owner has not yet used it on a real phone.
+
+- **Built:** stages, `doing_at` and `rank` with `taskStage` and `rankBetween` (section 3); the view switcher with Lanes (default), Sequence and Map in the address as `?view=` (2.1); lanes and project rows, the card and its menu, Notes drawer and filters (2.2 to 2.4); touch and mouse drag with hold-to-pick-up, lane-tab drops and auto-scroll, plus the menu and keyboard alternatives (2.0); chain highlight, wide-screen arrows, the phone Chain sheet, Previous and Next, the keyboard, Ready now and the shortcuts (2.5); the Sequence view, as a vertical list on a phone and a diagram on a wide screen (2.6); Jump with recents and **Show in Map** from a task card, the Jump result and the Notes drawer (2.7); a polish and accessibility pass (phase 5); the "A clearer board" entry in What's new.
+- **Not built:** the Previous and Next buttons in the item panel's Linked section (2.5). Previous and Next are in the chain bar on a wide screen and in the Chain sheet on a phone, and `[` and `]` step along the chain from the keyboard. The panel's Linked section keeps its Waits for, Needed for and Related groups only. Add the buttons to the panel if the owner misses them.
+- **Still to do:** a drag test on a real phone (iOS and Android). The emulated tests prove the logic, not the feel; section 6's first risk stays open until then. Also to watch: how the chain dimming, numbering and Previous and Next are used (the last risk in section 6).
+
 Owner decisions (15 Dec 2026):
 0. **The phone is the main interface.** Design and test the phone first; the desktop is the same design given more room. **Drag to reorder stays, including by touch.**
 1. The main Board becomes **lanes**. The free canvas stays, as a separate **Map** view for notes and loose thinking.

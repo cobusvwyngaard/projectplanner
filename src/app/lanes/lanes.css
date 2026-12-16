@@ -31,21 +31,31 @@
   min-height: 0;
 }
 
-.board-soon {
-  height: 100%;
-  overflow: auto;
-  display: grid;
-  place-items: center;
-  padding: 24px 16px;
+.board-bar {
+  flex-wrap: wrap;
+}
+
+.board-bar-hint {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-2);
+  font: var(--text-sm) var(--font-sans);
 }
 
 .view-switcher {
+  flex: none;
   flex-wrap: nowrap;
 }
 
 .view-switcher .segment {
   min-height: 36px;
   padding: 0 14px;
+  white-space: nowrap;
+}
+
+.lanes-bar {
+  flex-wrap: wrap;
 }
 
 .lanes-bar .lane-filters {
@@ -277,9 +287,7 @@
 .row-heading-name,
 .row-heading-sub {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .row-heading-sub {
@@ -287,8 +295,10 @@
   font-weight: var(--weight-medium);
   font-size: 12px;
   line-height: 16px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.row-heading-button {
+  padding-block: 4px;
 }
 
 /* --- The card ------------------------------------------------------------ */
@@ -368,8 +378,9 @@
 
 .lane-card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 8px;
+  gap: 4px 8px;
 }
 
 .lane-card-head .avatar,
@@ -378,15 +389,12 @@
   margin-top: 1px;
 }
 
+/* The whole title shows: it wraps, and in a narrow lane the avatar drops below it. */
 .lane-card-title {
-  flex: 1;
+  flex: 1 1 9ch;
   min-width: 0;
   font: var(--weight-semibold) 14px/20px var(--font-sans);
   overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .lane-card-meta {
@@ -415,10 +423,6 @@
 }
 
 .lane-card .task-waiting-text {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   overflow-wrap: anywhere;
 }
 
@@ -533,6 +537,7 @@
   }
 
   .view-switcher .segment {
+    min-height: var(--hit);
     padding: 0 10px;
   }
 
@@ -679,6 +684,7 @@ html.is-card-dragging .lane-card {
 
   .lane-card.lane-card--lifted {
     transition: none;
+    scale: none;
   }
 }
 
@@ -708,9 +714,7 @@ html.is-card-dragging .lane-card {
 .chain-bar-text {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .chain-bar .button {

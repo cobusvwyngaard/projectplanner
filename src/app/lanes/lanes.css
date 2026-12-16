@@ -72,6 +72,61 @@
   margin-left: auto;
 }
 
+.lane-group-toggle svg {
+  display: none;
+}
+
+/* When the bar is short of room (the item panel is open, or a small laptop),
+   the switcher, the filters and Ready now stay on one line and the rest
+   shrinks to icons: the tools lose their words, and the filters their labels
+   and Group by project its text (the controls keep their accessible names). */
+.lanes-bar {
+  container-type: inline-size;
+}
+
+@container (max-width: 1100px) {
+  .lanes-bar .view-switcher .segment {
+    padding: 0 10px;
+  }
+
+  .lanes-bar .lane-filters {
+    flex-wrap: nowrap;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .lanes-bar .inline-label > span,
+  .lanes-bar .lane-group-text,
+  .lanes-bar .lane-tool-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .lanes-bar .lane-group-toggle svg {
+    display: block;
+  }
+
+  .lanes-bar .lane-group-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink-2);
+  }
+
+  .lanes-bar .chip-toggle {
+    white-space: nowrap;
+  }
+
+  .lanes-bar .lane-filters .select {
+    min-width: 0;
+    max-width: 150px;
+  }
+}
+
 .button.lane-tool {
   position: relative;
   min-height: var(--hit);

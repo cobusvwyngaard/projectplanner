@@ -5,7 +5,9 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { HistoryResponse } from "../../shared/api";
 import { actorLabel, eventActor } from "../../shared/actors";
-import type { ItemRef, NoteView, PlannerEvent, TaskView } from "../../shared/types";
+import { formatDay } from "../../shared/format";
+import { taskStage } from "../../shared/stage";
+import type { Id, ItemRef, Link, NoteView, PlannerEvent, TaskView } from "../../shared/types";
 import { setArchived, setTaskDone, unplaceTask, updateNote, updateTask } from "../actions";
 import { api, errorMessage } from "../api";
 import { EventEntry } from "../components/events";
@@ -14,7 +16,9 @@ import { FromOutsideNote, ProvenanceLine, TimeAgo, labelFillStyle } from "../com
 import type { DescribeContext } from "../lib/events";
 import { asNote, asTask, completionEvent, linksOf, liveTitle, parseItemKey, rebuildRow } from "../lib/items";
 import { ProjectSelect } from "../projects/selects";
-import { closeItem } from "../router";
+import { VIEW_PARAM, parseBoardView } from "../lib/boardView";
+import { openPrerequisiteIds, waitingForText } from "../lib/dependencies";
+import { closeItem, useLocation } from "../router";
 import { usePlanner } from "../store";
 import { AssigneePicker, DueDateField, LabelPicker, SavingContext, TextField } from "./fields";
 import { LinksSection } from "./LinksSection";
@@ -278,11 +282,25 @@ function TaskTitle({ task, disabled }: { task: TaskView; disabled: boolean }) {
   );
 }
 
+/** Where the task stands, as a plain sentence: "Ready: nothing is holding it up.", "Doing since 14 Dec 2026." */
+function stageLine(task: TaskView, links: Iterable<Link>, tasks: ReadonlyMap<Id, TaskView>): string {
+  const ref = { type: "task", id: task.id } as const;
+  const stage = taskStage(task, openPrerequisiteIds(ref, links, tasks).length);
+  if (stage === "done") return task.done_at ? `Done on ${formatDay(task.done_at)}.` : "Done.";
+  if (stage === "doing") return task.doing_at ? `Doing since ${formatDay(task.doing_at)}.` : "Doing.";
+  if (stage === "waiting") return `${waitingForText(ref, links, tasks) ?? "Waiting"}.`;
+  return "Ready: nothing is holding it up.";
+}
+
 function TaskFields({ task, events, disabled }: { task: TaskView; events: readonly PlannerEvent[]; disabled: boolean }) {
   const users = usePlanner((s) => s.users);
   const done = task.status === "done";
   // Named from the event, so Claude's tick reads "Claude (via …)" (SPEC 5).
   const ticked = completionEvent(task, events);
+  const links = usePlanner((s) => s.links);
+  const tasks = usePlanner((s) => s.tasks);
+  const { path, search } = useLocation();
+  const onMap = path === "/board" && parseBoardView(search.get(VIEW_PARAM)) === "map";
   return (
     <>
       {task.from_outside !== null && <FromOutsideNote kind={task.from_outside} />}
@@ -319,13 +337,16 @@ function TaskFields({ task, events, disabled }: { task: TaskView; events: readon
         <ProjectSelect value={task.project_id ?? null} disabled={disabled} onChange={(id) => void updateTask(task.id, { project_id: id })} />
         <LabelPicker value={task.label_id} disabled={disabled} onChange={(id) => void updateTask(task.id, { label_id: id })} />
         <div className="field">
-          <span className="field-label">Board</span>
+          <span className="field-label">{onMap ? "Board" : "Stage"}</span>
+          {!onMap && <p className="small">{stageLine(task, links.values(), tasks)}</p>}
           {task.x === null ? (
-            <p className="muted small">
-              {done
-                ? "Not on the board. The tray holds open tasks only: reopen it to place it again."
-                : "Not on the board. Drag it from the tray on the Board to place it."}
-            </p>
+            onMap && (
+              <p className="muted small">
+                {done
+                  ? "Not on the board. The tray holds open tasks only: reopen it to place it again."
+                  : "Not on the board. Drag it from the tray on the Board to place it."}
+              </p>
+            )
           ) : (
             <div className="inline-row">
               <span className="small">On the board</span>

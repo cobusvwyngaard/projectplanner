@@ -221,7 +221,7 @@ export function LinksSection({
                 {target(other)}
                 {!disabled && (
                   <span className="link-actions">
-                    {other.type === "task" && (
+                    {isTask && other.type === "task" && (
                       <button
                         type="button"
                         className="button button--small button--quiet"

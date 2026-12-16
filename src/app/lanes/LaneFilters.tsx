@@ -3,7 +3,7 @@
 // (opened by one Filter button) on a phone.
 
 import { useMemo } from "react";
-import { CloseIcon, FilterIcon } from "../components/icons";
+import { CloseIcon, FilterIcon, ProjectsIcon } from "../components/icons";
 import { useModalFocus } from "../hooks";
 import { GROUP_PARAM, PERSON_PARAM, READY_PARAM, parsePerson, type PersonFilter } from "../lib/lanes";
 import { PROJECT_PARAM, parseProjectFilter, type ProjectFilter } from "../lib/projects";
@@ -67,9 +67,10 @@ export function LaneFilters({ filters, readyNow }: { filters: LaneFilterState; r
           Ready now <span className="count">{readyNow}</span>
         </button>
       )}
-      <label className="check-row lane-group-toggle">
+      <label className="check-row lane-group-toggle" title="Group by project">
         <input type="checkbox" checked={filters.grouped} onChange={(e) => setParam(GROUP_PARAM, e.target.checked ? null : "off")} />
-        <span>Group by project</span>
+        <ProjectsIcon size={18} />
+        <span className="lane-group-text">Group by project</span>
       </label>
     </div>
   );

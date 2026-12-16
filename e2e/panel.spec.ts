@@ -3,7 +3,7 @@
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { MutationResponse } from "../src/shared/api";
-import type { TaskView } from "../src/shared/types";
+import type { NoteView, TaskView } from "../src/shared/types";
 import { api, bootstrap, history, mapPath, signedInPage, signIn, unique } from "./helpers";
 
 const panel = (page: Page) => page.locator(".panel");
@@ -181,9 +181,23 @@ test("a done task taken off the board is not sent to the tray", async ({ page })
   await page.getByRole("button", { name: `Remove “${task.title}” from the board` }).click();
   await expect(page.locator(`.react-flow__node[data-id="task:${task.id}"]`)).toHaveCount(0);
   await expect(page.locator(".tray-item").filter({ hasText: task.title })).toHaveCount(0);
-  await page.goto(`/board?item=task:${task.id}`);
+  await page.goto(mapPath(`item=task:${task.id}`));
   const board = panel(page).locator(".field").filter({ hasText: "Board" });
   await expect(board).toContainText("Not on the board");
   await expect(board).toContainText(/reopen it/i);
   await expect(board).not.toContainText("Drag it from the tray");
+});
+
+test("the panel says where a task stands on Lanes and Sequence, and keeps the tray text for the Map", async ({ page }) => {
+  await signIn(page, 1);
+  const task = await newTask(page);
+  for (const path of [`/board?item=task:${task.id}`, `/board?view=sequence&item=task:${task.id}`]) {
+    await page.goto(path);
+    const stage = panel(page).locator(".field").filter({ hasText: "Stage" });
+    await expect(stage).toContainText("Ready: nothing is holding it up.");
+    await expect(panel(page)).not.toContainText("Not on the board");
+  }
+  await page.goto(mapPath(`item=task:${task.id}`));
+  await expect(panel(page)).toContainText("Not on the board. Drag it from the tray");
+  await expect(panel(page)).not.toContainText("nothing is holding it up");
 });

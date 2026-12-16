@@ -21,7 +21,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
       "The board now has lanes: Waiting, Ready, Doing and Done. Where a task sits is worked out from what depends on what.",
       "Doing is something you set yourself, when you start a task.",
       "Hold a card to move it. You can also use the menu on the card, or the keyboard.",
-      "Tap a task to see its chain: what it waits for and what waits for it. Use Previous and Next to step along it.",
+      "Choose Show chain on a card's menu to see what a task waits for and what waits for it. Use Previous and Next to step along it.",
       "Press / or Ctrl+K to jump straight to any task or note.",
       "The Sequence view shows the order of the work, and the Map is still there for laying things out freely.",
     ],

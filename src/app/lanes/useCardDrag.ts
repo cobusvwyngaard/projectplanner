@@ -175,7 +175,8 @@ function createDrag(read: () => Options, show: (view: DragView | null) => void, 
     if (same) return;
     session.target = target;
     show(viewOf(session, target));
-    say(describe(session, target));
+    // A finger or mouse sees where the card is going; only a keyboard drag is described aloud, and the drop for both.
+    if (session.pointerId === null) say(describe(session, target));
   };
 
   const hover = (session: Session, key: string | null, run: () => void) => {

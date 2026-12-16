@@ -50,7 +50,7 @@
   --bg: #fbf1f4; --canvas: #f8edf1; --canvas-dot: #e3cbd5;
   --surface: #fffcfd; --surface-2: #f7eaef; --surface-3: #f1dfe6; --overlay: rgba(43,29,36,.38);
   --border: #ead6de; --border-input: #9c7f8c;
-  --ink: #2b1d24; --ink-2: #5f4954; --ink-3: #76616b;
+  --ink: #2b1d24; --ink-2: #5f4954; --ink-3: #725d67;
   --accent: #b0306a; --accent-fill: #b0306a; --accent-hover: #982659;
   --accent-soft: #f8dce8; --accent-ink: #9a2a5d; --on-accent: #ffffff;
   --claude: #6b4fc8; --claude-soft: #ede7fc; --claude-ink: #5638b0; --on-claude: #ffffff;
@@ -1888,6 +1888,7 @@ textarea {
 .panel-grid .select,
 .panel-grid .input--date {
   justify-self: start;
+  max-width: 100%;
 }
 
 .panel-grid > .chip-picker {

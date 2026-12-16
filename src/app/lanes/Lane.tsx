@@ -11,6 +11,8 @@ import { RowHeading } from "./RowHeading";
 import { STAGE_INFO } from "./stages";
 import type { DragView } from "./useCardDrag";
 
+const tasksText = (n: number) => (n === 1 ? "1 task" : `${n} tasks`);
+
 export function Lane({
   stage,
   rows,
@@ -59,7 +61,6 @@ export function Lane({
   onKeyDown: CardHandlers["onKeyDown"];
 }) {
   const { label, Icon, empty } = STAGE_INFO[stage];
-  const headingId = `lane-heading-${stage}`;
   const over = drag !== null && drag.stage === stage;
   const gap = over && drag.placeholder;
   return (
@@ -67,12 +68,12 @@ export function Lane({
       className={`lane lane--${stage}${over ? (drag.refused ? " lane--refuse" : " lane--drop") : ""}`}
       id={`lane-${stage}`}
       data-lane={stage}
-      aria-labelledby={headingId}
+      aria-label={`${label}, ${tasksText(count)}`}
       {...(phone && !active && { inert: true })}
     >
       <header className={`lane-head${phone ? " visually-hidden" : ""}`}>
         <Icon size={18} />
-        <h2 id={headingId}>{label}</h2>
+        <h2>{label}</h2>
         <span className="count">{count}</span>
       </header>
       <div className="lane-body">
@@ -131,7 +132,7 @@ export function Lane({
             <div className="lane-row" key={row.key}>
               {grouped && <RowHeading row={row} shown={tasks.length} collapsed={folded} onToggle={() => onToggleRow(row.key)} />}
               {!folded && (
-                <ul className="lane-list" data-row={row.key}>
+                <ul className="lane-list" data-row={row.key} aria-label={`${row.project?.name ?? "No project"}, ${tasksText(tasks.length)}`}>
                   {cards}
                 </ul>
               )}

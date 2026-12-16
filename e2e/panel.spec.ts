@@ -201,3 +201,20 @@ test("the panel says where a task stands on Lanes and Sequence, and keeps the tr
   await expect(panel(page)).toContainText("Not on the board. Drag it from the tray");
   await expect(panel(page)).not.toContainText("nothing is holding it up");
 });
+
+test("Make dependency is offered on task links only, never on a note's link or a link to a note", async ({ page }) => {
+  await signIn(page, 1);
+  const task = await newTask(page);
+  const other = await newTask(page);
+  const note = (await api<MutationResponse<NoteView>>(page, "POST", "/api/notes", { title: unique("Gate notes"), body: "" })).row;
+  await api(page, "POST", "/api/links", { a: { type: "note", id: note.id }, b: { type: "task", id: task.id } });
+  await api(page, "POST", "/api/links", { a: { type: "task", id: other.id }, b: { type: "task", id: task.id } });
+  await page.goto(`/board?item=task:${task.id}`);
+  const rows = panel(page).locator(".linked-list li");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: other.title }).getByRole("button", { name: "Make dependency" })).toBeVisible();
+  await expect(rows.filter({ hasText: note.title }).getByRole("button", { name: "Make dependency" })).toHaveCount(0);
+  await page.goto(`/board?item=note:${note.id}`);
+  await expect(panel(page).locator(".linked-list li")).toHaveCount(1);
+  await expect(panel(page).getByRole("button", { name: "Make dependency" })).toHaveCount(0);
+});

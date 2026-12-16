@@ -588,6 +588,53 @@ at the bottom of each section.
   "sync when you're back", which SPEC 6.1 rules out for version 1, so only
   its look changed.
 
+## Board redesign (Lanes, Sequence and Map)
+
+Added 16 Dec 2026, from the owner's request that the free-flowing board was
+confusing. The brief and the research are in `docs/board-redesign.md`.
+
+- **Lanes are the default; the canvas stays as the Map.** Structure belongs in
+  fields, not in where a card sits on a canvas, so the main Board shows tasks in
+  lanes by stage. The free canvas is kept, unchanged, as the Map
+  (`/board?view=map`) because notes and loose thinking still want free
+  placement, and because every canvas behaviour and test keeps working. A bare
+  `/board` and a stored `/board?item=task:<id>` open Lanes.
+- **Waiting and Ready are worked out, Doing is set by hand.** Whether a task
+  waits is a fact about its dependencies, so it is never stored or maintained
+  (`taskStage` in `src/shared/stage.ts`, used by the app and the Worker so they
+  cannot disagree). Doing is a person saying they have started, so it is stored
+  (`tasks.doing_at`) and it is not blocked by a prerequisite: a task can be
+  Doing and still show that it waits. Dragging to Waiting is refused, with the
+  reason shown.
+- **Order is a fractional rank.** `tasks.rank` lets a move change one row, so a
+  drag is one event and two people reordering at once cannot corrupt a list
+  (last write wins). Tasks with no rank sort after the ranked ones by due date,
+  then dependency depth, then age.
+- **Arrows only for the selected chain.** Edge crossings are what makes a graph
+  unreadable, so lanes draw no arrows by default. Selecting a task lights up its
+  whole chain (outline and number, never colour alone) and draws arrows for it
+  alone; the full graph is the Sequence view. On a phone the chain is a bottom
+  sheet, since one lane at a time leaves no room for arrows.
+- **Our own layering function.** The Sequence view numbers each task by the
+  longest path to it from a task with no prerequisite (`src/app/lib/sequence.ts`,
+  shared with the chain numbering in `lib/chain.ts`). A graph library would be a
+  large dependency for at most a few dozen tasks, and the free plan and the
+  owner's rule on dependencies argue against one.
+- **Touch drag by hold.** A finger must rest on a card for about 250 ms before it
+  lifts; a move before that is a scroll, so scrolling is never taken over. The
+  same pointer code serves a mouse with no delay. Dragging is never the only way:
+  the card menu and the keyboard (Space, then the arrow keys) do the same, and
+  every move has an Undo toast.
+- **No new dependency.** Pointer events, CSS scroll-snap and a small SVG overlay
+  cover drag, the lane swipe and the arrows.
+- **Drags are announced for the keyboard only.** The polite live region speaks
+  each position while a card is picked up with the keyboard and speaks every
+  drop, but stays silent while a finger or mouse moves it: they can see it, and
+  a sentence for every row passed would be noise.
+- **Long titles wrap.** Cards, row headings and the chain bar wrap instead of
+  cutting a title off, because a hidden word on a task is worse than a taller
+  card.
+
 ## Capture and transcription
 
 - **duration_s is writable by the system actor.** The ElevenLabs response may carry `audio_duration_secs`; when a capture has no browser-measured duration, the transcription result writes it through `mutate()` as `SYSTEM_ACTOR`, so `duration_s` was added to the capture's `system` writable list in `entities.ts`.

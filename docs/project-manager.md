@@ -212,11 +212,13 @@ Run in this order; each OpenCode prompt starts from the latest `main`.
 6. **Prompt H: "What's new" window** (findings item 11, release notes for the app), requested 2026-12-14; run after Prompt D, because both use the e2e server's port.
 7. **DONE locally 2026-12-15, not yet pushed: the design pass (findings item 10):** Claude Design's result is in `docs/design/` (screens, reference HTML, tokens, icons, notes) with the coding prompt `docs/PROMPT.md`, which the project manager updated on 2026-12-14 with everything built since the design was drawn (dependencies, projects, feedback, notifications, names from the users list, the phone bar). Run it in the four parts it names, each as its own OpenCode-style task with the RULES block, one part per new chat, after Prompt H is merged so the What's new dialog is included; review each part with screenshots against `docs/design/screens/`. The original export copy `docs/design/PROMPT.md` is not maintained.
    **Board redesign** (owner request 2026-12-15; brief `docs/board-redesign.md`, build plan in its section 5), five phases, each its own branch, reviewed and checked before the next:
-   - Phase 1, data and server (`doing_at`, `rank`, `taskStage`, `get_board.stage`): built on branch `opencode/board-1`, awaiting review and merge.
-   - Phase 2, Lanes view: not started.
-   - Phase 3, chains and navigation: not started.
-   - Phase 4, Sequence view: not started.
-   - Phase 5, polish and docs: not started.
+   **DONE locally 16 Dec 2026, not yet pushed:** all five phases (data and server, Lanes view, chains and navigation, Sequence view, polish and docs) are built and merged; the "A clearer board" entry is in What's new. What is left, none of it blocking:
+   - A real-phone drag test (iOS and Android); the emulated tests prove the logic, not the feel.
+   - **Show in Map** is done (task cards, Jump results and the Notes drawer).
+   - Previous and Next in the item panel were **not built**; they are in the chain bar and the Chain sheet instead (`docs/board-redesign.md` Status).
+   - To do: hide the **Make dependency** action on links to notes (a dependency involving a note is refused by the Worker, so the button should not be offered).
+   - `static/sw.js` `VERSION` is unchanged: no cached rule changed in this work. Bump it only if the service worker rules change.
+   - Owner steps still open: push `main`, try Lanes on a phone, and the VAPID keys and notifications switch-on (SETUP.md).
 8. **The project manager writes HANDOFF.md and FEATURES.md** (not
    OpenCode): HANDOFF.md says what was built, what is verified live and what
    is not (claude.ai menu names, iPhone home-screen sign-in, CPU limits on
